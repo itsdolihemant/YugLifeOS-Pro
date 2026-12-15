@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.61">
-<title>YugLife OS Pro — build 2026-12-15.61</title>
+<meta name="build" content="2026-12-15.62">
+<title>YugLife OS Pro — build 2026-12-15.62</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
 <script src="assets/legal.20261215e.js" defer></script>
@@ -13,7 +13,7 @@
 <script src="assets/core.20261215f.js" defer></script>
 <script src="assets/fin.20261215b.js" defer></script>
 <script src="assets/util.20261215c.js" defer></script>
-<script src="assets/app.20261215bi.js" defer></script>
+<script src="assets/app.20261215bj.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -169,7 +169,7 @@
    app.js puts it where nothing of the tool sits under it and matches it to the colour below. */
 .tool-full{display:block;background:#f6f8fb}
 .tool-full-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-.tool-full-back{position:absolute;top:8px;left:10px;z-index:9001;display:inline-flex;align-items:center;gap:5px;
+.tool-full-back{position:absolute;top:8px;right:10px;z-index:9001;display:inline-flex;align-items:center;gap:5px;
   height:24px;padding:0 10px 0 8px;border-radius:999px;cursor:pointer;white-space:nowrap;
   font:700 11px/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.1px;
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
@@ -220,7 +220,7 @@
 
 <div class="foot">
   <span id="footMade">Made by YugTools · YugLife OS Pro</span>
-  <div class="stamp" id="buildStamp">Build 2026-12-15.61</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-15.62</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -245,7 +245,7 @@
     <div class="sep"></div>
     <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-15.61</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.62</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
