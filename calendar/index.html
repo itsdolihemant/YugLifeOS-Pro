@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef2f7">
+<title>YugCalendar</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- His own YugCalendar from the old YugLife OS, page and code unchanged. The app lock lives
+     in the shell, so this page has no login of its own. -->
+<main>
+  <section id="view-calendar" class="view active"><div class="view-wrap">
+    <h2>YugCalendar</h2>
+    <section class="panel"><div class="calhead"><button class="ghost" type="button" onclick="calMonth(-1)" aria-label="Previous month">&lsaquo;</button><b id="calMonthLbl"></b><button class="ghost" type="button" onclick="calMonth(1)" aria-label="Next month">&rsaquo;</button></div><div id="calGrid" class="calgrid"></div><p id="calDayInfo" class="muted"></p></section>
+    <section class="panel"><label>Date <input id="calDate" type="date"></label><label>Time (optional) <input id="calTime" type="time"></label><label>Reminder <input id="calText" placeholder="Dentist, bill due..."></label><label><input type="checkbox" id="calOut"> I have to go out or travel (tell me before I leave)</label><button class="primary" onclick="addCal()">Add Reminder</button><p class="muted" id="calMsg"></p><p class="muted">Events are saved on this device and listed below. Notifications are not built yet in this version, so nothing will ring.</p></section>
+    <section class="panel"><div id="calList"></div></section>
+  </div></section>
+</main>
+<script src="panchang.js"></script>
+<script>
+'use strict';
+/* ---- the old app's helpers, unchanged ---- */
+const LS = {
+  get(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ alert(t("Storage is full. Back up your data and delete something.")); return false; } }
+};
+let cals = LS.get("yuglife_calendar", []);
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function localISODate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function todayISO(){ return localISODate(new Date()); }
+function isISODate(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||"");}
+function validateEvent(e){if(!e||!String(e.text||"").trim())throw new Error("Event text required");if(!isISODate(e.date))throw new Error("Invalid event date");return e;}
+const C = { validateEvent: validateEvent, localISODate: localISODate };
+/* This page owns one store, so saving here writes the calendar and nothing else. */
+function saveAll(){ LS.set("yuglife_calendar", cals); }
+/* The old app repainted its dashboard after every change; inside this frame there is no
+   dashboard, so there is nothing to repaint. Nothing else is changed. */
+function renderDashboard(){}
+
+/* ---- language ---- */
+var LANG = "en";
+try{ LANG = (localStorage.getItem("ylp_lang") || localStorage.getItem("yuglife_lang") || "en") === "hi" ? "hi" : "en"; }catch(e){}
+var I18N = { get: function(){ return LANG; } };
+
+/* ---- the old app's calendar code, unchanged ---- */
+let calView = null;
+const CAL_MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const CAL_WD = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function calPanchangDay(iso){ try{ return (window.YPANCHANG && YPANCHANG.days && YPANCHANG.days[iso]) || []; }catch(e){ return []; } }
+function calEntryName(e){ return (I18N.get()==="hi" ? e.hi : e.en); }
+function ensureCalView(){ if(!calView){ const d=new Date(); calView={y:d.getFullYear(), m:d.getMonth()}; } }
+function calMonth(delta){
+  ensureCalView();
+  calView.m += delta;
+  if(calView.m > 11){ calView.m = 0; calView.y++; }
+  if(calView.m < 0){ calView.m = 11; calView.y--; }
+  renderCalGrid();
+}
+function renderCalGrid(){
+  const grid = document.getElementById("calGrid"), lbl = document.getElementById("calMonthLbl");
+  if(!grid) return;
+  ensureCalView();
+  if(lbl) lbl.textContent = t(CAL_MONTHS[calView.m]) + " " + calView.y;
+  const first = new Date(calView.y, calView.m, 1);
+  const startDow = (first.getDay() + 6) % 7;
+  const daysInMonth = new Date(calView.y, calView.m + 1, 0).getDate();
+  const today = todayISO();
+  let html = CAL_WD.map(function(w){ return "<div class='calwd'>" + esc(t(w)) + "</div>"; }).join("");
+  for(let i=0;i<startDow;i++) html += "<div class='calcell empty'></div>";
+  for(let d=1; d<=daysInMonth; d++){
+    const iso = calView.y + "-" + String(calView.m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+    const fest = calPanchangDay(iso).map(calEntryName);
+    const hasEv = cals.some(function(c){ return c.date === iso; });
+    const cls = "calcell" + (iso === today ? " today" : "") + (fest.length ? " fest" : "") + (hasEv ? " hasev" : "");
+    const dots = (fest.length ? "<span class='cdot fest'></span>" : "") + (hasEv ? "<span class='cdot ev'></span>" : "");
+    const lbl = iso + (fest.length ? " " + fest.join(", ") : "") + (hasEv ? " " + t("Has a reminder") : "");
+    html += "<button type='button' class='" + cls + "' onclick=\"calPick('" + iso + "')\" aria-label='" + esc(lbl) + "'><span class='cdn'>" + d + "</span>" + (dots ? "<span class='dots'>" + dots + "</span>" : "") + "</button>";
+  }
+  grid.innerHTML = html;
+  const info = document.getElementById("calDayInfo");
+  if(info) { const prefix = calView.y + "-" + String(calView.m+1).padStart(2,"0"); const selected = info.dataset.calDay || today; calPick(selected.slice(0,7) === prefix ? selected : prefix + "-01"); }
+}
+function calPick(iso){
+  const box = document.getElementById("calDayInfo"); if(!box || !iso) return;
+  const fest = calPanchangDay(iso).map(calEntryName);
+  const evs = cals.filter(function(c){ return c.date === iso; }).map(function(c){ return c.text + (c.time ? " " + c.time : ""); });
+  const d = new Date(iso + "T00:00:00");
+  let head = iso;
+  try{ head = d.toLocaleDateString(I18N.get()==="hi" ? "hi-IN" : "en-IN", {weekday:"long", day:"numeric", month:"long", year:"numeric"}); }catch(e){}
+  const parts = [];
+  box.dataset.calDay = iso;
+  if(fest.length) parts.push(fest.join(", "));
+  if(evs.length) parts.push(evs.join("; "));
+  box.textContent = head + " \u2014 " + (parts.length ? parts.join(" \u2014 ") : t("Nothing marked on this day."));
+}
+function renderCalendar(){ const el=document.getElementById("calList"); if(!el) return; const rows = cals.slice().sort((a,b)=>String(String(a.date)+(a.time||"")).localeCompare(String(String(b.date)+(b.time||"")))).map(c=>"<div class='row'><span>"+esc(c.date)+(c.time?" "+esc(c.time):"")+"</span><span>"+esc(c.text)+(c.out?" \u00b7 "+esc(t("Going out")):"")+"</span><button class='ghost' onclick="+(String.fromCharCode(39))+"delCal(&quot;"+esc(c.id)+"&quot;)"+(String.fromCharCode(39))+">"+esc(t("Delete"))+"</button></div>").join(""); el.innerHTML = rows || "<p class='muted'>"+esc(t("No events yet."))+"</p>";
+  try{ renderCalGrid(); }catch(e){} }
+const CAL_LEAD = 30;
+function calLeadMigrate(){
+  try{
+    if(localStorage.getItem("yuglife_lead30") === "1") return;
+    let changed = false;
+    cals.forEach(function(c){ if(c && c.lead !== CAL_LEAD){ c.lead = CAL_LEAD; changed = true; } });
+    if(changed){ saveAll(); try{ if(window.YRem) YRem.sync(true); }catch(e){} }
+    localStorage.setItem("yuglife_lead30","1");
+  }catch(e){}
+}
+function delCal(id){ cals = cals.filter(c=>c.id!==id); saveAll(); renderCalendar(); renderDashboard(); try{ if(window.YRem) YRem.sync(true); }catch(e){} }
+function addCal(){ try{
+  const timeEl = document.getElementById("calTime");
+  const outEl = document.getElementById("calOut");
+  const time = timeEl ? (timeEl.value || "") : "";
+  const out = !!(outEl && outEl.checked);
+  if (out && !time) throw new Error("Set a time so I can remind you before you leave.");
+  const c=C.validateEvent({id:uid(),date:document.getElementById("calDate").value,text:document.getElementById("calText").value});
+  c.time = time; if(out) c.out = true; c.lead = CAL_LEAD;
+  cals.push(c); saveAll(); renderCalendar(); renderCalGrid(); renderDashboard();
+  const msg = document.getElementById("calMsg"); if(msg) msg.textContent = t("Reminder saved. It will notify you even if the app is closed.");
+  try{ if(window.YRem) YRem.sync(true); }catch(e){}
+}catch(e){ alert(t(e.message)); } }
+
+/* ---- the old app's English and Hindi strings for these lines, plus the one honest change:
+   nothing rings yet, so the two lines that promised a notification say what actually happens. ---- */
+var EN_FIX = {
+  "Reminder saved. It will notify you even if the app is closed.": "Saved on this device. Notifications are not built yet, so nothing will ring."
+};
+var HI = {
+  "Jan": "जन", "Feb": "फ़र", "Mar": "मार्च", "Apr": "अप्रै", "May": "मई", "Jun": "जून",
+  "Jul": "जुल", "Aug": "अग", "Sep": "सित", "Oct": "अक्तू", "Nov": "नव", "Dec": "दिस",
+  "Mon": "सोम", "Tue": "मंगल", "Wed": "बुध", "Thu": "गुरु", "Fri": "शुक्र", "Sat": "शनि", "Sun": "रवि",
+  "Delete": "हटाएँ",
+  "Going out": "बाहर जाना है",
+  "Has a reminder": "रिमाइंडर है",
+  "Nothing marked on this day.": "इस दिन कोई त्योहार या काम दर्ज नहीं है।",
+  "No events yet.": "अभी कोई इवेंट नहीं है।",
+  "Event text required": "इवेंट का विवरण ज़रूरी है",
+  "Invalid event date": "इवेंट की तारीख सही नहीं है",
+  "Set a time so I can remind you before you leave.": "निकलने से पहले याद दिलाने के लिए समय डालें।",
+  "Reminder saved. It will notify you even if the app is closed.": "इस डिवाइस पर सेव हो गया। सूचनाएँ अभी बनी नहीं हैं, इसलिए कुछ नहीं बजेगा।",
+  "Date": "तारीख",
+  "Time (optional)": "समय (वैकल्पिक)",
+  "Reminder": "रिमाइंडर",
+  "I have to go out or travel (tell me before I leave)": "मुझे बाहर जाना है या सफ़र करना है (निकलने से पहले बताएँ)",
+  "Add Reminder": "रिमाइंडर जोड़ें",
+  "Dentist, bill due...": "डेंटिस्ट, बिल की अंतिम तारीख...",
+  "Events are saved on this device and listed below. Notifications are not built yet in this version, so nothing will ring.": "इवेंट इस डिवाइस पर सेव होते हैं और नीचे दिखते हैं। इस वर्ज़न में सूचनाएँ अभी नहीं बनीं, इसलिए कुछ नहीं बजेगा।"
+};
+function t(s){
+  s = String(s==null?"":s);
+  if(LANG === "hi") return HI[s] || s;
+  return EN_FIX[s] || s;
+}
+/* Translate the fixed labels the way the old app did; the English original is kept so the
+   language can be switched back and forth. */
+var orig = new WeakMap(), origAttr = new WeakMap();
+function applyLang(root){
+  if(!root) return;
+  if(root.nodeType === 3){
+    const p = root.parentNode; if(p && /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return;
+    if(!orig.has(root)) orig.set(root, root.nodeValue);
+    const raw = orig.get(root), m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    const v = m[1] + t(m[2]) + m[3];
+    if(root.nodeValue !== v) root.nodeValue = v; return;
+  }
+  if(root.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(root.nodeName)) return;
+  if(root.hasAttribute && root.hasAttribute("placeholder")){
+    if(!origAttr.has(root)) origAttr.set(root, root.getAttribute("placeholder"));
+    root.setAttribute("placeholder", t(origAttr.get(root)));
+  }
+  for(let c = root.firstChild; c; c = c.nextSibling) applyLang(c);
+}
+window.addEventListener("message", function(ev){
+  var d = ev && ev.data; if(!d || d.type !== "ylp-lang") return;
+  LANG = (d.lang === "hi") ? "hi" : "en";
+  document.documentElement.lang = LANG;
+  renderCalGrid(); renderCalendar(); applyLang(document.body);
+});
+
+document.documentElement.lang = LANG;
+try{ calLeadMigrate(); }catch(e){}
+renderCalGrid();
+renderCalendar();
+applyLang(document.body);
+</script>
+</body>
+</html>
