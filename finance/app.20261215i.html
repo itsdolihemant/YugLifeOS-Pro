@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yug Finance Manager 2.0 | 100% Offline Personal & Household Finance</title>
+    <meta name="description" content="100% offline personal finance and household expense manager with accounts, loans, debt, investments, household budgets, inventory, and goals." />
+    <meta property="og:title" content="Yug Finance Manager 2.0" />
+    <meta property="og:description" content="100% offline personal finance and household expense manager with accounts, loans, debt, investments, household budgets, inventory, and goals." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="module">
+      /* The built app is carried in three pieces, base64, because of the file size limit
+         where it is hosted. The pieces are decoded back to the exact bytes here and run as
+         one module. If anything fails the reason is written on the page. */
+      try {
+        const files = ['./assets/fq1.20261215i.js', './assets/fq2.20261215i.js', './assets/fq3.20261215i.js'];
+        await Promise.all(files.map((src) => new Promise((res, rej) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.onload = res;
+          s.onerror = () => rej(new Error('could not load ' + src));
+          document.head.appendChild(s);
+        })));
+        const b64 = (window.__FINP1 + window.__FINP2 + window.__FINP3).replace(/\s+/g, '');
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'text/javascript' }));
+        await import(url);
+      } catch (err) {
+        const box = document.getElementById('root');
+        if (box) box.innerHTML = '<div style="padding:24px;font:14px system-ui;color:#b42318">Finance could not start: ' + String(err && err.message || err) + '</div>';
+      }
+    </script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DJKFPdGH.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
