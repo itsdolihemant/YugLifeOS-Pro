@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.6">
-<title>YugLife OS Pro — build 2026-12-15.6</title>
-<meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings and navigation. The departments are not built yet.">
+<meta name="build" content="2026-12-15.7">
+<title>YugLife OS Pro — build 2026-12-15.7</title>
+<meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215f.css">
 <script src="assets/legal.20261215e.js" defer></script>
+<script src="assets/i18n.20261215h.js" defer></script>
 <script src="assets/core.20261215e.js" defer></script>
-<script src="assets/app.20261215f.js" defer></script>
+<script src="assets/app.20261215g.js" defer></script>
 </head>
 <body>
 
@@ -20,10 +21,13 @@
   </button>
   <div class="brand">
     <span class="mark" aria-hidden="true">Y</span>
-    <span class="brand-t"><b>YugLife OS</b><span>Pro preview</span></span>
+    <span class="brand-t"><b>YugLife OS</b><span id="brandSub">Pro preview</span></span>
   </div>
   <span class="spacer"></span>
-  <span class="chip warn">Preview</span>
+  <button class="iconbtn" id="themeBtn" aria-label="Switch theme" title="Switch theme">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+  </button>
+  <span class="chip warn" id="previewChip">Preview</span>
 </header>
 
 <main class="page" id="app">
@@ -32,7 +36,7 @@
 
 <div class="foot">
   Made by YugTools · YugLife OS Pro
-  <div class="stamp" id="buildStamp">Build 2026-12-15.6</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-15.7</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -54,20 +58,20 @@
     <a href="#/settings/permissions" data-go="/settings/permissions">Permissions</a>
     <a href="#/settings/backup" data-go="/settings/backup">Backup &amp; Restore</a>
     <div class="sep"></div>
-    <button class="navlink" data-act="locknow">Lock now</button>
+    <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-15.6 · shell</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.7</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
   <div class="nav-in">
     <button data-tab="home" aria-current="page">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
-      Home
+      <span>Home</span>
     </button>
     <button data-tab="tools">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
-      Tools
+      <span>Tools</span>
     </button>
     <button class="centre" id="centreBtn" aria-label="Open YugMind AI">
       <span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg></span>
@@ -75,11 +79,11 @@
     </button>
     <button data-tab="insights">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>
-      Insights
+      <span>Insights</span>
     </button>
     <button data-tab="more">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
-      More
+      <span>More</span>
     </button>
   </div>
 </nav>
