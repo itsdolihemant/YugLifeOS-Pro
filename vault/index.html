@@ -113,8 +113,8 @@
   }
 
   function load() {
-    fetch('body.html?v=42', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
-      html = html.replace('</body>', '<script src="i18n-hi.js?v=42"><\/script></body>');
+    fetch('body.html?v=43', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
+      html = html.replace('</body>', '<script src="i18n-hi.js?v=43"><\/script></body>');
       if (!EMBED) {
         try { mem[KEYS.payload] = realGet.call(localStorage, KEYS.payload); } catch (e) {}
         try { mem[KEYS.dev] = realGet.call(localStorage, KEYS.dev); } catch (e) {}
