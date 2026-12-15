@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.100">
-<title>YugLife OS Pro — build 2026-12-15.100</title>
+<meta name="build" content="2026-12-15.101">
+<title>YugLife OS Pro — build 2026-12-15.101</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
 <script src="assets/legal.20261215e.js" defer></script>
@@ -16,7 +16,7 @@
 <script src="assets/util.20261215e.js" defer></script>
 <script src="assets/native.20261215a.js" defer></script>
 <script src="calendar/panchang.js" defer></script>
-<script src="assets/app.20261215cu.js" defer></script>
+<script src="assets/app.20261215cv.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -269,6 +269,14 @@
 .htile .hchip.t-img{padding:0;overflow:hidden;background:#0b1020;display:grid;place-items:center}
 .htile .hchip.t-img img{width:100%;height:100%;object-fit:contain;display:block}
 </style>
+<style id="marks101">
+/* white-background tool marks get a white chip with a hairline edge, so they read as
+   deliberate icons on a dark card rather than pasted white squares */
+.ticon .ticon-img.w{background:#fff;box-shadow:0 0 0 1px rgba(15,23,42,.10)}
+[data-theme="dark"] .ticon .ticon-img.w{box-shadow:0 0 0 1px rgba(255,255,255,.20)}
+.htile .hchip.t-img.w{background:#fff;box-shadow:0 0 0 1px rgba(15,23,42,.12)}
+[data-theme="dark"] .htile .hchip.t-img.w{box-shadow:0 0 0 1px rgba(255,255,255,.22)}
+</style>
 </head>
 <body>
 
@@ -295,7 +303,7 @@
 
 <div class="foot">
   <span id="footMade">Made by YugTools · YugLife OS Pro</span>
-  <div class="stamp" id="buildStamp">Build 2026-12-15.100</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-15.101</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -323,7 +331,7 @@
     <div class="sep"></div>
     <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-15.100</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.101</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
