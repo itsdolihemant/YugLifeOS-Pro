@@ -1030,7 +1030,7 @@
             const netPay = totalEarn - totalDeduct;
 
             const M = 12, W = 186, RIGHT = M + W;          // page frame in mm
-            const money = v => '\u20B9' + Number(v || 0).toLocaleString('en-IN');
+            const money = v => 'Rs ' + Number(v || 0).toLocaleString('en-IN');
 
             doc.setDrawColor(90, 90, 90); doc.setLineWidth(0.4);
             doc.rect(M, M, W, 273);
@@ -1059,7 +1059,7 @@
             const eTop = 50;
             doc.setDrawColor(160, 160, 160); doc.setLineWidth(0.2);
             doc.rect(M + 4, eTop, W - 8, 34);
-            const L1 = M + 8, V1 = M + 42, L2 = M + 100, V2 = M + 136;
+            const L1 = M + 8, V1 = M + 52, L2 = M + 104, V2 = M + 148;
             const rows = [
                 ['Employee Name', prof.name || '-', 'Employee Code', prof.id || '-'],
                 ['Designation', prof.desg || '-', 'Department', prof.dept || '-'],
@@ -1073,11 +1073,11 @@
                 doc.setTextColor(95, 95, 95); doc.setFont('helvetica', 'normal');
                 doc.text(r[0], L1, yy);
                 doc.setTextColor(20, 20, 20); doc.setFont('helvetica', 'bold');
-                doc.text(': ' + String(r[1]), V1 - 14, yy);
+                doc.text(String(r[1]), V1, yy);
                 doc.setTextColor(95, 95, 95); doc.setFont('helvetica', 'normal');
                 doc.text(r[2], L2, yy);
                 doc.setTextColor(20, 20, 20); doc.setFont('helvetica', 'bold');
-                doc.text(': ' + String(r[3]), V2 - 14, yy);
+                doc.text(String(r[3]), V2, yy);
             });
 
             /* attendance strip */
@@ -1156,12 +1156,19 @@
             doc.text('In words: ' + rupeesInWords(netPay), RIGHT - 8, nTop + 7.5, { align: 'right' });
             doc.text('Paid days ' + payDays + ' of ' + daysInMonth, RIGHT - 8, nTop + 16, { align: 'right' });
 
+            /* signature lines */
+            doc.setDrawColor(140, 140, 140); doc.setLineWidth(0.2);
+            doc.line(M + 14, 250, M + 74, 250);
+            doc.line(RIGHT - 74, 250, RIGHT - 14, 250);
+            doc.setTextColor(95, 95, 95); doc.setFontSize(8); doc.setFont('helvetica', 'normal');
+            doc.text('Employee signature', M + 44, 255, { align: 'center' });
+            doc.text('Authorised signatory', RIGHT - 44, 255, { align: 'center' });
+
             /* footer */
             doc.setDrawColor(160, 160, 160); doc.setLineWidth(0.2);
-            doc.line(M + 4, 272, RIGHT - 4, 272);
+            doc.line(M + 4, 268, RIGHT - 4, 268);
             doc.setTextColor(90, 90, 90); doc.setFontSize(7.5); doc.setFont('helvetica', 'normal');
-            doc.text('This is a computer generated salary slip and does not need a signature.', M + 8, 277);
-            doc.text(monthName, RIGHT - 8, 277, { align: 'right' });
+            doc.text('This is a computer generated salary slip and does not need a signature.', M + 8, 273);
 
             return doc;
         }
