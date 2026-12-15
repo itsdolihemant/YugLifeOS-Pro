@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.38">
-<title>YugLife OS Pro — build 2026-12-15.38</title>
+<meta name="build" content="2026-12-15.39">
+<title>YugLife OS Pro — build 2026-12-15.39</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
 <script src="assets/legal.20261215e.js" defer></script>
@@ -14,7 +14,7 @@
 <script src="assets/fin.20261215b.js" defer></script>
 <script src="assets/util.20261215a.js" defer></script>
 <script src="assets/resume.20261215a.js" defer></script>
-<script src="assets/app.20261215al.js" defer></script>
+<script src="assets/app.20261215am.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -54,7 +54,7 @@
 .brand-t b em{font-style:normal;color:#2563eb}
 [data-theme="dark"] .brand-t b em{color:#60a5fa}
 .brand-t span{display:block;font-size:10.5px;color:#64748b;margin-top:1px}
-.home{display:flex;flex-direction:column;gap:12px}
+.home{display:flex;flex-direction:column;gap:12px;max-width:780px;margin:0 auto;width:100%}
 .h-profile{display:flex;align-items:center;gap:12px;background:var(--card,#fff);border:1px solid rgba(15,23,42,.07);
   border-radius:20px;padding:13px 15px;box-shadow:0 6px 16px rgba(15,23,42,.05)}
 .h-avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:800;color:#fff;
@@ -164,7 +164,7 @@
 
 <div class="foot">
   <span id="footMade">Made by YugTools · YugLife OS Pro</span>
-  <div class="stamp" id="buildStamp">Build 2026-12-15.38</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-15.39</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -189,7 +189,7 @@
     <div class="sep"></div>
     <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-15.38</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.39</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
