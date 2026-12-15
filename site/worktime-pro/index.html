@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WorkTime Pro - Free Attendance, Overtime & Salary Tracker</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --whatsapp: #25D366;
+            --border: rgba(255,255,255,0.1);
+            --gradient: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-dark); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        .page-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100vh;
+            background-color: var(--bg-dark);
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: var(--bg-dark);
+            overflow: hidden;
+        }
+
+        @media (min-width: 768px) {
+            .app-container {
+                max-width: 450px;
+                height: 92vh;
+                border-radius: 16px;
+                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+                position: relative;
+            }
+            .app-container::before {
+                content: '';
+                position: absolute;
+                inset: -4px;
+                border-radius: 20px;
+                background: linear-gradient(90deg, #4f46e5, #ef4444, #f59e0b, #10b981, #4f46e5);
+                background-size: 400% 400%;
+                z-index: -1;
+                animation: borderGlow 6s linear infinite;
+            }
+        }
+
+        @keyframes borderGlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .app-header { padding: 15px 20px; background: var(--bg-card); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; z-index: 10; }
+        .hamburger { font-size: 1.2rem; cursor: pointer; color: var(--text-main); font-style: normal; }
+        .brand { font-size: 1.1rem; font-weight: 800; color: #818cf8; letter-spacing: 0.5px; flex: 1; }
+        
+        .header-mode-badge {
+            background: rgba(79, 70, 229, 0.2);
+            border: 1px solid var(--primary);
+            color: #818cf8;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .header-mode-badge:hover {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .side-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); z-index: 40; display: none; }
+        .side-overlay.active { display: block; }
+        .side-nav { 
+            position: absolute; top: 0; left: -280px; width: 260px; height: 100%; 
+            background: var(--bg-card); z-index: 50; transition: 0.3s ease; 
+            border-right: 1px solid var(--border); display: flex; flex-direction: column;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.5);
+        }
+        .side-nav.active { left: 0; }
+        .nav-header { padding: 20px; background: var(--gradient); font-weight: bold; font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+        .nav-list { list-style: none; padding: 10px 0; overflow-y: auto; flex: 1; }
+        .nav-list li { padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; display: flex; align-items: center; gap: 15px; color: var(--text-muted); font-size: 0.9rem; }
+        .nav-list li:hover { background: rgba(255,255,255,0.05); color: white; }
+        .nav-list li span.icon { width: 20px; text-align: center; color: var(--primary); font-weight: bold; }
+
+        .main-content { flex: 1; overflow-y: auto; padding: 15px; padding-bottom: 110px; }
+
+        .bottom-nav { position: absolute; bottom: 0; left: 0; width: 100%; background: var(--bg-card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0; z-index: 20; box-shadow: 0 -5px 20px rgba(0,0,0,0.5); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-muted); font-size: 0.7rem; cursor: pointer; transition: 0.3s; padding: 5px; text-decoration: none; }
+        .nav-item span.icon { font-size: 1.3rem; margin-bottom: 3px; }
+        .nav-item.active { color: var(--primary); }
+
+        .yug-footer {
+            position: absolute; bottom: 80px; left: 0; width: 100%; text-align: center; 
+            font-size: 0.75rem; font-weight: 700; padding: 5px 0; 
+            background: linear-gradient(to top, var(--bg-dark), transparent);
+            z-index: 15; pointer-events: none;
+        }
+        .rainbow-text {
+            background: linear-gradient(to right, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            animation: rainbow 5s ease-in-out infinite; background-size: 400% 100%;
+            letter-spacing: 1px; text-shadow: 0 0 10px rgba(255,255,255,0.1);
+        }
+        @keyframes rainbow { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+        .card { background: var(--bg-card); border-radius: 12px; padding: 15px; margin-bottom: 15px; border: 1px solid var(--border); }
+        .card-header { display: flex; justify-content: space-between; margin-bottom: 15px; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+        .card-title { font-weight: 700; font-size: 1rem; color: #e2e8f0; }
+
+        .salary-box { background: var(--gradient); border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3); }
+        .salary-label { font-size: 0.8rem; opacity: 0.9; }
+        .salary-val { font-size: 2.5rem; font-weight: 800; margin: 5px 0; }
+        .salary-sub { font-size: 0.8rem; display: flex; justify-content: center; gap: 20px; opacity: 0.9; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 15px; }
+        .stat-item { background: rgba(255,255,255,0.05); padding: 10px 5px; border-radius: 8px; text-align: center; }
+        .stat-num { font-size: 1.1rem; font-weight: bold; }
+        .stat-txt { font-size: 0.6rem; color: var(--text-muted); }
+
+        .leave-row { display: flex; gap: 10px; margin-bottom: 15px; }
+        .leave-card { flex: 1; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; text-align: center; position: relative; }
+        .leave-card small { display: block; font-size: 0.65rem; color: var(--text-muted); }
+        .leave-card strong { font-size: 1.2rem; color: #60a5fa; }
+        
+        .calendar-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .cal-head { text-align: center; font-size: 0.7rem; color: var(--text-muted); padding-bottom: 5px; }
+        .cal-day { aspect-ratio: 1; border-radius: 6px; background: rgba(255,255,255,0.05); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.8rem; position: relative; cursor: pointer; border: 1px solid transparent; }
+        .cal-day.today { border-color: var(--primary); }
+        
+        .st-P { background: rgba(34, 197, 94, 0.2); color: #4ade80; } 
+        .st-A { background: rgba(239, 68, 68, 0.2); color: #f87171; } 
+        .st-HD { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .st-L { background: rgba(234, 179, 8, 0.2); color: #facc15; }
+        .st-H { background: rgba(168, 85, 247, 0.2); color: #c084fc; } 
+        .st-WO { background: rgba(234, 179, 8, 0.2); color: #facc15; }
+        .ot-badge { font-size: 0.6rem; font-weight: bold; margin-top: 2px; }
+
+        .form-group { margin-bottom: 12px; }
+        .form-label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
+        .form-control { width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: white; padding: 10px; border-radius: 6px; outline: none; font-size: 0.95rem; }
+        .form-control:focus { border-color: var(--primary); }
+        
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.95rem; margin-top: 5px; }
+        .btn-primary { background: var(--gradient); color: white; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+        .btn-whatsapp { background: var(--whatsapp); color: white; }
+        .btn-danger { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.5); }
+
+        .view { display: none; animation: fadeIn 0.3s; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .modal { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.9); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+        .modal.open { display: flex; }
+        .modal-box { background: var(--bg-card); width: 100%; max-width: 400px; padding: 20px; border-radius: 12px; display:flex; flex-direction:column; max-height: 80vh; overflow-y:auto; }
+        textarea { width: 100%; flex:1; min-height: 250px; background: #000; color: #0f0; border: 1px solid #333; padding: 10px; border-radius: 5px; font-family: monospace; resize: none; margin-bottom:10px; }
+        
+        .credit-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .credit-label { width: 50px; font-weight: bold; color: var(--text-muted); }
+        .shift-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .shift-label { width: 30px; font-size: 0.75rem; color: var(--text-muted); }
+
+        .template-option-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: left;
+        }
+        .template-option-card:hover, .template-option-card.selected {
+            border-color: var(--primary);
+            background: rgba(79, 70, 229, 0.1);
+        }
+    </style>
+
+    <meta name="description" content="Track attendance, leave, overtime and estimate your monthly salary with WorkTime Pro. Free offline work hours manager for employees - data stays on device.">
+    <meta name="keywords" content="attendance tracker, salary calculator, overtime tracker, work hours manager, leave tracker offline">
+    <link rel="canonical" href="https://itsdolihemant.github.io/YugTools/worktime-pro/">
+    <meta property="og:title" content="WorkTime Pro - Free Attendance, Overtime &amp; Salary Tracker">
+    <meta property="og:description" content="Track attendance, leave, overtime and estimate your monthly salary with WorkTime Pro. Free offline work hours manager for employees - data stays on device.">
+    <meta property="og:url" content="https://itsdolihemant.github.io/YugTools/worktime-pro/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="YugTools">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="WorkTime Pro - Free Attendance, Overtime &amp; Salary Tracker">
+    <meta name="twitter:description" content="Track attendance, leave, overtime and estimate your monthly salary with WorkTime Pro. Free offline work hours manager for employees - data stays on device.">
+    <style>
+.ygseo-wrap{max-width:820px;margin:48px auto 24px;padding:0 20px;color:#c9ced4;font-family:'Outfit',system-ui,-apple-system,sans-serif;line-height:1.65}
+.ygseo-wrap h2{color:#fff;font-size:1.35rem;margin:0 0 10px}
+.ygseo-about p{margin:0 0 8px}
+.ygseo-faq h2{margin:26px 0 12px}
+.ygseo-faq details{border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:12px 16px;margin:0 0 10px;background:rgba(255,255,255,.04)}
+.ygseo-faq summary{cursor:pointer;font-weight:600;color:#fff;outline:none}
+.ygseo-faq details p{margin:10px 0 0}
+    </style>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What can WorkTime Pro track?", "acceptedAnswer": {"@type": "Answer", "text": "Attendance, weekly offs, casual, earned and sick leave, overtime hours and monthly credits, with an estimated net salary."}}, {"@type": "Question", "name": "Can I download my salary report?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. You can download a monthly salary summary as a PDF."}}, {"@type": "Question", "name": "Is my data stored online?", "acceptedAnswer": {"@type": "Answer", "text": "No. All records are stored on your device and nothing is uploaded."}}]}</script>
+</head>
+<body>
+
+    <div class="page-wrapper">
+        <div class="app-container">
+
+            <div class="side-overlay" onclick="closeMenu()"></div>
+            <div class="side-nav" id="sideNav">
+                <div class="nav-header">
+                    <span>✔</span> WorkTime Pro
+                </div>
+                <ul class="nav-list">
+                    <li onclick="handleMenu('about')"><span class="icon">ℹ</span> About Us</li>
+                    <li onclick="handleMenu('privacy')"><span class="icon">🛡</span> Privacy Policy</li>
+                    <li onclick="handleMenu('disclaimer')"><span class="icon">⚠</span> Disclaimer</li>
+                    <li onclick="handleMenu('terms')"><span class="icon">📄</span> Terms & Conditions</li>
+                    <li onclick="handleMenu('contact')"><span class="icon">🎧</span> Contact Support</li>
+                </ul>
+                <div style="padding: 20px; font-size: 0.7rem; color: var(--text-muted); text-align: center;" id="userBuildLabel">
+                    v6.1 Offline Edition
+                </div>
+            </div>
+
+            <header class="app-header">
+                <div class="hamburger" onclick="openMenu()">☰</div>
+                <div class="brand">WorkTime Pro</div>
+                <div class="header-mode-badge" id="headerModeToggle" onclick="toggleHeaderTemplateMode()" title="Click to switch app template mode">
+                    <span id="headerModeText">⚡ Normal</span>
+                </div>
+            </header>
+
+            <div class="main-content">
+
+                <div id="view-dashboard" class="view active">
+                    <div class="salary-box">
+                        <div class="salary-label">Estimated Net Salary (<span id="dispHeaderUsername">User</span>)</div>
+                        <div class="salary-val" id="dashSal">₹0</div>
+                        <div class="salary-sub">
+                            <span>OT: +₹<span id="dashOTAmt">0</span></span>
+                            <span>Paid Days: <span id="cnt-TotalPaid">0</span></span>
+                        </div>
+                    </div>
+
+                    <div class="leave-row" id="leaveBalanceCardRow">
+                        <div class="leave-card"><small>CL Balance</small><strong id="dispCL">0</strong></div>
+                        <div class="leave-card"><small>EL Balance</small><strong id="dispEL">0</strong></div>
+                        <div class="leave-card"><small>SL Balance</small><strong id="dispSL">0</strong></div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-item"><div class="stat-num" style="color: #4ade80;" id="cnt-P">0</div><div class="stat-txt">Present</div></div>
+                        <div class="stat-item"><div class="stat-num" style="color:#60a5fa" id="cnt-OT">0h</div><div class="stat-txt">Overtime</div></div>
+                        <div class="stat-item"><div class="stat-num" style="color: var(--warning);" id="cnt-L">0</div><div class="stat-txt">Leaves</div></div>
+                        <div class="stat-item"><div class="stat-num" style="color: var(--danger);" id="cnt-A">0</div><div class="stat-txt">Absent</div></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="calendar-controls">
+                            <span class="card-title" id="calTitle">Calendar</span>
+                            <div>
+                                <button class="btn-outline" style="padding:4px 10px; width:auto; margin:0;" onclick="changeMonth(-1)">◀</button>
+                                <button class="btn-outline" style="padding:4px 10px; width:auto; margin:0;" onclick="changeMonth(1)">▶</button>
+                            </div>
+                        </div>
+                        <div class="calendar-grid" id="calendarBody"></div>
+                        <div style="margin-top:10px; font-size:0.65rem; color:var(--text-muted); display:flex; gap:10px; justify-content:center;">
+                            <span style="color:#4ade80">● P</span>
+                            <span style="color:#facc15">● L/Off</span>
+                            <span style="color:#c084fc">● H</span>
+                            <span style="color:#f87171">● A</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-add" class="view">
+                    <div class="card" id="leaveManageSection">
+                        <div class="card-header">
+                            <span class="card-title">Manage Leaves</span>
+                            <button class="btn-outline" style="width:auto; margin:0; padding:5px 10px; font-size:0.7rem; color:var(--success); border-color:var(--success)" onclick="openCreditModal()">+ Add Monthly Credit</button>
+                        </div>
+                        <div class="leave-row" style="margin-bottom:0">
+                            <div class="leave-card"><small>CL</small><strong id="balCL_view">0</strong></div>
+                            <div class="leave-card"><small>EL</small><strong id="balEL_view">0</strong></div>
+                            <div class="leave-card"><small>SL</small><strong id="balSL_view">0</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">Mark Attendance</span></div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Date</label>
+                            <input type="date" id="entryDate" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Status</label>
+                            <select id="entryStatus" class="form-control" onchange="toggleInputs()">
+                                <option value="P">Present (Duty)</option>
+                                <option value="A">Absent</option>
+                                <option value="HD">Half Day</option>
+                                <option value="WO">Weekly Off (Sunday)</option>
+                                <option value="H">Holiday</option>
+                                <option value="CL">Casual Leave (CL)</option>
+                                <option value="EL">Earned Leave (EL)</option>
+                                <option value="SL">Sick Leave (SL)</option>
+                            </select>
+                        </div>
+
+                        <div id="normalModeInputs" style="display: none;">
+                            <div class="form-group">
+                                <label class="form-label" style="color: #f59e0b;">Overtime Hours (e.g. 2, 3.5, 4)</label>
+                                <input type="number" step="0.5" id="normalHoursInput" class="form-control" placeholder="Enter overtime hours">
+                            </div>
+                        </div>
+
+                        <div id="timeInputs">
+                            <div class="form-label" style="color:var(--primary); margin-top:10px;">Shift 1</div>
+                            <div class="shift-row">
+                                <span class="shift-label">In</span><input type="time" id="in1" class="form-control">
+                                <span class="shift-label" style="text-align:center">Out</span><input type="time" id="out1" class="form-control">
+                            </div>
+                            <div class="form-label" style="color:var(--warning); margin-top:10px;">Shift 2</div>
+                            <div class="shift-row">
+                                <span class="shift-label">In</span><input type="time" id="in2" class="form-control">
+                                <span class="shift-label" style="text-align:center">Out</span><input type="time" id="out2" class="form-control">
+                            </div>
+                            <div class="form-group" style="margin-top: 15px;">
+                                <label class="form-label">Lunch Break Taken?</label>
+                                <select id="entryLunch" class="form-control">
+                                    <option value="No">No</option>
+                                    <option value="Yes">Yes (Deduct Auto)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary" onclick="saveEntry()">Save Entry</button>
+                    </div>
+                </div>
+
+                <div id="view-profile" class="view">
+
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">Salary & Rules</span></div>
+                        
+                        <div class="form-group"><label class="form-label">Gross Salary (Total)</label><input type="number" id="pGross" class="form-control"></div>
+                        <div class="form-group"><label class="form-label">Basic Salary</label><input type="number" id="pBasic" class="form-control"></div>
+                        
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px">
+                            <div class="form-group">
+                                <label class="form-label">Duty Hours</label>
+                                <select id="pDuty" class="form-control">
+                                    <option value="8">8 Hours</option>
+                                    <option value="10">10 Hours</option>
+                                    <option value="12">12 Hours</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Lunch Deduct (Hrs)</label>
+                                <select id="pLunchDur" class="form-control">
+                                    <option value="0.5">0.5 Hour</option>
+                                    <option value="1.0">1.0 Hour</option>
+                                    <option value="0">0 (None)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">OT Calculation Basis</label>
+                            <select id="pOTBasis" class="form-control" style="border-color:var(--warning)">
+                                <option value="GROSS">Gross Salary (Recommended)</option>
+                                <option value="BASIC">Basic Salary</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">Company & Personal</span></div>
+                        <div class="form-group"><label class="form-label">Company Name</label><input type="text" id="pComp" class="form-control" value="YugTools"></div>
+                        <div class="form-group"><label class="form-label">Address</label><input type="text" id="pAddr" class="form-control" value="Clouds"></div>
+                        <div class="form-group"><label class="form-label">Employee Name</label><input type="text" id="pName" class="form-control"></div>
+                        
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="form-group"><label class="form-label">Father Name</label><input type="text" id="pFather" class="form-control"></div>
+                            <div class="form-group"><label class="form-label">Emp ID</label><input type="text" id="pID" class="form-control"></div>
+                            <div class="form-group"><label class="form-label">Designation</label><input type="text" id="pDesg" class="form-control"></div>
+                            <div class="form-group"><label class="form-label">Department</label><input type="text" id="pDept" class="form-control"></div>
+                            <div class="form-group"><label class="form-label">PF No</label><input type="text" id="pPFNo" class="form-control"></div>
+                            <div class="form-group"><label class="form-label">UAN</label><input type="text" id="pUAN" class="form-control"></div>
+                            <div class="form-group"><label class="form-label">Join Date</label><input type="text" id="pJoin" class="form-control"></div>
+                            <div class="form-group"><label class="form-label">Bank A/c</label><input type="text" id="pBank" class="form-control"></div>
+                        </div>
+
+                        <button class="btn btn-primary" onclick="saveProfile()">Save Settings</button>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">Data & Tools</span></div>
+                        <button class="btn btn-outline" onclick="downloadSlip()">📄 Salary Slip</button>
+                        <button class="btn btn-outline" onclick="openBackupModal()" style="color:var(--success); border-color:var(--success)">💾 Offline Backup (Text)</button>
+                        <button class="btn btn-whatsapp" onclick="shareWhatsApp()">💬 Share Backup on WhatsApp</button>
+                        <button class="btn btn-outline" onclick="showResetPopup()" style="color:var(--danger); border-color:var(--danger)">🗑 Reset User Data</button>
+                    </div>
+
+                    <div class="card" style="padding: 10px 15px;">
+                        <div class="card-header" style="margin-bottom: 10px;"><span class="card-title">Legal & Info</span></div>
+                        <a href="worktimeprox-privacy.html" target="_blank" style="display: flex; align-items: center; justify-content: space-between; background: var(--card-bg, #1e293b); border: 1px solid var(--border, rgba(255,255,255,0.1)); padding: 12px 14px; border-radius: 8px; text-decoration: none; color: var(--text-main, #f8fafc); transition: background 0.2s;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span style="color: var(--primary); font-size: 1.1rem;">🛡️</span>
+                                <span style="font-weight: 500; font-size: 0.9rem;">Privacy Policy</span>
+                            </div>
+                            <span style="color: var(--text-muted, #94a3b8); font-size: 0.9rem;">→</span>
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="yug-footer">
+                <div class="rainbow-text">Made by YugTools</div>
+            </div>
+
+            <nav class="bottom-nav">
+                <div class="nav-item active" onclick="nav('dashboard', this)"><span class="icon">🏠</span><span>Home</span></div>
+                <div class="nav-item" onclick="nav('add', this)"><span class="icon" style="font-size:1.8rem; color:var(--primary); transform:translateY(-5px)">➕</span><span>Entry</span></div>
+                <div class="nav-item" onclick="nav('profile', this)"><span class="icon">⚙</span><span>Settings</span></div>
+            </nav>
+
+            <div id="templateSelectModal" class="modal">
+                <div class="modal-box" style="text-align: center;">
+                    <h3 style="color: var(--primary); margin-bottom: 5px;">Choose App Template</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 20px;">Select how you want to manage your attendance and hours.</p>
+                    
+                    <div class="template-option-card" onclick="selectTemplateModalChoice('normal')">
+                        <strong style="color: #fff; display: block; font-size: 1rem; margin-bottom: 4px;">1. Normal Mode</strong>
+                        <small style="color: var(--text-muted);">Quickly log direct Overtime hours as numbers (e.g., 2, 3.5, 4).</small>
+                    </div>
+
+                    <div class="template-option-card" onclick="selectTemplateModalChoice('advance')">
+                        <strong style="color: #fff; display: block; font-size: 1rem; margin-bottom: 4px;">2. Advance Mode</strong>
+                        <small style="color: var(--text-muted);">Comprehensive shift-based timeline tracking, clock-ins, OT breakdowns & HRMS slips.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div id="dateDetailsModal" class="modal">
+                <div class="modal-box">
+                    <h3 id="ddDate" style="color:var(--primary); margin-bottom:15px;">Date</h3>
+                    <div style="text-align:left; width:100%; margin-bottom:15px; font-size:0.9rem; color:var(--text-muted);">
+                        <p><strong>Status:</strong> <span id="ddStatus" style="color:#fff"></span></p>
+                        <div style="border-top:1px solid var(--border); margin:10px 0;"></div>
+                        <div id="ddAdvanceDetails">
+                            <p><strong>Shift 1:</strong> <span id="ddS1" style="color:#fff">-- to --</span></p>
+                            <p><strong>Shift 2:</strong> <span id="ddS2" style="color:#fff">-- to --</span></p>
+                            <p><strong>Lunch:</strong> <span id="ddLunch" style="color:#fff"></span></p>
+                        </div>
+                        <div id="ddNormalDetails" style="display:none;">
+                            <p><strong>Overtime Hours:</strong> <span id="ddNormOT" style="color:#f59e0b">0</span> Hrs</p>
+                        </div>
+                        <div style="border-top:1px solid var(--border); margin:10px 0;"></div>
+                        <p><strong>Overtime:</strong> <span id="ddOT" style="color:#60a5fa"></span></p>
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <button class="btn btn-primary" id="btnEditEntry">Edit Entry</button>
+                        <button class="btn btn-outline" onclick="document.getElementById('dateDetailsModal').classList.remove('open')">Close</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="deleteModal" class="modal">
+                <div class="modal-box" style="text-align:center;">
+                    <div style="font-size: 3rem; color: var(--danger); margin-bottom: 15px;">⚠</div>
+                    <h3 style="margin-bottom:10px;">Are you sure?</h3>
+                    <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:20px;">This will permanently delete your attendance, profile, and salary data. This action cannot be undone.</p>
+                    <div style="display:flex; gap:10px;">
+                        <button class="btn btn-danger" style="background:var(--danger); color:white; border:none;" onclick="confirmReset()">Yes, Delete</button>
+                        <button class="btn btn-outline" onclick="document.getElementById('deleteModal').classList.remove('open')">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="creditModal" class="modal">
+                <div class="modal-box">
+                    <h3 style="margin-bottom:15px; color:var(--primary)">Add Leaves</h3>
+                    <div class="credit-row"><span class="credit-label">CL</span><input type="number" id="addCL" class="form-control" value="0" step="0.5"></div>
+                    <div class="credit-row"><span class="credit-label">EL</span><input type="number" id="addEL" class="form-control" value="0" step="0.5"></div>
+                    <div class="credit-row"><span class="credit-label">SL</span><input type="number" id="addSL" class="form-control" value="0" step="0.5"></div>
+                    <div style="display:flex; gap:10px; margin-top:10px">
+                        <button class="btn btn-primary" onclick="addCredit()">Add</button>
+                        <button class="btn btn-outline" onclick="document.getElementById('creditModal').classList.remove('open')">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="backupModal" class="modal">
+                <div class="modal-box">
+                    <h3 style="margin-bottom:10px;">Offline Data Backup</h3>
+                    <p style="font-size:0.7rem; color:var(--text-muted)">Copy/Paste text here to save/restore.</p>
+                    <textarea id="jsonArea"></textarea>
+                    <div style="display:flex; gap:10px;">
+                        <button class="btn btn-primary" onclick="copyData()">Copy</button>
+                        <button class="btn btn-outline" onclick="saveDataFromText()">Restore</button>
+                        <button class="btn btn-outline" onclick="document.getElementById('backupModal').classList.remove('open')" style="border:none;">Close</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="infoModal" class="modal">
+                <div class="modal-box">
+                    <h3 id="infoTitle" style="margin-bottom:10px; color:var(--primary)">Title</h3>
+                    <div id="infoContent" style="font-size:0.9rem; color:var(--text-muted); line-height:1.5;"></div>
+                    <button class="btn btn-outline" style="margin-top:20px;" onclick="document.getElementById('infoModal').classList.remove('open')">Close</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const app = {
+            data: {
+                template: 'advance',
+                profile: { 
+                    comp:'YugTools', addr:'Clouds', name:'Gaurav', father:'', id:'001', desg:'Developer', dept:'IT', uan:'', pfno:'', join:'', bank:'',
+                    basic: 13000, gross: 28000, duty: 8, lunchDur: 0.5, otBasis: 'GROSS'
+                },
+                leaves: { cl:5, el:10, sl:5 },
+                attendance: {}
+            },
+            viewDate: new Date()
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUserData();
+            document.getElementById('entryDate').valueAsDate = new Date();
+            applyTemplateUI();
+            renderDashboard();
+        });
+
+        function loadUserData() {
+            const savedData = localStorage.getItem('wtp_single_user_data');
+            if (savedData) {
+                try {
+                    app.data = JSON.parse(savedData);
+                } catch(e) {
+                    console.error("Error loading local data", e);
+                }
+            }
+            if(!app.data.template) app.data.template = 'advance';
+            document.getElementById('dispHeaderUsername').innerText = app.data.profile.name || 'User';
+        }
+
+        function saveData() { 
+            localStorage.setItem('wtp_single_user_data', JSON.stringify(app.data));
+        }
+
+        function applyTemplateUI() {
+            const isNormal = app.data.template === 'normal';
+            const normalInputs = document.getElementById('normalModeInputs');
+            const advanceInputs = document.getElementById('timeInputs');
+            const leaveCards = document.getElementById('leaveBalanceCardRow');
+            const leaveManage = document.getElementById('leaveManageSection');
+            const modeBadgeText = document.getElementById('headerModeText');
+
+            if (isNormal) {
+                if(normalInputs) normalInputs.style.display = 'block';
+                if(advanceInputs) advanceInputs.style.display = 'none';
+                if(leaveCards) leaveCards.style.display = 'none';
+                if(leaveManage) leaveManage.style.display = 'none';
+                if(modeBadgeText) modeBadgeText.innerText = "⚡ Normal";
+            } else {
+                if(normalInputs) normalInputs.style.display = 'none';
+                if(advanceInputs) advanceInputs.style.display = 'block';
+                if(leaveCards) leaveCards.style.display = 'flex';
+                if(leaveManage) leaveManage.style.display = 'block';
+                if(modeBadgeText) modeBadgeText.innerText = "🛡 Advance";
+            }
+        }
+
+        function toggleHeaderTemplateMode() {
+            app.data.template = (app.data.template === 'normal') ? 'advance' : 'normal';
+            saveData();
+            applyTemplateUI();
+            renderDashboard();
+        }
+
+        function openMenu() { 
+            document.getElementById('sideNav').classList.add('active'); 
+            document.querySelector('.side-overlay').classList.add('active'); 
+        }
+        function closeMenu() { 
+            document.getElementById('sideNav').classList.remove('active'); 
+            document.querySelector('.side-overlay').classList.remove('active'); 
+        }
+
+        function handleMenu(type) {
+            closeMenu();
+            let title = "", content = "";
+            
+            if(type === 'about') {
+                title = "About Us";
+                content = "WorkTime Pro is an advanced, 100% offline attendance and salary management tool designed for employees.";
+            } else if(type === 'privacy') {
+                title = "Privacy Policy";
+                content = "This application operates completely offline. All data is stored locally on your device's internal storage.";
+            } else if(type === 'disclaimer') {
+                title = "Disclaimer";
+                content = "This app is provided 'as is' for personal management purposes.";
+            } else if(type === 'terms') {
+                title = "Terms & Conditions";
+                content = "By using this app, you agree that you are responsible for maintaining backups of your data.";
+            } else if(type === 'contact') {
+                title = "Contact Support";
+                content = "Need help? Email us at:<br><b style='color:#fff'>itsdolihemant@gmail.com</b>";
+            }
+
+            document.getElementById('infoTitle').innerText = title;
+            document.getElementById('infoContent').innerHTML = content;
+            document.getElementById('infoModal').classList.add('open');
+        }
+
+        function nav(id, el) {
+            document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+            document.getElementById('view-'+id).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+            if(el) el.classList.add('active');
+            if(id==='dashboard') renderDashboard();
+            if(id==='profile') loadProfileUI();
+        }
+
+        function showDateDetails(dateKey) {
+            const r = app.data.attendance[dateKey];
+            const dateObj = new Date(dateKey);
+            document.getElementById('ddDate').innerText = dateObj.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+            
+            const isNormal = app.data.template === 'normal';
+            document.getElementById('ddAdvanceDetails').style.display = isNormal ? 'none' : 'block';
+            document.getElementById('ddNormalDetails').style.display = isNormal ? 'block' : 'none';
+
+            if(!r) {
+                document.getElementById('ddStatus').innerText = "No Entry";
+                document.getElementById('ddS1').innerText = "--";
+                document.getElementById('ddS2').innerText = "--";
+                document.getElementById('ddLunch').innerText = "--";
+                document.getElementById('ddNormOT').innerText = "0";
+                document.getElementById('ddOT').innerText = "--";
+            } else {
+                const statusMap = { 'P':'Present', 'A':'Absent', 'HD':'Half Day', 'WO':'Weekly Off', 'H':'Holiday', 'CL':'Casual Leave', 'EL':'Earned Leave', 'SL':'Sick Leave' };
+                document.getElementById('ddStatus').innerText = statusMap[r.status] || r.status;
+                
+                if(isNormal) {
+                    document.getElementById('ddNormOT').innerText = r.ot || 0;
+                } else {
+                    document.getElementById('ddS1').innerText = (r.in1 && r.out1) ? `${r.in1} - ${r.out1}` : "Not Set";
+                    document.getElementById('ddS2').innerText = (r.in2 && r.out2) ? `${r.in2} - ${r.out2}` : "Not Set";
+                    document.getElementById('ddLunch').innerText = r.lunch ? "Yes (Deducted)" : "No";
+                }
+                document.getElementById('ddOT').innerText = (r.ot || 0) + " Hours";
+            }
+            
+            document.getElementById('btnEditEntry').onclick = function() { editEntry(dateKey); };
+            document.getElementById('dateDetailsModal').classList.add('open');
+        }
+
+        function editEntry(dateKey) {
+            document.getElementById('dateDetailsModal').classList.remove('open');
+            nav('add', document.querySelectorAll('.nav-item')[1]); 
+            document.getElementById('entryDate').value = dateKey;
+            const r = app.data.attendance[dateKey];
+            
+            if(r) {
+                document.getElementById('entryStatus').value = r.status;
+                if(app.data.template === 'normal') {
+                    document.getElementById('normalHoursInput').value = r.ot || '';
+                } else {
+                    document.getElementById('in1').value = r.in1 || '';
+                    document.getElementById('out1').value = r.out1 || '';
+                    document.getElementById('in2').value = r.in2 || '';
+                    document.getElementById('out2').value = r.out2 || '';
+                    document.getElementById('entryLunch').value = r.lunch ? 'Yes' : 'No';
+                }
+            } else {
+                document.getElementById('entryStatus').value = 'P';
+                if(app.data.template === 'normal') {
+                    document.getElementById('normalHoursInput').value = '';
+                } else {
+                    document.getElementById('in1').value = '';
+                    document.getElementById('out1').value = '';
+                    document.getElementById('in2').value = '';
+                    document.getElementById('out2').value = '';
+                    document.getElementById('entryLunch').value = 'No';
+                }
+            }
+            toggleInputs();
+        }
+
+        function renderDashboard() {
+            if(!app.data.leaves) app.data.leaves = { cl:0, el:0, sl:0 };
+            if(!app.data.attendance) app.data.attendance = {};
+            if(!app.data.template) app.data.template = 'advance';
+
+            const isNormal = app.data.template === 'normal';
+
+            if(!isNormal) {
+                ['CL','EL','SL'].forEach(t => {
+                    document.getElementById('disp'+t).innerText = app.data.leaves[t.toLowerCase()] || 0;
+                    document.getElementById('bal'+t+'_view').innerText = app.data.leaves[t.toLowerCase()] || 0;
+                });
+            }
+
+            const y = app.viewDate.getFullYear(), m = app.viewDate.getMonth();
+            const daysInMonth = new Date(y, m+1, 0).getDate();
+            const monthKey = `${y}-${String(m+1).padStart(2,'0')}`;
+            document.getElementById('calTitle').innerText = app.viewDate.toLocaleDateString('en-US',{month:'long', year:'numeric'});
+
+            const grid = document.getElementById('calendarBody');
+            grid.innerHTML = '';
+            ['S','M','T','W','T','F','S'].forEach(d=>grid.innerHTML+=`<div class="cal-head">${d}</div>`);
+            const firstDay = new Date(y, m, 1).getDay();
+            for(let i=0; i<firstDay; i++) grid.innerHTML+=`<div></div>`;
+
+            let stats = { p:0, a:0, l:0, h:0, otHrs:0, payDays:0 };
+
+            for(let d=1; d<=daysInMonth; d++) {
+                const dateKey = `${monthKey}-${String(d).padStart(2,'0')}`;
+                const r = app.data.attendance[dateKey];
+                let dayOT = 0;
+                let cls = '';
+
+                if (r) {
+                    dayOT = r.ot || 0;
+                    if(r.status==='P' || r.status==='HD') {
+                        const val = r.status==='HD'?0.5:1;
+                        stats.p += val; stats.payDays += val;
+                        cls = 'st-P';
+                    } 
+                    else if(['CL','EL','SL'].includes(r.status)) {
+                        stats.l++; stats.payDays++;
+                        cls = 'st-L';
+                    } 
+                    else if(r.status==='A') {
+                        stats.a++; cls = 'st-A';
+                    } 
+                    else if(r.status==='H' || r.status==='WO') {
+                        if(checkPrevDayPaid(dateKey)) {
+                            stats.h++; stats.payDays++;
+                        }
+                        cls = r.status==='H'?'st-H':'st-WO';
+                    }
+                }
+                stats.otHrs += dayOT;
+
+                const otDisplay = dayOT > 0 ? `<div class="ot-badge">+${dayOT}h</div>` : '';
+                grid.innerHTML += `<div class="cal-day ${cls}" onclick="showDateDetails('${dateKey}')"><b>${d}</b>${otDisplay}</div>`;
+            }
+
+            const prof = app.data.profile;
+            const gross = parseFloat(prof.gross) || 0;
+            const basic = parseFloat(prof.basic) || 0;
+            const basis = prof.otBasis === 'BASIC' ? basic : gross;
+            const perDay = gross / daysInMonth;
+            const dutyVal = parseFloat(prof.duty);
+            const effDuty = Math.floor(dutyVal);
+            const otRate = (basis / daysInMonth) / effDuty;
+
+            const salary = Math.round(stats.payDays * perDay);
+            const otAmt = Math.round(stats.otHrs * otRate);
+            
+            document.getElementById('dashSal').innerText = `₹${salary + otAmt}`;
+            document.getElementById('dashOTAmt').innerText = otAmt;
+            document.getElementById('cnt-TotalPaid').innerText = stats.payDays;
+            
+            document.getElementById('cnt-P').innerText = stats.p;
+            document.getElementById('cnt-L').innerText = stats.l;
+            document.getElementById('cnt-A').innerText = stats.a;
+            document.getElementById('cnt-OT').innerText = stats.otHrs.toFixed(1)+'h';
+        }
+
+        function checkPrevDayPaid(dStr) {
+            let d = new Date(dStr);
+            for(let i=0; i<15; i++) {
+                d.setDate(d.getDate()-1); 
+                const prevKey = d.toISOString().split('T')[0];
+                if(app.data.attendance && app.data.attendance[prevKey]){
+                     const r = app.data.attendance[prevKey];
+                     if (['P','HD','CL','EL','SL'].includes(r.status)) return true;
+                     if (r.status === 'A') return false;
+                     if (['WO', 'H'].includes(r.status)) continue;
+                } else {
+                    return false;
+                }
+            }
+            return false;
+        }
+
+        function changeMonth(d) { app.viewDate.setMonth(app.viewDate.getMonth()+d); renderDashboard(); }
+
+        function toggleInputs() {
+            const st = document.getElementById('entryStatus').value;
+            const isNormal = app.data.template === 'normal';
+            if(isNormal) {
+                const normDiv = document.getElementById('normalModeInputs');
+                if(['A','CL','EL','SL'].includes(st)) normDiv.style.opacity = '0.3'; else normDiv.style.opacity = '1';
+            } else {
+                const div = document.getElementById('timeInputs');
+                if(['A','CL','EL','SL'].includes(st)) div.style.opacity = '0.3'; else div.style.opacity = '1';
+            }
+        }
+
+        function getHrs(i,o) {
+            if(!i||!o) return 0;
+            let d1 = new Date(`2000-01-01T${i}`), d2 = new Date(`2000-01-01T${o}`);
+            if(d2<d1) d2.setDate(d2.getDate()+1);
+            return (d2-d1)/36e5;
+        }
+
+        function saveEntry() {
+            const date = document.getElementById('entryDate').value;
+            if(!date) return alert("Select Date");
+            
+            let st = document.getElementById('entryStatus').value;
+            const oldRec = app.data.attendance[date];
+            const oldSt = oldRec ? oldRec.status : null;
+            const isNormal = app.data.template === 'normal';
+
+            if(!isNormal) {
+                if(oldSt && ['CL','EL','SL'].includes(oldSt) && oldSt !== st) {
+                    app.data.leaves[oldSt.toLowerCase()] += 1;
+                }
+                if(['CL','EL','SL'].includes(st)) {
+                    if(oldSt !== st) {
+                        const k = st.toLowerCase();
+                        if(app.data.leaves[k] >= 1) {
+                            app.data.leaves[k] -= 1;
+                        } else {
+                            alert(`Not enough ${st} Balance! Marking Absent.`);
+                            st = 'A';
+                        }
+                    }
+                }
+            }
+
+            let worked = 0;
+            let ot = 0;
+
+            if(isNormal) {
+                const enteredOT = parseFloat(document.getElementById('normalHoursInput').value) || 0;
+                ot = enteredOT;
+                app.data.attendance[date] = { status: st, ot: parseFloat(ot.toFixed(2)) };
+            } else {
+                const i1=document.getElementById('in1').value, o1=document.getElementById('out1').value;
+                const i2=document.getElementById('in2').value, o2=document.getElementById('out2').value;
+                const lunch = document.getElementById('entryLunch').value === 'Yes';
+
+                worked = getHrs(i1,o1) + getHrs(i2,o2);
+                if(lunch) worked -= parseFloat(app.data.profile.lunchDur || 0);
+                if(worked<0) worked=0;
+
+                const duty = parseFloat(app.data.profile.duty);
+                let rawOT = 0;
+                
+                if(st==='H'||st==='WO') rawOT = worked;
+                else if(st==='P'||st==='HD') if(worked > duty) rawOT = worked - duty;
+
+                ot = Math.floor(rawOT / 0.5) * 0.5;
+
+                app.data.attendance[date] = { status:st, in1:i1, out1:o1, in2:i2, out2:o2, lunch, ot:parseFloat(ot.toFixed(2)) };
+            }
+
+            saveData(); alert("Entry Saved Successfully!"); renderDashboard();
+        }
+
+        function openBackupModal() { document.getElementById('jsonArea').value = JSON.stringify(app.data,null,2); document.getElementById('backupModal').classList.add('open'); }
+        function copyData() { document.getElementById('jsonArea').select(); document.execCommand('copy'); alert("Copied to clipboard!"); }
+        
+        function saveDataFromText() { 
+            try { 
+                const restoredContent = JSON.parse(document.getElementById('jsonArea').value);
+                if(restoredContent.profile && restoredContent.attendance) {
+                     app.data = restoredContent;
+                     if(!app.data.template) app.data.template = 'advance';
+                     saveData();
+                     applyTemplateUI();
+                     document.getElementById('backupModal').classList.remove('open');
+                     renderDashboard();
+                     alert("Data restored successfully!");
+                } else {
+                     alert("Data structure mismatch.");
+                }
+            } catch(e){ 
+                alert("Invalid Backup Text JSON configuration."); 
+            } 
+        }
+        
+        function showResetPopup() { document.getElementById('deleteModal').classList.add('open'); }
+        
+        function confirmReset() {
+            app.data.attendance = {};
+            app.data.leaves = { cl:0, el:0, sl:0 };
+            saveData();
+            document.getElementById('deleteModal').classList.remove('open');
+            renderDashboard();
+            alert("User metrics wiped out cleanly.");
+        }
+
+        function shareWhatsApp() {
+            const dataStr = JSON.stringify(app.data);
+            const encodedData = encodeURIComponent("WorkTime Pro Backup:\n\n" + dataStr);
+            window.open(`https://wa.me/?text=${encodedData}`, '_blank');
+        }
+
+        function openCreditModal() { document.getElementById('creditModal').classList.add('open'); }
+        function addCredit() {
+            if(!app.data.leaves) app.data.leaves = { cl:0, el:0, sl:0 };
+            app.data.leaves.cl += parseFloat(document.getElementById('addCL').value)||0;
+            app.data.leaves.el += parseFloat(document.getElementById('addEL').value)||0;
+            app.data.leaves.sl += parseFloat(document.getElementById('addSL').value)||0;
+            saveData(); document.getElementById('creditModal').classList.remove('open'); renderDashboard(); alert("Leaves Account Credited!");
+        }
+
+        function loadProfileUI() {
+            const p = app.data.profile;
+            const ids = ['pComp','pAddr','pName','pFather','pID','pDesg','pDept','pUAN','pPFNo','pJoin','pBank','pBasic','pGross','pDuty','pOTBasis','pLunchDur'];
+            ids.forEach(id => {
+                const k = id.substring(1).toLowerCase();
+                const key = id === 'pID' ? 'id' : (id === 'pUAN' ? 'uan' : (id === 'pPFNo' ? 'pfno' : (id === 'pOTBasis' ? 'otBasis' : (id === 'pLunchDur' ? 'lunchDur' : k))));
+                const el = document.getElementById(id);
+                if(el) el.value = p[key] || '';
+            });
+        }
+
+        function saveProfile() {
+            const ids = ['pComp','pAddr','pName','pFather','pID','pDesg','pDept','pUAN','pPFNo','pJoin','pBank','pBasic','pGross','pDuty','pOTBasis','pLunchDur'];
+            ids.forEach(id => {
+                const k = id.substring(1).toLowerCase();
+                const key = id === 'pID' ? 'id' : (id === 'pUAN' ? 'uan' : (id === 'pPFNo' ? 'pfno' : (id === 'pOTBasis' ? 'otBasis' : (id === 'pLunchDur' ? 'lunchDur' : k))));
+                app.data.profile[key] = document.getElementById(id).value;
+            });
+            saveData(); 
+            document.getElementById('dispHeaderUsername').innerText = app.data.profile.name || 'User';
+            alert("Profile settings saved setup configuration!"); 
+            renderDashboard();
+        }
+
+        function downloadSlip() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const prof = app.data.profile;
+            const y = app.viewDate.getFullYear(), m = app.viewDate.getMonth();
+            const daysInMonth = new Date(y, m+1, 0).getDate();
+            const monthName = app.viewDate.toLocaleDateString('en-US',{month:'long', year:'numeric'});
+            const monthKey = `${y}-${String(m+1).padStart(2,'0')}`;
+
+            let payDays=0, holiday=0, otHrs=0, cCL=0, cEL=0, cSL=0;
+
+            for(let d=1; d<=daysInMonth; d++) {
+                const k = `${monthKey}-${String(d).padStart(2,'0')}`;
+                const r = app.data.attendance[k];
+                if(r) {
+                    if(r.status==='P'||r.status==='HD') payDays += (r.status==='HD'?0.5:1);
+                    if(r.status==='CL') { cCL++; payDays++; }
+                    if(r.status==='EL') { cEL++; payDays++; }
+                    if(r.status==='SL') { cSL++; payDays++; }
+                    if((r.status==='H'||r.status==='WO') && checkPrevDayPaid(k)) { holiday++; payDays++; }
+                    otHrs += (r.ot || 0);
+                }
+            }
+
+            const gross = parseFloat(prof.gross), basic = parseFloat(prof.basic);
+            const basis = prof.otBasis==='BASIC'?basic:gross;
+            const perDay = gross/daysInMonth;
+            const otRate = (basis/daysInMonth)/parseFloat(prof.duty);
+            const earnBasic = Math.round((basic/daysInMonth)*payDays);
+            const earnGross = Math.round(payDays*perDay);
+            const earnOT = Math.round(otHrs*otRate);
+            const earnedHra = earnGross - earnBasic;
+            const totalEarn = earnGross + earnOT;
+
+            doc.setFontSize(24); doc.setFont("helvetica", "bold");
+            doc.text(`${prof.comp}`, 105, 20, {align:'center'});
+            doc.setFontSize(10); doc.setFont("helvetica", "normal");
+            doc.text(`Address : ${prof.addr}`, 105, 30, {align:'center'});
+            doc.setFont("helvetica", "bold");
+            doc.text(`Pay Slip for the month of - ${monthName}`, 105, 40, {align:'center'});
+
+            doc.setFontSize(8);
+            doc.text(`Employee Name : ${prof.name}`, 15, 50); doc.text(`ID #${prof.id}`, 140, 50);
+            doc.text(`F/H Name : ${prof.father}`, 15, 56); doc.text(`PF No: ${prof.pfno}`, 140, 56);
+            doc.text(`Designation : ${prof.desg}`, 15, 62); doc.text(`UAN: ${prof.uan}`, 140, 62);
+            doc.text(`Dept : ${prof.dept}`, 15, 68); doc.text(`Bank A/c: ${prof.bank}`, 140, 68);
+
+            doc.autoTable({
+                startY: 75, theme: 'plain',
+                styles: { fontSize: 9, cellPadding: 2, lineColor: 200, lineWidth: 0.1 },
+                headStyles: { fontStyle: 'bold', fillColor: [240, 240, 240] },
+                head: [['Attendance', 'Earning', 'Deduction', 'Employer', 'Net Payment']],
+                body: [
+                    [`Working Day: ${payDays}`, `BASIC : ${earnBasic}`, ``, ``, ``],
+                    [`Holiday: ${holiday}`, `H.R.A : ${earnedHra}`, ``, ``, `${totalEarn}`],
+                    [`E.L.: ${cEL}`, `CONV. : 0`, ``, ``, ``],
+                    [`C.L.: ${cCL}`, `D.A. : 0`, ``, ``, ``],
+                    [`S.L.: ${cSL}`, `SPLALL. : 0`, ``, ``, ``],
+                    [`Leave Day: 0`, `O.T AMT : ${earnOT}`, ``, ``, ``],
+                    [``, `Total : ${totalEarn}`, ``, ``, ``],
+                ],
+                columnStyles: { 4: { fontStyle: 'bold', fontSize: 12, halign:'center' } }
+            });
+
+            doc.setTextColor(230, 230, 230); doc.setFontSize(60);
+            doc.text("YugTools", 105, 150, {align:'center', angle: 45});
+            doc.save(`Salary_${monthName}.pdf`);
+        }
+    </script>
+
+    <section class="ygseo-wrap">
+      <div class="ygseo-about">
+        <h2>About WorkTime Pro</h2>
+        <p>WorkTime Pro is a free attendance and salary manager for employees: mark attendance, record leave and overtime, and download a monthly salary summary as a PDF.</p>
+      </div>
+      <div class="ygseo-faq">
+        <h2>Frequently Asked Questions</h2>
+      <details><summary>What can WorkTime Pro track?</summary><p>Attendance, weekly offs, casual, earned and sick leave, overtime hours and monthly credits, with an estimated net salary.</p></details>
+      <details><summary>Can I download my salary report?</summary><p>Yes. You can download a monthly salary summary as a PDF.</p></details>
+      <details><summary>Is my data stored online?</summary><p>No. All records are stored on your device and nothing is uploaded.</p></details>
+      </div>
+    </section>
+    </body>
+</html>
