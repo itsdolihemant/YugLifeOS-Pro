@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.3">
-<title>YugLife OS Pro — preview 2026-12-15.3</title>
-<meta name="description" content="YugLife OS Pro build preview. The shell and dashboard only; the departments are not built yet.">
-<link rel="stylesheet" href="assets/app.20261215c.css">
-<script src="assets/app.20261215c.js" defer></script>
+<meta name="build" content="2026-12-15.4">
+<title>YugLife OS Pro — build 2026-12-15.4</title>
+<meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings and navigation. The departments are not built yet.">
+<link rel="stylesheet" href="assets/app.20261215d.css">
+<script src="assets/legal.20261215d.js" defer></script>
+<script src="assets/core.20261215d.js" defer></script>
+<script src="assets/app.20261215d.js" defer></script>
 </head>
 <body>
 
@@ -24,128 +26,15 @@
   <span class="chip warn">Preview</span>
 </header>
 
-<main class="page">
-
-  <div class="banner" role="status">
-    <div>
-      <b>Shell and dashboard only</b>
-      <p>This build is the design system and the app frame. No department is built yet, so every card below shows an empty state instead of numbers.</p>
-      <div class="build" id="buildStamp">Preview build 2026-12-15.3</div>
-    </div>
-  </div>
-
-  <section class="greet" aria-label="Greeting">
-    <div>
-      <h1 id="greet">Hello</h1>
-      <p class="sub">Your day, in one place. Nothing is connected yet.</p>
-    </div>
-    <div class="when">
-      <div class="clock tnum" id="clock">--:--</div>
-      <div class="date" id="date">&nbsp;</div>
-    </div>
-  </section>
-
-  <div class="grid">
-
-    <!-- Money -->
-    <section class="card" aria-labelledby="money-h">
-      <div class="card-h">
-        <span class="dot"></span>
-        <h2 id="money-h">This month</h2>
-        <span class="right chip mute">Finance · Phase 5</span>
-      </div>
-      <div class="stats">
-        <div class="stat"><div class="k">Income</div><div class="v na">—</div></div>
-        <div class="stat"><div class="k">Expenses</div><div class="v na">—</div></div>
-      </div>
-      <div class="empty"><b>No entries yet</b>Finance Manager is not built. Nothing is being estimated.</div>
-    </section>
-
-    <!-- Weather -->
-    <section class="card" aria-labelledby="weather-h">
-      <div class="card-h">
-        <span class="dot d-orange"></span>
-        <h2 id="weather-h">Weather &amp; AQI</h2>
-        <span class="right chip mute">Not connected</span>
-      </div>
-      <div class="rowline"><span class="k">Temperature</span><span class="v na">—</span></div>
-      <div class="rowline"><span class="k">Air quality</span><span class="v na">—</span></div>
-      <div class="empty"><b>Needs internet and location</b>Both arrive in Phase 11. This card will never show a guessed temperature.</div>
-    </section>
-
-    <!-- Health -->
-    <section class="card" aria-labelledby="health-h">
-      <div class="card-h">
-        <span class="dot d-green"></span>
-        <h2 id="health-h">Health &amp; fitness</h2>
-        <span class="right chip mute">Phase 6</span>
-      </div>
-      <div class="rowline"><span class="k">Weight</span><span class="v na">—</span></div>
-      <div class="rowline"><span class="k">Water today</span><span class="v na">—</span></div>
-      <div class="empty"><b>New department, not built yet</b>Weight, water, food, workouts and reminders all live here.</div>
-    </section>
-
-    <!-- Work -->
-    <section class="card" aria-labelledby="work-h">
-      <div class="card-h">
-        <span class="dot d-green"></span>
-        <h2 id="work-h">Today's work</h2>
-        <span class="right chip mute">Phase 5</span>
-      </div>
-      <div class="rowline"><span class="k">Duty hours</span><span class="v na">—</span></div>
-      <div class="rowline"><span class="k">Overtime</span><span class="v na">—</span></div>
-      <div class="empty"><b>No duty entries yet</b>WorkTime Pro keeps its own attendance and overtime rules.</div>
-    </section>
-
-    <!-- Tasks -->
-    <section class="card" aria-labelledby="tasks-h">
-      <div class="card-h">
-        <span class="dot"></span>
-        <h2 id="tasks-h">Today's tasks</h2>
-        <span class="right chip mute">Phase 5</span>
-      </div>
-      <div class="rowline"><span class="k">Upcoming bills</span><span class="v na">—</span></div>
-      <div class="rowline"><span class="k">Upcoming events</span><span class="v na">—</span></div>
-      <div class="empty"><b>No tasks yet</b>Tasks and notes arrive with Smart Utilities.</div>
-    </section>
-
-    <!-- Quick access -->
-    <section class="card span-2" aria-labelledby="quick-h">
-      <div class="card-h">
-        <span class="dot d-purple"></span>
-        <h2 id="quick-h">Quick access</h2>
-        <span class="right chip mute">Nothing active yet</span>
-      </div>
-      <div class="quick">
-        <button class="qbtn" data-coming="Tools open once the departments exist (Phase 5).">
-          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span>
-          <span>Tools</span>
-        </button>
-        <button class="qbtn" data-coming="YugMind AI arrives in Phase 8.">
-          <span class="ic p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M4.2 7.5l2.6 1.5M17.2 15l2.6 1.5M4.2 16.5l2.6-1.5M17.2 9l2.6-1.5"/><circle cx="12" cy="12" r="3.2"/></svg></span>
-          <span>YugMind AI</span>
-        </button>
-        <button class="qbtn" data-coming="The YugTools Hub catalogue arrives in Phase 9.">
-          <span class="ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 20v-6h6v6"/></svg></span>
-          <span>YugTools Hub</span>
-        </button>
-        <button class="qbtn" data-coming="Backup and restore arrive in Phase 10.">
-          <span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
-          <span>Backup</span>
-        </button>
-      </div>
-      <p class="note">One password, one backup for every department. That is the whole point of Pro.</p>
-    </section>
-
-  </div>
-
-  <div class="foot">
-    Made by YugTools · YugLife OS Pro
-    <div class="stamp">Preview build 2026-12-15.3 · asset set 20261215c</div>
-  </div>
+<main class="page" id="app">
+  <div class="banner"><div><b>Starting</b><p>Loading the app shell.</p></div></div>
 </main>
 
-<!-- drawer -->
+<div class="foot">
+  Made by YugTools · YugLife OS Pro
+  <div class="stamp" id="buildStamp">Build 2026-12-15.4</div>
+</div>
+
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Main menu">
   <div class="drawer-h">
@@ -157,18 +46,19 @@
     </button>
   </div>
   <nav>
-    <a href="#/about" data-coming="About Us text moves here from the old app in Phase 4.">About Us</a>
-    <a href="#/privacy" data-coming="The Privacy Policy text moves here from the old app in Phase 4.">Privacy Policy</a>
-    <a href="#/contact" data-coming="Contact Us moves here from the old app in Phase 4.">Contact Us</a>
+    <a href="#/about" data-go="/about">About Us</a>
+    <a href="#/privacy" data-go="/privacy">Privacy Policy</a>
+    <a href="#/contact" data-go="/contact">Contact Us</a>
     <div class="sep"></div>
-    <a href="#/settings" data-coming="Settings arrives in Phase 4.">Settings</a>
-    <a href="#/permissions" data-coming="The permissions centre arrives in Phase 11.">Permissions</a>
-    <a href="#/backup" data-coming="Backup and restore arrive in Phase 10.">Backup &amp; Restore</a>
+    <a href="#/settings" data-go="/settings">Settings</a>
+    <a href="#/settings/permissions" data-go="/settings/permissions">Permissions</a>
+    <a href="#/settings/backup" data-go="/settings/backup">Backup &amp; Restore</a>
+    <div class="sep"></div>
+    <button class="navlink" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note">Build 2026-12-15.3 · shell only</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.4 · shell</div>
 </aside>
 
-<!-- bottom nav -->
 <nav class="nav" aria-label="Main">
   <div class="nav-in">
     <button data-tab="home" aria-current="page">
@@ -193,6 +83,8 @@
     </button>
   </div>
 </nav>
+
+<div class="lock" id="lock" role="dialog" aria-modal="true" aria-label="YugLife OS lock"></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
