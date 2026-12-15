@@ -99,7 +99,7 @@
   }
 
   function load() {
-    fetch('body.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
+    fetch('body.html?v=34', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
       if (!EMBED) {
         try { mem[KEYS.payload] = realGet.call(localStorage, KEYS.payload); } catch (e) {}
         try { mem[KEYS.dev] = realGet.call(localStorage, KEYS.dev); } catch (e) {}
