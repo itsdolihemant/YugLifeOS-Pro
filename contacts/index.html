@@ -11,7 +11,7 @@
 <!-- His own YugContacts from the old YugLife OS, page and code unchanged. The app lock
      lives in the shell, so this page has no login of its own. -->
 <main>
-  <section id="view-contacts" class="view"><div class="view-wrap">
+  <section id="view-contacts" class="view active"><div class="view-wrap">
     <h2>YugContacts</h2>
     <section class="panel"><label>Name <input id="contactName" placeholder="Name"></label><label>Phone <input id="contactPhone" placeholder="+91..."></label><button class="primary" onclick="addContact()">Add Contact</button><div class="flexrow"><button class="ghost" onclick="exportContacts()">Export JSON</button><label class="ghost">Import <input type="file" accept=".json" onchange="importContacts(event)"></label></div></section>
     <section class="panel"><div id="contactsList"></div></section>
