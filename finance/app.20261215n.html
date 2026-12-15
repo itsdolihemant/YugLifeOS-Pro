@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yug Finance Manager 2.0 | 100% Offline Personal &amp; Household Finance</title>
+    <link rel="stylesheet" crossorigin href="./assets/fq.20261215n.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="./assets/fq1.20261215n.js"></script>
+    <script src="./assets/fq2.20261215n.js"></script>
+    <script src="./assets/fq3.20261215n.js"></script>
+    <script>
+      (function () {
+        var b64 = window.__FINP1 + window.__FINP2 + window.__FINP3;
+        var bin = atob(b64), len = bin.length, bytes = new Uint8Array(len);
+        for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+        var s = document.createElement('script');
+        s.type = 'module';
+        s.textContent = new TextDecoder('utf-8').decode(bytes);
+        document.body.appendChild(s);
+      })();
+    </script>
+  </body>
+</html>
