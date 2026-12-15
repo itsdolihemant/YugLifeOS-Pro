@@ -154,10 +154,16 @@
   var TYPE_HI = { CREDENTIAL: 'क्रेडेंशियल', NOTE: 'नोट', WIFI: 'वाई-फ़ाई', LICENSE: 'लाइसेंस', CARD: 'कार्ड', IDENTITY: 'पहचान' };
   var ATTRS = ['placeholder', 'title', 'aria-label'];
 
+  var LOWER = {};
+  for (var k in HI) { if (Object.prototype.hasOwnProperty.call(HI, k)) LOWER[k.toLowerCase()] = HI[k]; }
+
   function trText(raw) {
     var s = String(raw || '').trim();
     if (!s) return null;
     if (Object.prototype.hasOwnProperty.call(HI, s)) return HI[s];
+    if (Object.prototype.hasOwnProperty.call(LOWER, s.toLowerCase())) return LOWER[s.toLowerCase()];
+    var m0 = /^Updated: (.+)$/.exec(s);
+    if (m0) return 'अपडेट: ' + m0[1];
     var m = /^Add New (CREDENTIAL|NOTE|WIFI|LICENSE|CARD|IDENTITY)$/.exec(s);
     if (m) return 'नया ' + TYPE_HI[m[1]];
     m = /^Edit (CREDENTIAL|NOTE|WIFI|LICENSE|CARD|IDENTITY)$/.exec(s);
@@ -250,7 +256,7 @@
     var t = setInterval(function () {
       sweeps++;
       walk(document.body);
-      if (sweeps > 240) clearInterval(t);
+      /* keeps running: the old page re-renders lists on every action */
     }, 700);
     window.addEventListener('load', function () { walk(document.body); });
     var was = lang();
