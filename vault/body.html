@@ -364,6 +364,7 @@
   body.pro-embed .app-footer-branding{ display:none !important; }
   body.pro-embed .app-container{ max-width:none !important; width:100% !important; height:100vh !important; border-radius:0 !important; box-shadow:none !important; }
   body.pro-embed .content-area{ padding-bottom:24px !important; }
+  body.pro-embed [data-pro-hide]{ display:none !important; }
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function(){
@@ -533,7 +534,7 @@ document.addEventListener('DOMContentLoaded', function(){
                     </div>
 
                     <!-- Backup Export -->
-                    <div class="setting-card">
+                    <div class="setting-card" data-pro-hide="backup">
                         <div class="setting-info">
                             <span class="ic setting-icon">⬇️</span>
                             <div>
@@ -545,7 +546,7 @@ document.addEventListener('DOMContentLoaded', function(){
                     </div>
 
                     <!-- Restore Backup -->
-                    <div class="setting-card">
+                    <div class="setting-card" data-pro-hide="backup">
                         <div class="setting-info">
                             <span class="ic setting-icon">⬆️</span>
                             <div>
@@ -558,7 +559,7 @@ document.addEventListener('DOMContentLoaded', function(){
                     </div>
 
                     <!-- Offline Text / Raw JSON Backup Section -->
-                    <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color);">
+                    <div data-pro-hide="backup" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color);">
                         <h4 style="font-size: 0.9rem; font-weight: 600; color: var(--text-main); margin-bottom: 4px;"><span class="ic">🧾</span> Offline Text Backup (JSON)</h4>
                         <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">Copy or paste raw JSON text data for offline storage.</p>
                         <textarea id="rawJsonBox" style="width: 100%; height: 110px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-family: monospace; font-size: 0.75rem; padding: 8px; outline: none; resize: vertical; margin-bottom: 8px;"></textarea>
