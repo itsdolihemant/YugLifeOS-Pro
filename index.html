@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.50">
-<title>YugLife OS Pro — build 2026-12-15.50</title>
+<meta name="build" content="2026-12-15.51">
+<title>YugLife OS Pro — build 2026-12-15.51</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
 <script src="assets/legal.20261215e.js" defer></script>
@@ -13,7 +13,7 @@
 <script src="assets/core.20261215f.js" defer></script>
 <script src="assets/fin.20261215b.js" defer></script>
 <script src="assets/util.20261215a.js" defer></script>
-<script src="assets/app.20261215ax.js" defer></script>
+<script src="assets/app.20261215ay.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -172,6 +172,16 @@
   padding:12px 14px;font-size:13.5px;font-weight:600}
 [data-theme="dark"] .goal-strip{background:rgba(22,163,74,.16);color:#4ade80}
 .h-store .hsub{margin:2px 0 0}
+/* the tool's own back bar sits above its page instead of floating over the tool's header */
+.tool-full{display:flex;flex-direction:column;background:#f6f8fb}
+.tool-full-frame{order:0;flex:1 1 auto;width:100%;height:auto;min-height:0;border:0;display:block}
+.tool-full-back{order:-1;position:static;display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;
+  border:0;border-bottom:1px solid rgba(15,23,42,.08);border-radius:0;background:#fff;color:#0f172a;
+  font:700 13px/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;box-shadow:none;cursor:pointer;text-align:left}
+.tool-full-back:hover{background:#f1f5f9}
+[data-theme="dark"] .tool-full-back{background:#0b1220;color:#e2e8f0;border-bottom-color:rgba(226,232,240,.12)}
+[data-theme="dark"] .tool-full-back:hover{background:#111a2b}
+[data-theme="dark"] .tool-full{background:#0b1220}
 </style>
 </head>
 <body>
@@ -199,7 +209,7 @@
 
 <div class="foot">
   <span id="footMade">Made by YugTools · YugLife OS Pro</span>
-  <div class="stamp" id="buildStamp">Build 2026-12-15.50</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-15.51</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -224,7 +234,7 @@
     <div class="sep"></div>
     <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-15.50</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.51</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
