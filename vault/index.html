@@ -29,6 +29,7 @@
   var mem = {};        /* hydrated values the vault reads synchronously */
   var devKey = '';
   var writeTimer = null;
+  var hadPayload = false;
 
   function parentLang() {
     try { return window.parent.localStorage.getItem('ylp_lang') || 'hi'; } catch (e) { return 'hi'; }
@@ -46,6 +47,7 @@
     writeTimer = setTimeout(function () {
       var payload = null;
       try { payload = mem[KEYS.payload] ? JSON.parse(mem[KEYS.payload]) : null; } catch (e) { payload = null; }
+      if (!payload && hadPayload) return;
       CORE.store.put(STORE, REC, 'vault', { payload: payload, deviceKey: devKey }).catch(function () {});
     }, 250);
   }
@@ -78,19 +80,28 @@
   function autoUnlock() {
     try {
       var lock = document.getElementById('lockScreen');
-      if (!lock || lock.style.display === 'none' || !lock.style.display) return;
-      if (!mem[KEYS.payload] || !devKey) return;
+      if (!lock) return true;
+      var vis = lock.style.display && lock.style.display !== 'none';
+      if (!vis) return false;
+      if (!mem[KEYS.payload] || !devKey) return true;
       var pin = document.getElementById('pinInput');
-      if (!pin) return;
+      if (!pin) return true;
       pin.value = devKey;
       if (typeof window.handleLockAction === 'function') window.handleLockAction();
-    } catch (e) {}
+      return true;
+    } catch (e) { return true; }
+  }
+  function autoUnlockLoop() {
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      if (autoUnlock() || tries > 30) clearInterval(iv);
+    }, 250);
   }
 
   function boot(html) {
     document.open(); document.write(html); document.close();
-    setTimeout(autoUnlock, 400);
-    setTimeout(autoUnlock, 1500);
+    autoUnlockLoop();
     if (EMBED) {
       try {
         window.parent.addEventListener('message', function (ev) {
@@ -102,7 +113,7 @@
   }
 
   function load() {
-    fetch('body.html?v=35', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
+    fetch('body.html?v=36', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
       if (!EMBED) {
         try { mem[KEYS.payload] = realGet.call(localStorage, KEYS.payload); } catch (e) {}
         try { mem[KEYS.dev] = realGet.call(localStorage, KEYS.dev); } catch (e) {}
@@ -112,7 +123,7 @@
       }
       CORE.store.get(STORE, REC).then(function (rec) {
         var data = (rec && rec.data) || {};
-        if (data.payload) mem[KEYS.payload] = JSON.stringify(data.payload);
+        if (data.payload) { mem[KEYS.payload] = JSON.stringify(data.payload); hadPayload = true; }
         devKey = data.deviceKey || '';
         if (devKey) mem[KEYS.dev] = devKey;
         mem[KEYS.pin] = '1';
