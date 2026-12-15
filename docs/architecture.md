@@ -233,11 +233,12 @@ Hamburger drawer            Bottom navigation
 ## 8. Settings structure
 
 1. **General** — language (English, हिंदी), theme (light, dark, system), dashboard layout, default landing screen, date format, time format.
-2. **Security** — change password, security questions, recovery key, auto-lock delay, lock now, encryption details (algorithm, iterations, when the key was created).
-3. **Permissions** — notification, location (foreground only), activity recognition, contacts. Each with status (allowed, not allowed, not needed), the reason in one sentence, and a button to open the system screen.
-4. **Backup & Restore** — create, restore, last backup date and file details, what is included, the backup password rules.
-5. **Privacy** — what stays on the device (everything), what can leave it (weather, AQI, an explicit YugMind AI request), and a per-feature switch.
-6. **App information** — version, build stamp, About, Privacy Policy, Contact, credits, licences.
+2. **Dates** — your birthday and your marriage anniversary, both optional and empty by default, each with an optional year; used only for the celebration card and its reminder.
+3. **Security** — change password, security questions, recovery key, auto-lock delay, lock now, encryption details (algorithm, iterations, when the key was created).
+4. **Permissions** — notification, location (foreground only), activity recognition, contacts. Each with status (allowed, not allowed, not needed), the reason in one sentence, and a button to open the system screen.
+5. **Backup & Restore** — create, restore, last backup date and file details, what is included, the backup password rules.
+6. **Privacy** — what stays on the device (everything), what can leave it (weather, AQI, an explicit YugMind AI request), and a per-feature switch.
+7. **App information** — version, build stamp, About, Privacy Policy, Contact, credits, licences.
 
 ## 9. Design system
 
@@ -277,7 +278,7 @@ In a browser, `YugNative.available` is false and every call returns `{ ok: false
 - **Build stamp:** `YYYY-MM-DD.N`, in `meta`, in a `<meta name="build">` tag, and visible on screen.
 - **Versioned asset names:** `assets/app.<build>.css` and `assets/app.<build>.js`. A push publishes new names, so a browser cache can never serve an old shell. Old files are pruned periodically.
 - **HTML:** short cache life, plus the visible stamp, so a stale page is obvious rather than confusing.
-- **No service worker during the preview.** It is added at Phase 13 with a versioned cache and a "new version ready" prompt, because a service worker on a page that changes daily is how people end up looking at last week's build.
+- **A minimal service worker, for freshness rather than offline.** GitHub Pages caches HTML for about ten minutes, so versioned file names alone cannot stop a refresh from showing an older page. `sw.js` therefore serves navigations network-first with the HTTP cache bypassed (`cache: "no-store"`) and falls back to the cached copy only when the network fails; versioned assets are cached and reused. Phase 13 replaces it with the full offline cache and a "new version ready" prompt.
 - **Channels:** `main` is the preview. A release tag gets the APK.
 
 ## 12. Testing, per phase
@@ -290,7 +291,10 @@ Each phase ends with its own checks; the spec's full checklist (section 17) is d
 - **Phase 10 (backup):** round trip with every module populated; wrong password refused; truncated file refused; restore rollback proven by forcing a failure; counts verified.
 - **Phase 11 (permissions):** deny each permission and confirm the app still works, with a clear message.
 - **Phase 12 (migration):** old counts match new counts; unknown PIN leaves old data untouched; snapshot restores.
+- **Dates and celebrations:** a birthday set to today shows the card once and only once; closing it opens the app; the next day is quiet; clearing the date removes it; the festival list matches the bundled data for a spot-checked month.
 - **Phase 13 (full pass):** airplane mode run of every offline feature; slow device; large dataset; memory ceiling.
+
+The owner's bar, in his words: no rush, as close to zero errors as possible, and check everything myself before showing it. So each phase is tested in a real browser at 360 px and at desktop width, the console is read for errors, the served files are diffed against what was written, and nothing is reported as working until it has been seen working.
 
 ## 13. Department build order (maps to the spec's phases)
 
@@ -316,7 +320,59 @@ Each phase ends with its own checks; the spec's full checklist (section 17) is d
 
 Nothing is removed until the owner answers 2, 3 and 4.
 
-## 15. What the code will not do
+## 15. Calendar, festivals, personal dates and daily greetings
+
+Four things belong together, and the owner asked for them explicitly. They are designed now so the calendar, the reminders and the settings schema do not need bolting on later.
+
+### 15.1 Indian festivals and observances, offline
+
+The Lite app already ships a curated festival calendar: `panchang.js`, carrying 214 dated entries for 2026 to 2029 with English and Hindi names, each tagged `festival`, `observance`, `purnima` or `amavasya`. Its header records the sources (drikpanchang.com festival, Purnima and Amavasya pages for New Delhi, cross-checked against timeanddate.com/india and three government holiday PDFs) and flags the four dates where the sources disagreed, keeping the panchang value and marking it `panchang-only`.
+
+Pro reuses that file as the source of truth, verbatim, bundled with the app:
+
+- No network call, no third-party API. The data ships inside the app and works with the radio off.
+- The calendar module reads `YPANCHANG.days[ISO date]` and shows the day's entries in the app language, with the four flagged dates marked in the detail view so a disagreement is visible rather than hidden.
+- The data covers 2026 to 2029. When it runs out the app says so in the calendar instead of showing an empty day, and extending it is a data task with the same source list, not a code change.
+- Festival notifications keep the Lite app's behaviour: a 07:00 notification on the day, up to 180 days ahead, for entries whose kind is `festival` or `observance`. Purnima and Amavasya stay in the calendar view and do not notify.
+
+### 15.2 Good Morning and Good Night
+
+The Lite app already sends two daily reminders: `daily:morning` at 06:00 and `daily:night` at 21:00 (verified in `reminders.js`, lines 227-229), with their titles and bodies going through the translation function. Pro keeps both, at the same times, in the app's language:
+
+- They are ordinary reminder records handed to the Android bridge, so they survive a reboot the same way the other reminders do.
+- They can be turned off in Settings, and the time can be changed, without affecting any other reminder.
+- In a browser preview they are listed as pending but cannot fire while the app is closed; the permissions screen already says so.
+
+### 15.3 Birthday and marriage anniversary
+
+Settings gets a **Dates** group with two optional fields: **Your birthday** and **Marriage anniversary**.
+
+- Both start empty. Nothing personal is built into the app, for him or for anyone else: the app is for every user, and each person adds their own dates.
+- A date is day and month, with the year optional (the year is only used to show the age or the number of years, never required).
+- They are stored encrypted like every other record, and they are included in the unified backup.
+- Either can be cleared at any time, which removes the celebration and the reminder with it.
+
+### 15.4 The celebration card
+
+On a saved birthday or anniversary, the first time the app is opened on that day:
+
+1. The lock is unlocked as usual, then the celebration card appears before anything else.
+2. The card names the occasion, the person it belongs to (for the anniversary) and, when the year is known, the number of years.
+3. It has one close button. The app opens normally once it is closed, and it does not appear again that day.
+4. The "shown" flag is stored per event per year, so a reinstall from a backup does not replay last year's card and a second open the same day stays quiet.
+5. It is not a notification and needs no permission: it is a screen the app shows once.
+
+### 15.5 Where these live in the build
+
+| Piece | Module | Phase |
+|---|---|---|
+| Festival data and calendar rendering | `utilities` (calendar) | 5 |
+| Daily greetings and festival notifications | Reminders + Android bridge | 11 |
+| Birthday and anniversary fields | `meta` settings, Dates group | 5 (fields) / 11 (reminder) |
+| Celebration card | shell, reads settings | 5 |
+| Extending the festival data past 2029 | data task, same sources | after 12 |
+
+## 16. What the code will not do
 
 - Show sample data as if it were the user's.
 - Show a success message for an action that did not happen.
