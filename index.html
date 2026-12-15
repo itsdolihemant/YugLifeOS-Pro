@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.46">
-<title>YugLife OS Pro — build 2026-12-15.46</title>
+<meta name="build" content="2026-12-15.47">
+<title>YugLife OS Pro — build 2026-12-15.47</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
 <script src="assets/legal.20261215e.js" defer></script>
@@ -14,7 +14,7 @@
 <script src="assets/fin.20261215b.js" defer></script>
 <script src="assets/util.20261215a.js" defer></script>
 <script src="assets/resume.20261215a.js" defer></script>
-<script src="assets/app.20261215at.js" defer></script>
+<script src="assets/app.20261215au.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -151,7 +151,7 @@
 @property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
 .hcard.glow{position:relative}
 .hcard.glow::before{content:"";position:absolute;inset:-3px;border-radius:23px;padding:3px;
-  background:conic-gradient(from var(--ang),#60a5fa,#a78bfa,#f472b6,#34d399,#fbbf24,#60a5fa);
+  background:conic-gradient(from var(--ang),#3b82f6,#8b5cf6,#ec4899,#14b8a6,#3b82f6);opacity:.9;
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;
   animation:hspin 7s linear infinite;pointer-events:none}
@@ -160,6 +160,8 @@
 .h-goal{text-align:center;align-items:center}
 .h-goal .hhead{width:100%}
 .goal-ring{position:relative;width:140px;height:140px;margin:6px auto 8px}
+.goal-ring .track{stroke:#e2e8f0}
+[data-theme="dark"] .goal-ring .track{stroke:rgba(226,232,240,.16)}
 .goal-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;font-weight:800;color:#0f172a}
 [data-theme="dark"] .goal-ring b{color:#e2e8f0}
 .goal-name{font-size:20px;font-weight:600;color:#0f172a}
@@ -198,7 +200,7 @@
 
 <div class="foot">
   <span id="footMade">Made by YugTools · YugLife OS Pro</span>
-  <div class="stamp" id="buildStamp">Build 2026-12-15.46</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-15.47</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -223,7 +225,7 @@
     <div class="sep"></div>
     <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-15.46</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.47</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
