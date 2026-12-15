@@ -212,10 +212,16 @@
     fixAttrs(root);
   }
 
+  var queue = [];
   var pending = null;
   function schedule(root) {
+    if (root) queue.push(root);
     if (pending) return;
-    pending = setTimeout(function () { pending = null; walk(root || document.body); }, 60);
+    pending = setTimeout(function () {
+      pending = null;
+      var roots = queue; queue = [];
+      for (var i = 0; i < roots.length; i++) walk(roots[i]);
+    }, 60);
   }
 
   function lang() {
@@ -244,8 +250,8 @@
     var t = setInterval(function () {
       sweeps++;
       walk(document.body);
-      if (sweeps > 40) clearInterval(t);
-    }, 400);
+      if (sweeps > 240) clearInterval(t);
+    }, 700);
     window.addEventListener('load', function () { walk(document.body); });
     var was = lang();
     setInterval(function () {
