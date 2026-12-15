@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.87">
-<title>YugLife OS Pro — build 2026-12-15.87</title>
+<meta name="build" content="2026-12-15.88">
+<title>YugLife OS Pro — build 2026-12-15.88</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
 <script src="assets/legal.20261215e.js" defer></script>
@@ -16,7 +16,7 @@
 <script src="assets/util.20261215e.js" defer></script>
 <script src="assets/native.20261215a.js" defer></script>
 <script src="calendar/panchang.js" defer></script>
-<script src="assets/app.20261215ch.js" defer></script>
+<script src="assets/app.20261215ci.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -219,6 +219,23 @@
 .hsep2{height:1px;background:rgba(15,23,42,.08);margin:8px 0}
 [data-theme="dark"] .hsep2{background:rgba(226,232,240,.14)}
 </style>
+<style id="ymorb88">
+/* the assistant button: a slow ring and a soft pulse, always running, transform and opacity only
+   so it stays on the compositor and cannot shift the other tabs */
+.nav .centre{position:relative}
+.nav .centre .orb{position:relative;isolation:isolate}
+.nav .centre .orb::before{content:"";position:absolute;inset:-3px;border-radius:50%;z-index:-1;
+  border:2px solid rgba(59,130,246,.40);border-top-color:rgba(20,184,166,.95);border-right-color:rgba(139,92,246,.75);
+  animation:ymspin 7s linear infinite;will-change:transform}
+.nav .centre .orb::after{content:"";position:absolute;inset:-3px;border-radius:50%;z-index:-2;
+  background:radial-gradient(circle,rgba(59,130,246,.30),rgba(59,130,246,0) 70%);
+  animation:ympulse 3.4s ease-in-out infinite;will-change:transform,opacity}
+@keyframes ymspin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes ympulse{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.16);opacity:.9}}
+@media (prefers-reduced-motion: reduce){
+  .nav .centre .orb::before,.nav .centre .orb::after{animation:none}
+}
+</style>
 </head>
 <body>
 
@@ -245,7 +262,7 @@
 
 <div class="foot">
   <span id="footMade">Made by YugTools · YugLife OS Pro</span>
-  <div class="stamp" id="buildStamp">Build 2026-12-15.87</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-15.88</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -270,7 +287,7 @@
     <div class="sep"></div>
     <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-15.87</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.88</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
