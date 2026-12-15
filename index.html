@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.35">
-<title>YugLife OS Pro — build 2026-12-15.35</title>
+<meta name="build" content="2026-12-15.37">
+<title>YugLife OS Pro — build 2026-12-15.37</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
 <script src="assets/legal.20261215e.js" defer></script>
@@ -14,7 +14,7 @@
 <script src="assets/fin.20261215b.js" defer></script>
 <script src="assets/util.20261215a.js" defer></script>
 <script src="assets/resume.20261215a.js" defer></script>
-<script src="assets/app.20261215ai.js" defer></script>
+<script src="assets/app.20261215ak.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -26,6 +26,115 @@
 [data-theme="dark"] .tool-full-back{background:#0f172a;color:#e2e8f0;border-color:rgba(226,232,240,.2)}
 [data-theme="dark"] .tool-full{background:#0b1220}
 @media (max-width:420px){.tool-full-back-label{display:none}}
+/* ---- YugLife OS home: pastel card system ---- */
+:root{
+  --g-bg:#e9f8ef; --g-chip:#16a34a; --g-ink:#0f7a3d;
+  --r-bg:#fdecec; --r-chip:#ef4444; --r-ink:#b91c1c;
+  --p-bg:#fdeaf1; --p-chip:#ec4899; --p-ink:#be185d;
+  --v-bg:#f2ecfe; --v-chip:#8b5cf6; --v-ink:#6d28d9;
+  --o-bg:#fef1e5; --o-chip:#f97316; --o-ink:#c2410c;
+  --b-bg:#e9f1fe; --b-chip:#3b82f6; --b-ink:#1d4ed8;
+  --t-bg:#e6f7f5; --t-chip:#14b8a6; --t-ink:#0f766e;
+  --l-bg:#eeeefe; --l-chip:#6366f1; --l-ink:#4338ca;
+}
+[data-theme="dark"]{
+  --g-bg:rgba(22,163,74,.14); --g-ink:#4ade80;
+  --r-bg:rgba(239,68,68,.14); --r-ink:#fca5a5;
+  --p-bg:rgba(236,72,153,.14); --p-ink:#f9a8d4;
+  --v-bg:rgba(139,92,246,.16); --v-ink:#c4b5fd;
+  --o-bg:rgba(249,115,22,.14); --o-ink:#fdba74;
+  --b-bg:rgba(59,130,246,.16); --b-ink:#93c5fd;
+  --t-bg:rgba(20,184,166,.14); --t-ink:#5eead4;
+  --l-bg:rgba(99,102,241,.16); --l-ink:#a5b4fc;
+}
+.topbar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+.brand-t b{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.brand-t b em{font-style:normal;color:#2563eb}
+[data-theme="dark"] .brand-t b em{color:#60a5fa}
+.brand-t span{display:block;font-size:10.5px;color:#64748b;margin-top:1px}
+.home{display:flex;flex-direction:column;gap:12px}
+.h-profile{display:flex;align-items:center;gap:12px;background:var(--card,#fff);border:1px solid rgba(15,23,42,.07);
+  border-radius:20px;padding:13px 15px;box-shadow:0 6px 16px rgba(15,23,42,.05)}
+.h-avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:800;color:#fff;
+  background:linear-gradient(140deg,#2563eb,#3b82f6);flex:0 0 auto}
+.h-who{min-width:0;flex:1 1 auto}
+.h-who b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-who span{display:block;font-size:11.5px;color:#64748b;margin-top:1px}
+.h-sep{width:1px;align-self:stretch;background:rgba(15,23,42,.09);flex:0 0 auto}
+.h-cal{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.h-cal .cic{font-size:18px}
+.h-cal b{display:block;font-size:11.5px;font-weight:700;color:#334155;white-space:nowrap}
+.h-cal .ctime{display:block;font-size:17px;font-weight:800;letter-spacing:-.3px}
+.h-quote{background:linear-gradient(90deg,#e8f0fe,#f1f6ff);color:#1d4ed8;border-radius:16px;padding:11px 16px;
+  text-align:center;font-size:13px;font-weight:700}
+[data-theme="dark"] .h-quote{background:rgba(59,130,246,.14);color:#93c5fd}
+.h-2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.hcard{background:var(--card,#fff);border:1px solid rgba(15,23,42,.06);border-radius:20px;padding:13px;
+  box-shadow:0 6px 16px rgba(15,23,42,.05);display:flex;flex-direction:column;gap:9px;min-width:0}
+.hcard.t-g{background:var(--g-bg);border-color:rgba(22,163,74,.16)}
+.hcard.t-r{background:var(--r-bg);border-color:rgba(239,68,68,.16)}
+.hcard.t-p{background:var(--p-bg);border-color:rgba(236,72,153,.16)}
+.hcard.t-v{background:var(--v-bg);border-color:rgba(139,92,246,.18)}
+.hcard.t-o{background:var(--o-bg);border-color:rgba(249,115,22,.16)}
+.hcard.t-b{background:var(--b-bg);border-color:rgba(59,130,246,.18)}
+.hcard.t-t{background:var(--t-bg);border-color:rgba(20,184,166,.16)}
+.hcard.t-l{background:var(--l-bg);border-color:rgba(99,102,241,.18)}
+.hrow{display:flex;align-items:center;gap:9px}
+.hchip{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;color:#fff;flex:0 0 auto}
+.t-g .hchip{background:var(--g-chip)} .t-r .hchip{background:var(--r-chip)} .t-p .hchip{background:var(--p-chip)}
+.t-v .hchip{background:var(--v-chip)} .t-o .hchip{background:var(--o-chip)} .t-b .hchip{background:var(--b-chip)}
+.t-t .hchip{background:var(--t-chip)} .t-l .hchip{background:var(--l-chip)}
+.hlabel{font-size:11.5px;font-weight:800;color:#334155;line-height:1.2}
+[data-theme="dark"] .hlabel{color:#cbd5e1}
+.hamt{font-size:19px;font-weight:800;letter-spacing:-.4px;line-height:1.1}
+.t-g .hamt,.t-g .hdelta{color:var(--g-ink)} .t-r .hamt,.t-r .hdelta{color:var(--r-ink)}
+.hfoot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.hdelta{font-size:11px;font-weight:800}
+.hbars{display:flex;align-items:flex-end;gap:3px;height:26px}
+.hbars i{display:block;width:5px;border-radius:3px;background:currentColor;opacity:.35}
+.hbars i:last-child{opacity:.95}
+.t-g .hbars{color:var(--g-chip)} .t-r .hbars{color:var(--r-chip)}
+.hsub{font-size:11px;color:#64748b;line-height:1.35}
+[data-theme="dark"] .hsub{color:#94a3b8}
+.hbig{font-size:17px;font-weight:800;letter-spacing:-.3px}
+.t-p .hbig{color:var(--p-ink)} .t-v .hbig{color:var(--v-ink)} .t-o .hbig{color:var(--o-ink)} .t-l .hbig{color:var(--l-ink)}
+.hchev{margin-left:auto;color:#94a3b8;font-size:15px}
+.htasks{display:flex;gap:12px;align-items:center}
+.htasks .hlist{flex:1 1 auto;display:flex;flex-direction:column;gap:7px;min-width:0}
+.htick{display:flex;align-items:center;gap:9px;font-size:12.5px;color:#334155}
+[data-theme="dark"] .htick{color:#cbd5e1}
+.htick .box{width:17px;height:17px;border-radius:50%;border:2px solid #cbd5e1;flex:0 0 auto;display:grid;place-items:center;font-size:10px;color:#fff}
+.htick.on .box{background:#16a34a;border-color:#16a34a}
+.hring{position:relative;width:82px;height:82px;flex:0 0 auto}
+.hring svg{transform:rotate(-90deg)}
+.hring .val{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0f172a}
+[data-theme="dark"] .hring .val{color:#e2e8f0}
+.hring .val small{display:block;font-size:9.5px;font-weight:700;color:#16a34a;text-align:center}
+.hlink{margin-left:auto;font-size:11px;font-weight:800;color:#2563eb;background:none;border:0;cursor:pointer}
+.h-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.htile{display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:16px;padding:10px 5px;
+  border:1px solid rgba(15,23,42,.05);background:var(--card,#fff);font-size:10px;font-weight:800;color:#334155;
+  text-align:center;cursor:pointer;line-height:1.2}
+[data-theme="dark"] .htile{color:#cbd5e1}
+.htile .hchip{width:30px;height:30px;border-radius:10px;font-size:15px}
+.htile.t-g{background:var(--g-bg)} .htile.t-r{background:var(--r-bg)} .htile.t-p{background:var(--p-bg)}
+.htile.t-v{background:var(--v-bg)} .htile.t-o{background:var(--o-bg)} .htile.t-b{background:var(--b-bg)}
+.htile.t-t{background:var(--t-bg)} .htile.t-l{background:var(--l-bg)}
+.hhead{display:flex;align-items:center;gap:8px}
+.hhead h2{font-size:14px;font-weight:800;margin:0}
+.h-empty{font-size:11.5px;color:#64748b;background:rgba(15,23,42,.03);border-radius:12px;padding:9px 11px}
+[data-theme="dark"] .h-empty{color:#94a3b8;background:rgba(255,255,255,.05)}
+.orb b{font-size:20px;font-weight:900;letter-spacing:-1px}
+@media (max-width:400px){
+  .h-avatar{width:46px;height:46px;font-size:19px}
+  .hamt{font-size:17px}
+  .hring{width:70px;height:70px}
+}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.logo-chip{width:34px;height:34px;border-radius:11px;background:#05080f;overflow:hidden;flex:0 0 auto;
+  display:grid;place-items:center;box-shadow:0 2px 8px rgba(2,6,23,.22)}
+.logo-chip img{width:100%;height:100%;object-fit:cover;display:block}
+@media (max-width:400px){.logo-chip{width:30px;height:30px;border-radius:10px}.brand-t b{font-size:15.5px}}
 </style>
 </head>
 <body>
@@ -35,14 +144,16 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </button>
   <div class="brand">
-    <span class="mark" aria-hidden="true">Y</span>
-    <span class="brand-t"><b>YugLife OS</b><span id="brandSub">Pro preview</span></span>
+    <span class="logo-chip" aria-hidden="true"><img src="assets/logo-mark-128.png" alt=""></span>
+    <span class="brand-t"><b>YugLife <em>OS</em></b><span id="brandSub">Your Entire Life. One Place.</span></span>
   </div>
   <span class="spacer"></span>
-  <button class="iconbtn" id="themeBtn" aria-label="Switch theme" title="Switch theme">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+  <button class="iconbtn" id="bellBtn" aria-label="Notifications" title="Notifications">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
   </button>
-  <span class="chip warn" id="previewChip">Preview</span>
+  <button class="iconbtn" data-go="/settings" aria-label="Settings" title="Settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14a1.7 1.7 0 0 0-1.6-1H1a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 3 7a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 7 3a1.7 1.7 0 0 0 1-1.6V1a2 2 0 1 1 4 0v.1A1.7 1.7 0 0 0 14 3a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 7v.1a1.7 1.7 0 0 0 1.6 1H23a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
 </header>
 
 <main class="page" id="app">
@@ -51,7 +162,7 @@
 
 <div class="foot">
   <span id="footMade">Made by YugTools · YugLife OS Pro</span>
-  <div class="stamp" id="buildStamp">Build 2026-12-15.35</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-15.37</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -72,10 +183,11 @@
     <a href="#/settings" data-go="/settings">Settings</a>
     <a href="#/settings/permissions" data-go="/settings/permissions">Permissions</a>
     <a href="#/settings/backup" data-go="/settings/backup">Backup &amp; Restore</a>
+    <button class="navlink" id="themeBtn">Switch theme</button>
     <div class="sep"></div>
     <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-15.35</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.37</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
@@ -89,7 +201,7 @@
       <span>Tools</span>
     </button>
     <button class="centre" id="centreBtn" aria-label="Open YugMind AI">
-      <span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg></span>
+      <span class="orb"><b>Y</b></span>
       <span>YugMind</span>
     </button>
     <button data-tab="insights">
