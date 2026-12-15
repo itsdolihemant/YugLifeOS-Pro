@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.55">
-<title>YugLife OS Pro — build 2026-12-15.55</title>
+<meta name="build" content="2026-12-15.56">
+<title>YugLife OS Pro — build 2026-12-15.56</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
 <script src="assets/legal.20261215e.js" defer></script>
-<script src="assets/i18n.20261215p.js" defer></script>
+<script src="assets/i18n.20261215q.js" defer></script>
 <script src="assets/core.20261215f.js" defer></script>
 <script src="assets/fin.20261215b.js" defer></script>
 <script src="assets/util.20261215a.js" defer></script>
-<script src="assets/app.20261215bc.js" defer></script>
+<script src="assets/app.20261215bd.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -182,6 +182,16 @@
 [data-theme="dark"] .tool-full-back{background:#0b1220;color:#e2e8f0;border-bottom-color:rgba(226,232,240,.12)}
 [data-theme="dark"] .tool-full-back:hover{background:#111a2b}
 [data-theme="dark"] .tool-full{background:#0b1220}
+.ticon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto}
+.ticon svg{width:18px;height:18px}
+.ticon.t-g{background:var(--g-bg);color:var(--g-chip)}
+.ticon.t-r{background:var(--r-bg);color:var(--r-chip)}
+.ticon.t-p{background:var(--p-bg);color:var(--p-chip)}
+.ticon.t-v{background:var(--v-bg);color:var(--v-chip)}
+.ticon.t-o{background:var(--o-bg);color:var(--o-chip)}
+.ticon.t-b{background:var(--b-bg);color:var(--b-chip)}
+.ticon.t-t{background:var(--t-bg);color:var(--t-chip)}
+.ticon.t-l{background:var(--l-bg);color:var(--l-chip)}
 </style>
 </head>
 <body>
@@ -209,7 +219,7 @@
 
 <div class="foot">
   <span id="footMade">Made by YugTools · YugLife OS Pro</span>
-  <div class="stamp" id="buildStamp">Build 2026-12-15.55</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-15.56</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -234,7 +244,7 @@
     <div class="sep"></div>
     <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-15.55</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.56</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
