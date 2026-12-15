@@ -349,7 +349,7 @@ async function callLLM(msgs){
   try{
     const key=savedAIKey();
     if(key) return await callGemini(key,msgs,ctl);
-    const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"openai",messages:msgs,max_tokens:380}),signal:ctl.signal});
+    const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:msgs,max_tokens:380}),signal:ctl.signal});
     if(r.status===402||r.status===429) return {busy:true};
     if(!r.ok) return null;
     const j=await r.json();
