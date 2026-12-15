@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YugLife Vault</title>
+<style>html,body{margin:0;padding:0;background:#f6f8fb;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+#boot{padding:40px 20px;text-align:center;color:#64748b;font-size:14px}</style>
+</head>
+<body>
+<div id="boot">लोड हो रहा है…</div>
+<script>
+/* YugLife OS Pro — Vault port.
+   The old YugLife Vault page runs unchanged below. This loader only does what Pro needs:
+   1. it moves the vault record out of localStorage into Pro's encrypted store (store "vault"),
+   2. it keeps the vault's own device key so no PIN is ever asked again,
+   3. it follows the shell's language and theme,
+   4. it lets the vault's own sidebar do in-tool moves (Pro's bar is the only bottom nav).
+   Standalone (opened on its own) it falls back to localStorage, so the page still works. */
+(function () {
+  'use strict';
+  var CORE = null;
+  try { if (window.parent && window.parent !== window && window.parent.YugCore && window.parent.YugCore.store) CORE = window.parent.YugCore; } catch (e) {}
+  var EMBED = !!CORE;
+  window.__PRO_EMBED = EMBED;
+  var STORE = 'vault', REC = 'payload';
+  var KEYS = { payload: 'yg_vault_payload', bak: 'yg_vault_payload_bak', pin: 'yg_vault_pin_set', dev: 'yg_device_key', auto: 'yg_autolock', lang: 'yuglife_lang', theme: 'yg_theme' };
+  var mem = {};        /* hydrated values the vault reads synchronously */
+  var devKey = '';
+  var writeTimer = null;
+
+  function parentLang() {
+    try { return window.parent.localStorage.getItem('ylp_lang') || 'hi'; } catch (e) { return 'hi'; }
+  }
+  function parentTheme() {
+    try {
+      var th = window.parent.document.documentElement.getAttribute('data-theme');
+      if (th) return th;
+      return window.parent.localStorage.getItem('ylp_theme') || 'light';
+    } catch (e) { return 'light'; }
+  }
+  function flush() {
+    if (!EMBED) return;
+    clearTimeout(writeTimer);
+    writeTimer = setTimeout(function () {
+      var payload = null;
+      try { payload = mem[KEYS.payload] ? JSON.parse(mem[KEYS.payload]) : null; } catch (e) { payload = null; }
+      CORE.store.put(STORE, REC, 'vault', { payload: payload, deviceKey: devKey }).catch(function () {});
+    }, 250);
+  }
+
+  /* localStorage shim: the vault's own keys live in Pro's encrypted store */
+  var realGet = Storage.prototype.getItem, realSet = Storage.prototype.setItem, realDel = Storage.prototype.removeItem;
+  Storage.prototype.getItem = function (k) {
+    if (k === KEYS.lang) return EMBED ? parentLang() : realGet.call(this, k);
+    if (k === KEYS.theme) return EMBED ? parentTheme() : realGet.call(this, k);
+    if (Object.prototype.hasOwnProperty.call(mem, k)) return mem[k];
+    return realGet.call(this, k);
+  };
+  Storage.prototype.setItem = function (k, v) {
+    if (k === KEYS.theme && EMBED) { try { window.parent.postMessage({ type: 'ylp-finance-theme', theme: v }, '*'); } catch (e) {} return; }
+    if (Object.prototype.hasOwnProperty.call(mem, k) || k === KEYS.payload || k === KEYS.bak || k === KEYS.dev) {
+      mem[k] = String(v);
+      if (k === KEYS.dev) devKey = String(v);
+      flush();
+      return;
+    }
+    realSet.call(this, k, v);
+  };
+  Storage.prototype.removeItem = function (k) {
+    if (Object.prototype.hasOwnProperty.call(mem, k)) { delete mem[k]; flush(); return; }
+    realDel.call(this, k);
+  };
+
+  function autoUnlock() {
+    try {
+      var lock = document.getElementById('lockScreen');
+      if (!lock || lock.style.display === 'none' || !lock.style.display) return;
+      if (!mem[KEYS.payload] || !devKey) return;
+      var pin = document.getElementById('pinInput');
+      if (!pin) return;
+      pin.value = devKey;
+      if (typeof window.handleLockAction === 'function') window.handleLockAction();
+    } catch (e) {}
+  }
+
+  function boot(html) {
+    document.open(); document.write(html); document.close();
+    setTimeout(autoUnlock, 400);
+    setTimeout(autoUnlock, 1500);
+    if (EMBED) {
+      try {
+        window.parent.addEventListener('message', function (ev) {
+          var d = ev.data || {};
+          if (d.type === 'ylp-theme' && d.theme) document.documentElement.setAttribute('data-theme', d.theme);
+        });
+      } catch (e) {}
+    }
+  }
+
+  function load() {
+    fetch('body.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
+      if (!EMBED) {
+        try { mem[KEYS.payload] = realGet.call(localStorage, KEYS.payload); } catch (e) {}
+        try { mem[KEYS.dev] = realGet.call(localStorage, KEYS.dev); } catch (e) {}
+        devKey = mem[KEYS.dev] || '';
+        boot(html);
+        return;
+      }
+      CORE.store.get(STORE, REC).then(function (rec) {
+        var data = (rec && rec.data) || {};
+        if (data.payload) mem[KEYS.payload] = JSON.stringify(data.payload);
+        devKey = data.deviceKey || '';
+        if (devKey) mem[KEYS.dev] = devKey;
+        mem[KEYS.pin] = '1';
+        boot(html);
+      }).catch(function () {
+        mem[KEYS.pin] = '1';
+        boot(html);
+      });
+    }).catch(function () {
+      document.getElementById('boot').textContent = 'Vault लोड नहीं हो सका।';
+    });
+  }
+  load();
+})();
+</script>
+</body>
+</html>
