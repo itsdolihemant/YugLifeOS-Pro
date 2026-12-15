@@ -15,12 +15,21 @@
   <body>
     <div id="root"></div>
     <script type="module">
-      /* The bundle is served in two pieces because of the file size limit where it is
-         published; they are joined here and run as one module. */
-      const parts = ['./assets/index-CXt4nqlJ.p1.js', './assets/index-CXt4nqlJ.p2.js'];
-      const texts = await Promise.all(parts.map((p) => fetch(p, { cache: 'no-store' }).then((r) => r.text())));
-      const url = URL.createObjectURL(new Blob([texts.join('')], { type: 'text/javascript' }));
-      await import(url);
+      /* The bundle is published in two pieces because of the file size limit where it is
+         hosted; the two are joined here and run as one module. If anything goes wrong the
+         reason is written on the page instead of leaving a blank screen. */
+      try {
+        const parts = ['./assets/index-CXt4nqlJ.a.js', './assets/index-CXt4nqlJ.b.js'];
+        const texts = await Promise.all(parts.map((p) => fetch(p, { cache: 'no-store' }).then((r) => {
+          if (!r.ok) throw new Error(p + ' ' + r.status);
+          return r.text();
+        })));
+        const url = URL.createObjectURL(new Blob([texts.join('')], { type: 'text/javascript' }));
+        await import(url);
+      } catch (err) {
+        const box = document.getElementById('root');
+        if (box) box.innerHTML = '<div style="padding:24px;font:14px system-ui;color:#b42318">Finance could not start: ' + String(err && err.message || err) + '</div>';
+      }
     </script>
   </body>
 </html>
