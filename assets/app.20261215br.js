@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var BUILD = '2026-12-15.60';
+  var BUILD = '2026-12-15.70';
   var APP_VERSION = '0.1.0';
   var C = window.YugCore;
   var I = window.YLP_I18N;
