@@ -143,7 +143,12 @@
   "🔒 Made by YugLife": "🔒 YugLife द्वारा बनाया गया",
   "🛡️ Vault Locked": "🛡️ वॉल्ट लॉक है",
   "🛡️ Vault PIN banao": "🛡️ वॉल्ट का पिन बनाएँ",
-  "🛡️ YugLife Vault": "🛡️ युगलाइफ़ वॉल्ट"
+  "🛡️ YugLife Vault": "🛡️ युगलाइफ़ वॉल्ट",
+  "A: Yes, 100% offline without any internet dependency. All encryption and decryption happens on your device using Web Crypto API standards.": "उ: हाँ, 100% ऑफ़लाइन, इंटरनेट की ज़रूरत नहीं। एन्क्रिप्शन और डिक्रिप्शन सब आपके डिवाइस पर Web Crypto API से होता है।",
+  "A: Go to Settings → Export Backup and download your .ygvault file securely. You can restore from it anytime.": "उ: सेटिंग्स → बैकअप एक्सपोर्ट करें पर जाएँ और अपनी .ygvault फ़ाइल डाउनलोड करें। उससे कभी भी रिस्टोर कर सकते हैं।",
+  "A: Absolutely. Your vault uses military-grade AES-256-GCM encryption. Data is encrypted locally and never transmitted anywhere.": "उ: बिल्कुल। आपका वॉल्ट AES-256-GCM एन्क्रिप्शन इस्तेमाल करता है। डेटा इसी डिवाइस पर एन्क्रिप्ट होता है और कहीं भेजा नहीं जाता।",
+  "A: All local data will be lost unless you have an exported backup (.ygvault file). This is why regular backups are essential.": "उ: अगर आपके पास एक्सपोर्ट किया हुआ बैकअप (.ygvault फ़ाइल) नहीं है तो सारा लोकल डेटा चला जाएगा। इसलिए समय-समय पर बैकअप ज़रूरी है।",
+  ", or open Contact Us in YugLife OS (menu → Settings → Contact Us).": ", या YugLife OS में Contact Us खोलें (मेन्यू → सेटिंग्स → Contact Us)।"
 };
 
   var TYPE_HI = { CREDENTIAL: 'क्रेडेंशियल', NOTE: 'नोट', WIFI: 'वाई-फ़ाई', LICENSE: 'लाइसेंस', CARD: 'कार्ड', IDENTITY: 'पहचान' };
@@ -234,6 +239,14 @@
       obs.observe(document.body, { childList: true, subtree: true, characterData: true });
     } catch (e) {}
     /* the shell can switch language while a tool is open: follow it */
+    /* the old page renders some screens late; keep sweeping until the page settles */
+    var sweeps = 0;
+    var t = setInterval(function () {
+      sweeps++;
+      walk(document.body);
+      if (sweeps > 40) clearInterval(t);
+    }, 400);
+    window.addEventListener('load', function () { walk(document.body); });
     var was = lang();
     setInterval(function () {
       var now = lang();
