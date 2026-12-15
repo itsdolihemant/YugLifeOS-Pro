@@ -550,8 +550,8 @@
             data: {
                 template: 'advance',
                 profile: { 
-                    comp:'', addr:'Clouds', name:'', father:'', id:'001', desg:'Developer', dept:'', uan:'', pfno:'', join:'', bank:'',
-                    basic: 0, gross: 0, duty: 8, lunchDur: 0.5, otBasis: 'GROSS'
+                    comp:'YugTools', addr:'Clouds', name:'Gaurav', father:'', id:'001', desg:'Developer', dept:'IT', uan:'', pfno:'', join:'', bank:'',
+                    basic: 13000, gross: 28000, duty: 8, lunchDur: 0.5, otBasis: 'GROSS'
                 },
                 leaves: { cl:5, el:10, sl:5 },
                 attendance: {}
@@ -971,9 +971,31 @@
             renderDashboard();
         }
 
-        function downloadSlip() {
+        /* Rupees in words, Indian system, for the slip's net pay line. */
+        function rupeesInWords(amount) {
+            const n = Math.round(Math.abs(Number(amount) || 0));
+            if (!n) return 'Zero Rupees Only';
+            const ones = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+            const tens = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+            function two(v){ return v < 20 ? ones[v] : (tens[Math.floor(v/10)] + (v%10 ? ' ' + ones[v%10] : '')); }
+            function three(v){ return v > 99 ? ones[Math.floor(v/100)] + ' Hundred' + (v%100 ? ' ' + two(v%100) : '') : two(v); }
+            const crore = Math.floor(n / 10000000);
+            const lakh = Math.floor((n % 10000000) / 100000);
+            const thousand = Math.floor((n % 100000) / 1000);
+            const rest = n % 1000;
+            const parts = [];
+            if (crore) parts.push(three(crore) + ' Crore');
+            if (lakh) parts.push(three(lakh) + ' Lakh');
+            if (thousand) parts.push(three(thousand) + ' Thousand');
+            if (rest) parts.push(three(rest));
+            return parts.join(' ') + ' Rupees Only';
+        }
+
+        /* Builds the slip. Only the look is new: every number below is the same number the
+           tool has always printed, taken from the same attendance records. */
+        function buildSlip() {
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
+            const doc = new jsPDF({ unit: 'mm', format: 'a4' });
             const prof = app.data.profile;
             const y = app.viewDate.getFullYear(), m = app.viewDate.getMonth();
             const daysInMonth = new Date(y, m+1, 0).getDate();
@@ -1004,39 +1026,149 @@
             const earnOT = Math.round(otHrs*otRate);
             const earnedHra = earnGross - earnBasic;
             const totalEarn = earnGross + earnOT;
+            const totalDeduct = 0;
+            const netPay = totalEarn - totalDeduct;
 
-            doc.setFontSize(24); doc.setFont("helvetica", "bold");
-            doc.text(`${prof.comp}`, 105, 20, {align:'center'});
-            doc.setFontSize(10); doc.setFont("helvetica", "normal");
-            doc.text(`Address : ${prof.addr}`, 105, 30, {align:'center'});
-            doc.setFont("helvetica", "bold");
-            doc.text(`Pay Slip for the month of - ${monthName}`, 105, 40, {align:'center'});
+            const M = 12, W = 186, RIGHT = M + W;          // page frame in mm
+            const money = v => '\u20B9' + Number(v || 0).toLocaleString('en-IN');
 
-            doc.setFontSize(8);
-            doc.text(`Employee Name : ${prof.name}`, 15, 50); doc.text(`ID #${prof.id}`, 140, 50);
-            doc.text(`F/H Name : ${prof.father}`, 15, 56); doc.text(`PF No: ${prof.pfno}`, 140, 56);
-            doc.text(`Designation : ${prof.desg}`, 15, 62); doc.text(`UAN: ${prof.uan}`, 140, 62);
-            doc.text(`Dept : ${prof.dept}`, 15, 68); doc.text(`Bank A/c: ${prof.bank}`, 140, 68);
+            doc.setDrawColor(90, 90, 90); doc.setLineWidth(0.4);
+            doc.rect(M, M, W, 273);
 
-            doc.autoTable({
-                startY: 75, theme: 'plain',
-                styles: { fontSize: 9, cellPadding: 2, lineColor: 200, lineWidth: 0.1 },
-                headStyles: { fontStyle: 'bold', fillColor: [240, 240, 240] },
-                head: [['Attendance', 'Earning', 'Deduction', 'Employer', 'Net Payment']],
-                body: [
-                    [`Working Day: ${payDays}`, `BASIC : ${earnBasic}`, ``, ``, ``],
-                    [`Holiday: ${holiday}`, `H.R.A : ${earnedHra}`, ``, ``, `${totalEarn}`],
-                    [`E.L.: ${cEL}`, `CONV. : 0`, ``, ``, ``],
-                    [`C.L.: ${cCL}`, `D.A. : 0`, ``, ``, ``],
-                    [`S.L.: ${cSL}`, `SPLALL. : 0`, ``, ``, ``],
-                    [`Leave Day: 0`, `O.T AMT : ${earnOT}`, ``, ``, ``],
-                    [``, `Total : ${totalEarn}`, ``, ``, ``],
-                ],
-                columnStyles: { 4: { fontStyle: 'bold', fontSize: 12, halign:'center' } }
+            /* watermark first, so it sits behind everything drawn after it */
+            doc.setTextColor(205, 205, 205); doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+            doc.text('Made by YugTools', RIGHT - 4, 279, { align: 'right' });
+
+            /* letterhead */
+            doc.setTextColor(20, 20, 20); doc.setFont('helvetica', 'bold'); doc.setFontSize(17);
+            doc.text(String(prof.comp || ''), 105, 26, { align: 'center' });
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(80, 80, 80);
+            if (prof.addr) doc.text(String(prof.addr), 105, 31.5, { align: 'center' });
+
+            doc.setDrawColor(120, 120, 120); doc.setLineWidth(0.3);
+            doc.line(M + 4, 35, RIGHT - 4, 35);
+
+            /* title band */
+            doc.setFillColor(238, 240, 244); doc.rect(M + 4, 38, W - 8, 9, 'F');
+            doc.setTextColor(20, 20, 20); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+            doc.text('SALARY SLIP', M + 8, 44.4);
+            doc.setFontSize(9); doc.setFont('helvetica', 'normal');
+            doc.text('Pay period: ' + monthName, RIGHT - 8, 44.4, { align: 'right' });
+
+            /* employee block */
+            const eTop = 50;
+            doc.setDrawColor(160, 160, 160); doc.setLineWidth(0.2);
+            doc.rect(M + 4, eTop, W - 8, 34);
+            const L1 = M + 8, V1 = M + 42, L2 = M + 100, V2 = M + 136;
+            const rows = [
+                ['Employee Name', prof.name || '-', 'Employee Code', prof.id || '-'],
+                ['Designation', prof.desg || '-', 'Department', prof.dept || '-'],
+                ['Date of Joining', prof.join || '-', 'Bank A/c', prof.bank || '-'],
+                ['PF No', prof.pfno || '-', 'UAN', prof.uan || '-'],
+                ['Paid Days', String(payDays), 'Days in Month', String(daysInMonth)]
+            ];
+            doc.setFontSize(8.5);
+            rows.forEach((r, i) => {
+                const yy = eTop + 6.5 + i * 6.2;
+                doc.setTextColor(95, 95, 95); doc.setFont('helvetica', 'normal');
+                doc.text(r[0], L1, yy);
+                doc.setTextColor(20, 20, 20); doc.setFont('helvetica', 'bold');
+                doc.text(': ' + String(r[1]), V1 - 14, yy);
+                doc.setTextColor(95, 95, 95); doc.setFont('helvetica', 'normal');
+                doc.text(r[2], L2, yy);
+                doc.setTextColor(20, 20, 20); doc.setFont('helvetica', 'bold');
+                doc.text(': ' + String(r[3]), V2 - 14, yy);
             });
 
-            doc.setTextColor(230, 230, 230); doc.setFontSize(60);
-            doc.text("YugTools", 105, 150, {align:'center', angle: 45});
+            /* attendance strip */
+            const aTop = eTop + 38;
+            doc.setFillColor(246, 247, 249); doc.rect(M + 4, aTop, W - 8, 10, 'F');
+            doc.setDrawColor(160, 160, 160); doc.rect(M + 4, aTop, W - 8, 10);
+            doc.setTextColor(40, 40, 40); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+            const att = [
+                ['Present / Paid', String(payDays)],
+                ['Holidays', String(holiday)],
+                ['Earned Leave', String(cEL)],
+                ['Casual Leave', String(cCL)],
+                ['Sick Leave', String(cSL)],
+                ['Overtime', otHrs + ' h']
+            ];
+            const step = (W - 16) / att.length;
+            att.forEach((a, i) => {
+                const x = M + 8 + i * step;
+                doc.setTextColor(95, 95, 95); doc.text(a[0], x, aTop + 4);
+                doc.setTextColor(20, 20, 20); doc.setFont('helvetica', 'bold'); doc.text(a[1], x, aTop + 8);
+                doc.setFont('helvetica', 'normal');
+            });
+
+            /* earnings and deductions */
+            const tTop = aTop + 14, tH = 74;
+            const midX = M + 4 + (W - 8) / 2;
+            doc.setDrawColor(160, 160, 160); doc.rect(M + 4, tTop, W - 8, tH);
+            doc.line(midX, tTop, midX, tTop + tH);
+            doc.setFillColor(238, 240, 244);
+            doc.rect(M + 4, tTop, (W - 8) / 2, 9, 'F');
+            doc.rect(midX, tTop, (W - 8) / 2, 9, 'F');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(20, 20, 20);
+            doc.text('EARNINGS', M + 8, tTop + 6);
+            doc.text('AMOUNT', midX - 6, tTop + 6, { align: 'right' });
+            doc.text('DEDUCTIONS', midX + 4, tTop + 6);
+            doc.text('AMOUNT', RIGHT - 8, tTop + 6, { align: 'right' });
+
+            const earnRows = [
+                ['Basic', money(earnBasic)],
+                ['H.R.A', money(earnedHra)],
+                ['Conveyance', money(0)],
+                ['D.A.', money(0)],
+                ['Special Allowance', money(0)],
+                ['Overtime', money(earnOT)]
+            ];
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+            earnRows.forEach((r, i) => {
+                const yy = tTop + 15 + i * 7;
+                doc.setTextColor(35, 35, 35); doc.text(r[0], M + 8, yy);
+                doc.text(r[1], midX - 6, yy, { align: 'right' });
+                doc.setDrawColor(225, 225, 225); doc.setLineWidth(0.15);
+                doc.line(M + 6, yy + 2.2, midX - 4, yy + 2.2);
+            });
+            doc.setTextColor(120, 120, 120); doc.setFontSize(8.5);
+            doc.text('No deductions recorded', midX + 4, tTop + 15);
+
+            /* totals row */
+            const totY = tTop + tH - 12;
+            doc.setFillColor(246, 247, 249); doc.rect(M + 4, totY, W - 8, 12, 'F');
+            doc.setDrawColor(160, 160, 160); doc.line(M + 4, totY, RIGHT - 4, totY);
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(20, 20, 20);
+            doc.text('Total Earnings', M + 8, totY + 7.5);
+            doc.text(money(totalEarn), midX - 6, totY + 7.5, { align: 'right' });
+            doc.text('Total Deductions', midX + 4, totY + 7.5);
+            doc.text(money(totalDeduct), RIGHT - 8, totY + 7.5, { align: 'right' });
+
+            /* net pay */
+            const nTop = tTop + tH + 8;
+            doc.setFillColor(232, 236, 242); doc.rect(M + 4, nTop, W - 8, 20, 'F');
+            doc.setDrawColor(120, 120, 120); doc.rect(M + 4, nTop, W - 8, 20);
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(20, 20, 20);
+            doc.text('NET PAY', M + 8, nTop + 7.5);
+            doc.setFontSize(15);
+            doc.text(money(netPay), M + 8, nTop + 16);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(60, 60, 60);
+            doc.text('In words: ' + rupeesInWords(netPay), RIGHT - 8, nTop + 7.5, { align: 'right' });
+            doc.text('Paid days ' + payDays + ' of ' + daysInMonth, RIGHT - 8, nTop + 16, { align: 'right' });
+
+            /* footer */
+            doc.setDrawColor(160, 160, 160); doc.setLineWidth(0.2);
+            doc.line(M + 4, 272, RIGHT - 4, 272);
+            doc.setTextColor(90, 90, 90); doc.setFontSize(7.5); doc.setFont('helvetica', 'normal');
+            doc.text('This is a computer generated salary slip and does not need a signature.', M + 8, 277);
+            doc.text(monthName, RIGHT - 8, 277, { align: 'right' });
+
+            return doc;
+        }
+
+        function downloadSlip() {
+            const doc = buildSlip();
+            const monthName = app.viewDate.toLocaleDateString('en-US',{month:'long', year:'numeric'});
             doc.save(`Salary_${monthName}.pdf`);
         }
     </script>
