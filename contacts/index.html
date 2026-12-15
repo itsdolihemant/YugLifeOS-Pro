@@ -65,7 +65,9 @@ function applyLang(root){
   if(root.nodeType === 3){
     const p = root.parentNode; if(p && /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return;
     if(!orig.has(root)) orig.set(root, root.nodeValue);
-    const v = t(orig.get(root)); if(root.nodeValue !== v) root.nodeValue = v; return;
+    const raw = orig.get(root), m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    const v = m[1] + t(m[2]) + m[3];
+    if(root.nodeValue !== v) root.nodeValue = v; return;
   }
   if(root.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(root.nodeName)) return;
   if(root.hasAttribute && root.hasAttribute("placeholder")){
