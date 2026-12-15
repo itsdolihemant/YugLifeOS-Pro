@@ -57,17 +57,33 @@ var HI = {
 var LANG = "en";
 try{ LANG = (localStorage.getItem("ylp_lang") || localStorage.getItem("yuglife_lang") || "en") === "hi" ? "hi" : "en"; }catch(e){}
 function t(s){ s = String(s==null?"":s); return (LANG === "hi" && HI[s]) ? HI[s] : s; }
-/* Translate the fixed labels the same way the old app did: text nodes and placeholders. */
+/* Translate the fixed labels the same way the old app did: text nodes and placeholders.
+   The English original is kept, so switching the app language back and forth works. */
+var orig = new WeakMap(), origAttr = new WeakMap();
 function applyLang(root){
   if(!root) return;
-  if(root.nodeType === 3){ const p = root.parentNode; if(p && /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return; const v = t(root.nodeValue); if(root.nodeValue !== v) root.nodeValue = v; return; }
+  if(root.nodeType === 3){
+    const p = root.parentNode; if(p && /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return;
+    if(!orig.has(root)) orig.set(root, root.nodeValue);
+    const v = t(orig.get(root)); if(root.nodeValue !== v) root.nodeValue = v; return;
+  }
   if(root.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(root.nodeName)) return;
-  if(root.hasAttribute && root.hasAttribute("placeholder")) root.setAttribute("placeholder", t(root.getAttribute("placeholder")));
+  if(root.hasAttribute && root.hasAttribute("placeholder")){
+    if(!origAttr.has(root)) origAttr.set(root, root.getAttribute("placeholder"));
+    root.setAttribute("placeholder", t(origAttr.get(root)));
+  }
   for(let c = root.firstChild; c; c = c.nextSibling) applyLang(c);
 }
+/* The shell switches language without reloading the frame. */
+window.addEventListener("message", function(ev){
+  var d = ev && ev.data; if(!d || d.type !== "ylp-lang") return;
+  LANG = (d.lang === "hi") ? "hi" : "en";
+  document.documentElement.lang = LANG;
+  renderContacts(); applyLang(document.body);
+});
 document.documentElement.lang = LANG;
 renderContacts();
-if(LANG === "hi"){ applyLang(document.body); }
+applyLang(document.body);
 </script>
 </body>
 </html>
