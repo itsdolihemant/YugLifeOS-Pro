@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Privacy Policy - WorkTime Pro</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255,255,255,0.1);
+            --gradient: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); line-height: 1.6; padding: 20px; display: flex; justify-content: center; }
+
+        .policy-container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            margin-bottom: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            color: #818cf8;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            color: var(--text-main);
+            margin-top: 20px;
+            margin-bottom: 8px;
+        }
+
+        p, ul {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+
+        .highlight-box {
+            background: rgba(79, 70, 229, 0.1);
+            border-left: 3px solid var(--primary);
+            padding: 12px;
+            border-radius: 0 8px 8px 0;
+            margin: 15px 0;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+        }
+
+        .back-btn {
+            display: block;
+            width: 100%;
+            text-align: center;
+            background: var(--gradient);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 25px;
+            transition: opacity 0.2s;
+        }
+
+        .back-btn:hover {
+            opacity: 0.9;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="policy-container">
+        <div class="header">
+            <h1>Privacy Policy</h1>
+            <p>WorkTime Pro &bull; Last Updated: August - 2026</p>
+        </div>
+
+        <div class="highlight-box">
+            <strong>Key Summary:</strong> WorkTime Pro is built to be 100% offline-friendly. Your data stays on your device, and we do not collect, track, or share your personal info.
+        </div>
+
+        <h2>1. Introduction</h2>
+        <p>Welcome to <strong>WorkTime Pro</strong>. We respect your privacy and are committed to protecting any data you handle within this application. This Privacy Policy explains how your information is managed.</p>
+
+        <h2>2. Local Data Storage</h2>
+        <p>All records created within WorkTime Pro—including your attendance logs, profile parameters, salary rules, and leave details—are stored securely using your browser's local storage mechanism (<code>localStorage</code>).</p>
+        <ul>
+            <li>We do not operate external remote cloud databases to store your personal attendance sheets.</li>
+            <li>You have full control over your data through the offline backup, export, and reset utility options inside the app settings.</li>
+        </ul>
+
+        <h2>3. Information We Do Not Collect</h2>
+        <p>Since WorkTime Pro functions primarily as an offline utility tool, we do <strong>not</strong> collect:</p>
+        <ul>
+            <li>Personal identification details (Name, Bank details, PF/UAN numbers entered in profiles).</li>
+            <li>Location data, device identifiers, or usage analytics.</li>
+            <li>Credentials or passwords used for local multi-user profile separation.</li>
+        </ul>
+
+        <h2>4. Data Security</h2>
+        <p>Because your data resides entirely on your local device, security heavily depends on your device's physical access and browser safety. We recommend using local text backups regularly to prevent data loss if your browser cache is cleared.</p>
+
+        <h2>5. Contact Us</h2>
+        <p>If you have any questions, suggestions, or concerns regarding this privacy policy or application features, feel free to reach out via support:</p>
+        <p><strong>Email:</strong> itsdolihemant@gmail.com</p>
+
+        <a href="javascript:void(0);" onclick="handleBackAction()" class="back-btn">Close / Go Back</a>
+
+<script>
+    function handleBackAction() {
+        if (window.history.length > 1) {
+            window.history.back();
+        } else {
+            try {
+                window.close();
+            } catch (e) {
+                // Agar window close na ho toh fallback ke taur par homepage ya main app par redirect kar sakte hain
+                window.location.href = "WorkTimeProX.html"; 
+            }
+        }
+    }
+</script>
+
+
+        <div class="footer">
+            &copy; 2026 YugTools. All rights reserved.
+        </div>
+    </div>
+
+</body>
+</html>
