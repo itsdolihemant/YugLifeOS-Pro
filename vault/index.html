@@ -24,7 +24,8 @@
   var EMBED = !!CORE;
   window.__PRO_EMBED = EMBED;
   var STORE = 'vault', REC = 'payload';
-  var KEYS = { payload: 'yg_vault_payload', bak: 'yg_vault_payload_bak', pin: 'yg_vault_pin_set', dev: 'yg_device_key', auto: 'yg_autolock', lang: 'yuglife_lang', theme: 'yg_theme' };
+  var KEYS = { payload: 'yg_vault_payload', bak: 'yg_vault_payload_bak', pin: 'yg_vault_pin_set', dev: 'yg_vault_device_key', auto: 'yg_autolock', lang: 'yuglife_lang', theme: 'yg_theme' };
+  var DEV_ALIASES = ['yg_device_key', 'yg_vault_device_key'];
   var mem = {};        /* hydrated values the vault reads synchronously */
   var devKey = '';
   var writeTimer = null;
@@ -54,20 +55,22 @@
   Storage.prototype.getItem = function (k) {
     if (k === KEYS.lang) return EMBED ? parentLang() : realGet.call(this, k);
     if (k === KEYS.theme) return EMBED ? parentTheme() : realGet.call(this, k);
+    if (DEV_ALIASES.indexOf(k) >= 0) return mem[KEYS.dev] || null;
     if (Object.prototype.hasOwnProperty.call(mem, k)) return mem[k];
     return realGet.call(this, k);
   };
   Storage.prototype.setItem = function (k, v) {
     if (k === KEYS.theme && EMBED) { try { window.parent.postMessage({ type: 'ylp-finance-theme', theme: v }, '*'); } catch (e) {} return; }
-    if (Object.prototype.hasOwnProperty.call(mem, k) || k === KEYS.payload || k === KEYS.bak || k === KEYS.dev) {
+    if (DEV_ALIASES.indexOf(k) >= 0) { mem[KEYS.dev] = String(v); devKey = String(v); flush(); return; }
+    if (Object.prototype.hasOwnProperty.call(mem, k) || k === KEYS.payload || k === KEYS.bak) {
       mem[k] = String(v);
-      if (k === KEYS.dev) devKey = String(v);
       flush();
       return;
     }
     realSet.call(this, k, v);
   };
   Storage.prototype.removeItem = function (k) {
+    if (DEV_ALIASES.indexOf(k) >= 0) { delete mem[KEYS.dev]; devKey = ''; flush(); return; }
     if (Object.prototype.hasOwnProperty.call(mem, k)) { delete mem[k]; flush(); return; }
     realDel.call(this, k);
   };
@@ -99,7 +102,7 @@
   }
 
   function load() {
-    fetch('body.html?v=34', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
+    fetch('body.html?v=35', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
       if (!EMBED) {
         try { mem[KEYS.payload] = realGet.call(localStorage, KEYS.payload); } catch (e) {}
         try { mem[KEYS.dev] = realGet.call(localStorage, KEYS.dev); } catch (e) {}
