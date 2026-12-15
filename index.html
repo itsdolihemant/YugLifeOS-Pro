@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.42">
-<title>YugLife OS Pro — build 2026-12-15.42</title>
+<meta name="build" content="2026-12-15.44">
+<title>YugLife OS Pro — build 2026-12-15.44</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
 <script src="assets/legal.20261215e.js" defer></script>
@@ -14,7 +14,7 @@
 <script src="assets/fin.20261215b.js" defer></script>
 <script src="assets/util.20261215a.js" defer></script>
 <script src="assets/resume.20261215a.js" defer></script>
-<script src="assets/app.20261215ap.js" defer></script>
+<script src="assets/app.20261215ar.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -142,6 +142,12 @@
   .brand-t span{display:none}
   .brand-t b{font-size:16px}
 }
+.cal-ic{width:22px;height:24px;border-radius:5px;background:#fff;border:1px solid rgba(15,23,42,.16);
+  display:flex;flex-direction:column;overflow:hidden;flex:0 0 auto}
+.cal-ic i{display:block;height:7px;background:#2563eb}
+.cal-ic b{display:block;flex:1;font-size:11px;font-weight:800;line-height:17px;text-align:center;color:#0f172a}
+[data-theme="dark"] .cal-ic{background:#0f172a;border-color:rgba(226,232,240,.2)}
+[data-theme="dark"] .cal-ic b{color:#e2e8f0}
 </style>
 </head>
 <body>
@@ -169,7 +175,7 @@
 
 <div class="foot">
   <span id="footMade">Made by YugTools · YugLife OS Pro</span>
-  <div class="stamp" id="buildStamp">Build 2026-12-15.42</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-15.44</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -194,7 +200,7 @@
     <div class="sep"></div>
     <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-15.42</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.44</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
