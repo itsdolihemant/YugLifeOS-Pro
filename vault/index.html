@@ -1,144 +1,1479 @@
-<!doctype html>
-<html lang="hi">
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>YugLife Vault</title>
-<style>html,body{margin:0;padding:0;background:#f6f8fb;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
-#boot{padding:40px 20px;text-align:center;color:#64748b;font-size:14px}</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>YugLife Vault — Private & Secure</title>
+    
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-color: #090d16;
+            --card-bg: #131d31;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #1e293b;
+            --danger-color: #ef4444;
+            --success-color: #22c55e;
+            --warning-color: #f59e0b;
+            --shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.5);
+            --gradient-primary: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+        }
+
+        [data-theme="light"] {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.1);
+            --gradient-primary: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            height: 100vh;
+            max-height: 920px;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+        }
+
+        /* App Header */
+        .app-header {
+            padding: 16px 20px;
+            background-color: var(--card-bg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            z-index: 10;
+        }
+
+        .brand-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        @keyframes colorfulGlow {
+            0% { filter: hue-rotate(0deg); }
+            50% { filter: hue-rotate(180deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        @keyframes rainbowText {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .animated-logo {
+            font-size: 1.5rem;
+            background: linear-gradient(45deg, #6366f1, #ec4899, #22c55e, #facc15);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: colorfulGlow 4s infinite linear;
+        }
+
+        .animated-title {
+            background: linear-gradient(45deg, #6366f1, #ec4899, #3b82f6, #22c55e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.2rem;
+            font-weight: 700;
+            animation: colorfulGlow 5s infinite linear;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            color: var(--text-main);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px;
+        }
+
+        /* Sidebar Drawer */
+        .sidebar-drawer {
+            position: absolute;
+            top: 0; left: -100%; width: 80%; height: 100%;
+            background-color: var(--card-bg);
+            border-right: 1px solid var(--border-color);
+            z-index: 200;
+            transition: left 0.3s ease-in-out;
+            display: flex; flex-direction: column; padding: 20px;
+            box-shadow: 5px 0 25px rgba(0,0,0,0.5);
+        }
+        .sidebar-drawer.open { left: 0; }
+        .sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; }
+        .sidebar-menu-items { display: flex; flex-direction: column; gap: 8px; }
+        .sidebar-item { background: transparent; border: none; color: var(--text-main); text-align: left; padding: 12px 14px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 500; display: flex; align-items: center; gap: 12px; }
+        .sidebar-item i, .sidebar-item .ic { color: var(--primary-color); font-size: 1.1rem; }
+        .ic{font-style:normal}
+        .sidebar-item:hover { background-color: rgba(99, 102, 241, 0.1); }
+
+        .drawer-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6); z-index: 150; display: none;
+        }
+        .drawer-overlay.active { display: block; }
+
+        /* Content Area */
+        .app-content {
+            flex: 1; overflow-y: auto; padding: 16px; position: relative; padding-bottom: 90px;
+        }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+
+        /* Cards & UI Elements */
+        .content-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 16px;
+        }
+        .content-card h2 { font-size: 1.15rem; margin-bottom: 6px; color: var(--text-main); }
+        .content-card p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+
+        /* Security Score Widget */
+        .security-score-box {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(34, 197, 94, 0.1));
+            border: 1px solid var(--primary-color);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .score-circle {
+            width: 50px; height: 50px; border-radius: 50%;
+            background: var(--gradient-primary); color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 1.1rem;
+        }
+
+        /* Dashboard Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+        .stat-card h3 { font-size: 1.2rem; color: var(--primary-color); margin-bottom: 2px; }
+        .stat-card p { font-size: 0.75rem; color: var(--text-muted); }
+
+        /* 3D Cards with Glowing Border */
+        .dashboard-grid { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+
+        .vault-3d-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            padding: 16px;
+            position: relative;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+            border: 2px solid transparent;
+            background-clip: padding-box;
+        }
+
+        .vault-3d-card::before {
+            content: '';
+            position: absolute;
+            top: -2px; left: -2px; right: -2px; bottom: -2px;
+            background: linear-gradient(135deg, #6366f1, #ec4899, #22c55e, #3b82f6);
+            border-radius: 16px;
+            z-index: -1;
+            opacity: 0.7;
+            animation: borderGlowPulse 4s infinite alternate;
+        }
+
+        @keyframes borderGlowPulse {
+            0% { filter: brightness(0.9); opacity: 0.5; }
+            100% { filter: brightness(1.3); opacity: 0.9; }
+        }
+
+        .vault-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .vault-card-title { font-size: 1rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+        .vault-badge { background: rgba(99, 102, 241, 0.2); color: var(--primary-color); font-size: 0.65rem; font-weight: 600; padding: 3px 8px; border-radius: 20px; text-transform: uppercase; }
+
+        .vault-card-body p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; word-break: break-all; }
+        .vault-card-body strong { color: var(--text-main); }
+
+        .password-container { display: flex; align-items: center; gap: 8px; }
+
+        .card-actions {
+            display: flex; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-color); justify-content: flex-end; flex-wrap: wrap;
+        }
+        .action-icon-btn {
+            background: rgba(255,255,255,0.05); border: none; color: var(--text-muted);
+            padding: 6px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 4px;
+        }
+        .action-icon-btn:hover { background: rgba(99,102,241,0.2); color: var(--text-main); }
+        .action-icon-btn.delete-btn:hover { background: rgba(239,68,68,0.2); color: var(--danger-color); }
+
+        /* Filter bar */
+        .vault-filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+        .vault-filter-bar input, .vault-filter-bar select {
+            background-color: var(--card-bg); border: 1px solid var(--border-color);
+            padding: 8px 12px; border-radius: 8px; color: var(--text-main); font-size: 0.85rem; outline: none;
+        }
+        .vault-filter-bar input { flex: 1; min-width: 140px; }
+
+        /* Settings Card */
+        .setting-card {
+            display: flex; justify-content: space-between; align-items: center;
+            background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color);
+            padding: 12px 16px; border-radius: 10px; margin-bottom: 12px;
+        }
+        .setting-info { display: flex; align-items: center; gap: 14px; }
+        .setting-icon { font-size: 1.2rem; color: var(--primary-color); }
+        .setting-card h4 { font-size: 0.9rem; font-weight: 600; color: var(--text-main); }
+        .setting-card p { font-size: 0.75rem; color: var(--text-muted); margin: 0; }
+        .setting-action-btn {
+            background: var(--gradient-primary); color: #fff; border: none;
+            padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer;
+        }
+
+        .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--border-color); transition: .3s; border-radius: 22px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider:before { transform: translateX(18px); }
+
+        /* FAB */
+        .floating-add-btn {
+            position: absolute; bottom: 85px; right: 24px;
+            width: 56px; height: 56px; background: var(--gradient-primary); color: white;
+            border: none; border-radius: 50%; font-size: 1.4rem; display: flex;
+            align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+            cursor: pointer; z-index: 100;
+        }
+
+        /* Footer Nav */
+        .footer-nav {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 70px;
+            background-color: var(--card-bg); border-top: 1px solid var(--border-color);
+            display: flex; justify-content: space-around; align-items: center; z-index: 99; padding-bottom: 6px;
+        }
+        .footer-nav-item {
+            background: transparent; border: none; color: var(--text-muted);
+            display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.75rem; cursor: pointer; flex: 1;
+        }
+        .footer-nav-item i, .footer-nav-item .ic { font-size: 1.2rem; }
+        .footer-nav-item.active, .footer-nav-item:hover { color: var(--primary-color); }
+
+        .app-footer-branding {
+            text-align: center; font-size: 0.75rem; color: var(--text-muted);
+            padding: 12px 0; border-top: 1px solid var(--border-color); margin-top: auto; background-color: var(--card-bg);
+        }
+
+        .colorful-footer {
+            background: linear-gradient(90deg, #6366f1, #ec4899, #22c55e, #facc15, #6366f1);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: rainbowText 4s ease infinite;
+        }
+
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+        .empty-state i { font-size: 2.5rem; margin-bottom: 10px; color: var(--border-color); }
+
+        /* Modals */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.75); justify-content: center; align-items: center; z-index: 1000; padding: 16px;
+        }
+        .modal-content {
+            background-color: var(--card-bg); border: 1px solid var(--border-color);
+            width: 100%; max-width: 420px; max-height: 85vh; border-radius: 16px; padding: 20px;
+            box-shadow: var(--shadow); display: flex; flex-direction: column; overflow-y: auto;
+        }
+        #aboutPolicyBody p, #privacyPolicyBody p { font-size:0.9rem; line-height:1.6; margin:0 0 10px; }
+        #aboutPolicyBody h3, #privacyPolicyBody h3 { font-size:1rem; margin:14px 0 8px; }
+        #aboutPolicyBody ul, #privacyPolicyBody ul { margin:0 0 10px 18px; padding:0; font-size:0.9rem; line-height:1.6; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+        .modal-header h3 { font-size: 1.05rem; color: var(--text-main); }
+        .close-modal-btn { background: rgba(255,255,255,0.05); border: none; color: var(--text-main); width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; cursor: pointer; }
+        
+        .modal-body input, .modal-body select, .modal-body textarea {
+            width: 100%; background-color: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color);
+            padding: 10px 14px; border-radius: 8px; color: var(--text-main); font-size: 0.9rem; margin-bottom: 12px; outline: none;
+        }
+        .modal-body textarea { resize: vertical; min-height: 80px; }
+        .primary-btn { width: 100%; background: var(--gradient-primary); color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+
+        /* Toast notification */
+        #toast {
+            position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.95); border: 1px solid var(--primary-color);
+            color: #fff; padding: 10px 20px; border-radius: 25px; font-size: 0.85rem;
+            z-index: 99999; display: none; box-shadow: 0 5px 15px rgba(0,0,0,0.3); text-align: center;
+        }
+    .ic{font-style:normal}
+    </style>
 </head>
 <body>
-<div id="boot">लोड हो रहा है…</div>
-<script>
-/* YugLife OS Pro — Vault port.
-   The old YugLife Vault page runs unchanged below. This loader only does what Pro needs:
-   1. it moves the vault record out of localStorage into Pro's encrypted store (store "vault"),
-   2. it keeps the vault's own device key so no PIN is ever asked again,
-   3. it follows the shell's language and theme,
-   4. it lets the vault's own sidebar do in-tool moves (Pro's bar is the only bottom nav).
-   Standalone (opened on its own) it falls back to localStorage, so the page still works. */
-(function () {
-  'use strict';
-  var CORE = null;
-  try { if (window.parent && window.parent !== window && window.parent.YugCore && window.parent.YugCore.store) CORE = window.parent.YugCore; } catch (e) {}
-  var EMBED = !!CORE;
-  window.__PRO_EMBED = EMBED;
-  var STORE = 'vault', REC = 'payload';
-  var KEYS = { payload: 'yg_vault_payload', bak: 'yg_vault_payload_bak', pin: 'yg_vault_pin_set', dev: 'yg_vault_device_key', auto: 'yg_autolock', lang: 'yuglife_lang', theme: 'yg_theme' };
-  var DEV_ALIASES = ['yg_device_key', 'yg_vault_device_key'];
-  var mem = {};        /* hydrated values the vault reads synchronously */
-  var devKey = '';
-  var writeTimer = null;
-  var hadPayload = false;
 
-  function parentLang() {
-    try { return window.parent.localStorage.getItem('ylp_lang') || 'hi'; } catch (e) { return 'hi'; }
-  }
-  function parentTheme() {
-    try {
-      var th = window.parent.document.documentElement.getAttribute('data-theme');
-      if (th) return th;
-      return window.parent.localStorage.getItem('ylp_theme') || 'light';
-    } catch (e) { return 'light'; }
-  }
-  function flush() {
-    if (!EMBED) return;
-    clearTimeout(writeTimer);
-    writeTimer = setTimeout(function () {
-      var payload = null;
-      try { payload = mem[KEYS.payload] ? JSON.parse(mem[KEYS.payload]) : null; } catch (e) { payload = null; }
-      if (!payload && hadPayload) return;
-      CORE.store.put(STORE, REC, 'vault', { payload: payload, deviceKey: devKey }).catch(function () {});
-    }, 250);
-  }
+    <div class="app-container">
 
-  /* localStorage shim: the vault's own keys live in Pro's encrypted store */
-  var realGet = Storage.prototype.getItem, realSet = Storage.prototype.setItem, realDel = Storage.prototype.removeItem;
-  Storage.prototype.getItem = function (k) {
-    if (k === KEYS.lang) return EMBED ? parentLang() : realGet.call(this, k);
-    if (k === KEYS.theme) return EMBED ? parentTheme() : realGet.call(this, k);
-    if (DEV_ALIASES.indexOf(k) >= 0) return mem[KEYS.dev] || null;
-    if (Object.prototype.hasOwnProperty.call(mem, k)) return mem[k];
-    return realGet.call(this, k);
-  };
-  Storage.prototype.setItem = function (k, v) {
-    if (k === KEYS.theme && EMBED) { try { window.parent.postMessage({ type: 'ylp-finance-theme', theme: v }, '*'); } catch (e) {} return; }
-    if (DEV_ALIASES.indexOf(k) >= 0) { mem[KEYS.dev] = String(v); devKey = String(v); flush(); return; }
-    if (Object.prototype.hasOwnProperty.call(mem, k) || k === KEYS.payload || k === KEYS.bak) {
-      mem[k] = String(v);
-      flush();
-      return;
-    }
-    realSet.call(this, k, v);
-  };
-  Storage.prototype.removeItem = function (k) {
-    if (DEV_ALIASES.indexOf(k) >= 0) { delete mem[KEYS.dev]; devKey = ''; flush(); return; }
-    if (Object.prototype.hasOwnProperty.call(mem, k)) { delete mem[k]; flush(); return; }
-    realDel.call(this, k);
-  };
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand-title">
+                <button onclick="toggleSidebar(true)" class="icon-btn" title="Menu">
+                    <span class="ic">☰</span>
+                </button>
+                <span class="ic animated-logo">🛡️</span>
+                <h1 class="animated-title">YugLife Vault</h1>
+            </div>
+        </header>
 
-  function autoUnlock() {
-    try {
-      var lock = document.getElementById('lockScreen');
-      if (!lock) return true;
-      var vis = lock.style.display && lock.style.display !== 'none';
-      if (!vis) return false;
-      if (!mem[KEYS.payload] || !devKey) return true;
-      var pin = document.getElementById('pinInput');
-      if (!pin) return true;
-      pin.value = devKey;
-      if (typeof window.handleLockAction === 'function') window.handleLockAction();
-      return true;
-    } catch (e) { return true; }
-  }
-  function autoUnlockLoop() {
-    var tries = 0;
-    var iv = setInterval(function () {
-      tries++;
-      if (autoUnlock() || tries > 30) clearInterval(iv);
-    }, 250);
-  }
+        <!-- Sidebar Drawer & Overlay -->
+        <div class="drawer-overlay" id="drawerOverlay" onclick="toggleSidebar(false)"></div>
+        <aside class="sidebar-drawer" id="sidebarDrawer">
+            <div class="sidebar-header">
+                <h3>Vault Menu</h3>
+                <button onclick="toggleSidebar(false)" class="close-modal-btn"><span class="ic">✕</span></button>
+            </div>
+            <div class="sidebar-menu-items">
+                <button class="sidebar-item" onclick="switchTab('dashboard'); toggleSidebar(false);">
+                    <span class="ic">🏠</span> Dashboard
+                </button>
+                <button class="sidebar-item" onclick="switchTab('vault'); toggleSidebar(false);">
+                    <span class="ic">🔒</span> All Records
+                </button>
+                <button class="sidebar-item" onclick="switchTab('settings'); toggleSidebar(false);">
+                    <span class="ic">⚙️</span> Settings
+                </button>
+                <button class="sidebar-item" onclick="openPopupModal('aboutPopup'); toggleSidebar(false);">
+                    <span class="ic">ℹ️</span> About Us
+                </button>
+                <button class="sidebar-item" onclick="openPopupModal('privacyPopup'); toggleSidebar(false);">
+                    <span class="ic">🛡️</span> Privacy Policy
+                </button>
+                <button class="sidebar-item" onclick="openPopupModal('helpPopup'); toggleSidebar(false);">
+                    <span class="ic">🎧</span> Need Help
+                </button>
+            </div>
+        </aside>
 
-  function boot(html) {
-    document.open(); document.write(html); document.close();
-    autoUnlockLoop();
-    if (EMBED) {
-      try {
-        window.parent.addEventListener('message', function (ev) {
-          var d = ev.data || {};
-          if (d.type === 'ylp-theme' && d.theme) document.documentElement.setAttribute('data-theme', d.theme);
-        });
-      } catch (e) {}
-    }
-  }
+        <!-- Main Content Views -->
+        <main class="app-content">
 
-  function load() {
-    fetch('body.html?v=43', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
-      html = html.replace('</body>', '<script src="i18n-hi.js?v=43"><\/script></body>');
-      if (!EMBED) {
-        try { mem[KEYS.payload] = realGet.call(localStorage, KEYS.payload); } catch (e) {}
-        try { mem[KEYS.dev] = realGet.call(localStorage, KEYS.dev); } catch (e) {}
-        devKey = mem[KEYS.dev] || '';
-        boot(html);
-        return;
-      }
-      CORE.store.get(STORE, REC).then(function (rec) {
-        var data = (rec && rec.data) || {};
-        if (data.payload) { mem[KEYS.payload] = JSON.stringify(data.payload); hadPayload = true; }
-        devKey = data.deviceKey || '';
-        if (devKey) mem[KEYS.dev] = devKey;
-        mem[KEYS.pin] = '1';
-        boot(html);
-      }).catch(function () {
-        mem[KEYS.pin] = '1';
-        boot(html);
-      });
-    }).catch(function () {
-      document.getElementById('boot').textContent = 'Vault लोड नहीं हो सका।';
-    });
-  }
-  load();
-})();
-</script>
+            <!-- Dashboard View -->
+            <section id="view-dashboard" class="view-section active">
+                <div class="security-score-box">
+                    <div>
+                        <h3 style="font-size: 1rem; color: var(--text-main);">Total Secured Items</h3>
+                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">All data encrypted locally with AES-GCM</p>
+                    </div>
+                    <div class="score-circle" id="totalItemsCount">0</div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3 id="statTotal">0</h3>
+                        <p>Total Records</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="statFavorites">0</h3>
+                        <p>Favorites</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="statPass" style="color: var(--success-color);">0</h3>
+                        <p>Passwords</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="statNotes" style="color: var(--warning-color);">0</h3>
+                        <p>Secure Notes</p>
+                    </div>
+                </div>
+
+                <div class="content-card">
+                    <h2>Quick Actions</h2>
+                    <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
+                        <button class="setting-action-btn" onclick="openAddTypeModal()"><span class="ic">+</span> Add Item</button>
+                        <button class="setting-action-btn" onclick="openPasswordGeneratorModal()"><span class="ic">🔑</span> Generator</button>
+                    </div>
+                </div>
+
+                <h3 style="font-size: 1rem; margin-bottom: 10px; color: var(--text-main);">Recent Entries</h3>
+                <div class="dashboard-grid" id="dashboardRecentList">
+                    <!-- Dynamic Recent Cards -->
+                </div>
+            </section>
+
+            <!-- Vault View -->
+            <section id="view-vault" class="view-section">
+                <div class="vault-filter-bar">
+                    <input type="text" id="vaultSearchInput" placeholder="Search platform, username, notes..." oninput="renderVaultItems()">
+                    <select id="vaultCategoryFilter" onchange="renderVaultItems()">
+                        <option value="All">All Categories</option>
+                        <option value="Social Media">Social Media</option>
+                        <option value="Email">Email</option>
+                        <option value="Banking & Finance">Banking & Finance</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Work">Work</option>
+                        <option value="Education">Education</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Gaming">Gaming</option>
+                        <option value="Government">Government</option>
+                        <option value="Drive / Storage">Drive / Storage</option>
+                        <option value="Wi-Fi">Wi-Fi</option>
+                        <option value="License Keys">License Keys</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <select id="vaultSortFilter" onchange="renderVaultItems()">
+                        <option value="recent">Recently Added</option>
+                        <option value="updated">Recently Updated</option>
+                        <option value="az">A → Z</option>
+                        <option value="za">Z → A</option>
+                    </select>
+                </div>
+                <div class="dashboard-grid" id="vaultItemsList">
+                    <!-- Dynamic Vault Cards -->
+                </div>
+            </section>
+
+            <!-- Settings View -->
+            <section id="view-settings" class="view-section">
+                <div class="content-card">
+                    <h2>Vault Settings</h2>
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:14px;">Offline-first local security configurations.</p>
+
+                    <!-- Theme Mode -->
+                    <div class="setting-card">
+                        <div class="setting-info">
+                            <span class="ic setting-icon">🌙</span>
+                            <div>
+                                <h4>Dark / Light Theme</h4>
+                                <p>Switch display appearance</p>
+                            </div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" checked id="themeToggle" onchange="toggleTheme(this)">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+
+                    <!-- Auto Lock -->
+                    <div class="setting-card">
+                        <div class="setting-info">
+                            <span class="ic setting-icon">⏱️</span>
+                            <div>
+                                <h4>Auto-Lock Timeout</h4>
+                                <p>Lock vault on inactivity</p>
+                            </div>
+                        </div>
+                        <select id="autoLockSelect" onchange="updateAutoLockSetting(this)" style="background:var(--card-bg); color:var(--text-main); border:1px solid var(--border-color); padding:6px; border-radius:6px; font-size:0.8rem;">
+                            <option value="1">1 Minute</option>
+                            <option value="5" selected>5 Minutes</option>
+                            <option value="15">15 Minutes</option>
+                            <option value="30">30 Minutes</option>
+                            <option value="0">Never</option>
+                        </select>
+                    </div>
+
+                    <!-- Backup Export -->
+                    <div class="setting-card">
+                        <div class="setting-info">
+                            <span class="ic setting-icon">⬇️</span>
+                            <div>
+                                <h4>Export Backup</h4>
+                                <p>Download .ygvault secure backup file</p>
+                            </div>
+                        </div>
+                        <button class="setting-action-btn" onclick="executeDirectExport()">Export</button>
+                    </div>
+
+                    <!-- Restore Backup -->
+                    <div class="setting-card">
+                        <div class="setting-info">
+                            <span class="ic setting-icon">⬆️</span>
+                            <div>
+                                <h4>Restore Backup</h4>
+                                <p>Import from .ygvault file</p>
+                            </div>
+                        </div>
+                        <button class="setting-action-btn" onclick="document.getElementById('importFile').click()">Restore</button>
+                        <input type="file" id="importFile" style="display: none;" accept=".ygvault,.json" onchange="importEncryptedBackup(event)">
+                    </div>
+
+                    <!-- Offline Text / Raw JSON Backup Section -->
+                    <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color);">
+                        <h4 style="font-size: 0.9rem; font-weight: 600; color: var(--text-main); margin-bottom: 4px;"><span class="ic">🧾</span> Offline Text Backup (JSON)</h4>
+                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">Copy or paste raw JSON text data for offline storage.</p>
+                        <textarea id="rawJsonBox" style="width: 100%; height: 110px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-family: monospace; font-size: 0.75rem; padding: 8px; outline: none; resize: vertical; margin-bottom: 8px;"></textarea>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="setting-action-btn" style="flex:1;" onclick="copyRawJsonText()"><span class="ic">📋</span> Copy</button>
+                            <button class="setting-action-btn" style="flex:1;" onclick="loadRawJsonIntoBox()"><span class="ic">↻</span> Edit / Load</button>
+                            <button class="setting-action-btn" style="flex:1; background: var(--success-color);" onclick="saveRawJsonText()"><span class="ic">💾</span> Save</button>
+                        </div>
+                    </div>
+
+                    <!-- Wipe Vault -->
+                    <div class="setting-card" style="border-color: rgba(239,68,68,0.3); margin-top: 14px;">
+                        <div class="setting-info">
+                            <span class="ic setting-icon" style="color: var(--danger-color);">⚠️</span>
+                            <div>
+                                <h4>Factory Reset / Wipe</h4>
+                                <p>Permanently delete all local data</p>
+                            </div>
+                        </div>
+                        <button class="setting-action-btn" style="background-color: var(--danger-color);" onclick="confirmFactoryReset()">Reset</button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer Branding -->
+        <div class="app-footer-branding">
+            <span class="colorful-footer">🔒 Made by YugLife</span>
+        </div>
+
+        <!-- Footer Navigation Bar -->
+        <nav class="footer-nav">
+            <button onclick="switchTab('dashboard')" class="footer-nav-item active" id="nav-dashboard">
+                <span class="ic">🏠</span> Dashboard
+            </button>
+            <button onclick="switchTab('vault')" class="footer-nav-item" id="nav-vault">
+                <span class="ic">🔒</span> Vault
+            </button>
+            <button onclick="switchTab('settings')" class="footer-nav-item" id="nav-settings">
+                <span class="ic">⚙️</span> Settings
+            </button>
+        </nav>
+
+        <!-- Floating Action Button -->
+        <button class="floating-add-btn" onclick="openAddTypeModal()" title="Add Entry">
+            <span class="ic">+</span>
+        </button>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast">Notification message</div>
+
+    <!-- Select Item Type Modal -->
+    <div id="addTypeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Select Entry Type</h3>
+                <button class="close-modal-btn" onclick="closePopupModal('addTypeModal')">&times;</button>
+            </div>
+            <div class="modal-body" style="display: flex; flex-direction: column; gap: 8px;">
+                <button class="setting-action-btn" style="text-align: left; padding: 12px;" onclick="openItemEditor('credential')"><span class="ic">🔑</span> Standard Password / Credential</button>
+                <button class="setting-action-btn" style="text-align: left; padding: 12px;" onclick="openItemEditor('note')"><span class="ic">📝</span> Secure Note</button>
+                <button class="setting-action-btn" style="text-align: left; padding: 12px;" onclick="openItemEditor('wifi')"><span class="ic">📶</span> Wi-Fi Password</button>
+                <button class="setting-action-btn" style="text-align: left; padding: 12px;" onclick="openItemEditor('license')"><span class="ic">🎓</span> License Key</button>
+                <button class="setting-action-btn" style="text-align: left; padding: 12px;" onclick="openItemEditor('card')"><span class="ic">💳</span> Payment Card</button>
+                <button class="setting-action-btn" style="text-align: left; padding: 12px;" onclick="openItemEditor('identity')"><span class="ic">🪪</span> Identity Info</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dynamic Add/Edit Item Modal -->
+    <div id="itemEditorModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="editorModalTitle">Add Entry</h3>
+                <button class="close-modal-btn" onclick="closePopupModal('itemEditorModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="editorFormContainer">
+                <!-- Dynamically injected fields -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Password Generator Modal -->
+    <div id="passwordGeneratorModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Cryptographic Password Generator</h3>
+                <button class="close-modal-btn" onclick="closePopupModal('passwordGeneratorModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+                    <input type="text" id="genResultBox" readonly style="margin:0; font-family: monospace; font-weight: 600;">
+                    <button class="setting-action-btn" onclick="generateAndShowPassword()">Regen</button>
+                </div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px;">Length: <span id="genLenVal">16</span></p>
+                <input type="range" id="genLengthRange" min="8" max="64" value="16" style="width: 100%; margin-bottom: 12px;" oninput="document.getElementById('genLenVal').innerText=this.value; generateAndShowPassword();">
+                
+                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem; margin-bottom: 14px;">
+                    <label><input type="checkbox" id="genUpper" checked onchange="generateAndShowPassword()"> Uppercase (A-Z)</label>
+                    <label><input type="checkbox" id="genLower" checked onchange="generateAndShowPassword()"> Lowercase (a-z)</label>
+                    <label><input type="checkbox" id="genNumbers" checked onchange="generateAndShowPassword()"> Numbers (0-9)</label>
+                    <label><input type="checkbox" id="genSymbols" checked onchange="generateAndShowPassword()"> Symbols (!@#$%)</label>
+                </div>
+                <button class="primary-btn" onclick="copyGeneratedPassword()">Copy to Clipboard</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- About Modal -->
+    <div id="aboutPopup" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>About Us</h3>
+                <button class="close-modal-btn" onclick="closePopupModal('aboutPopup')">&times;</button>
+            </div>
+            <div class="modal-body" id="aboutPolicyBody"></div>
+        </div>
+    </div>
+
+    <!-- Privacy Policy Modal -->
+    <div id="privacyPopup" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Privacy Policy</h3>
+                <button class="close-modal-btn" onclick="closePopupModal('privacyPopup')">&times;</button>
+            </div>
+            <div class="modal-body" id="privacyPolicyBody"></div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="helpPopup" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Need Help & FAQ</h3>
+                <button class="close-modal-btn" onclick="closePopupModal('helpPopup')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6;">
+                    <strong>Q: Does it work offline?</strong><br>
+                    A: Yes, 100% offline without any internet dependency. All encryption and decryption happens on your device using Web Crypto API standards.
+                </p>
+                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
+                    <strong>Q: How do I backup my vault?</strong><br>
+                    A: Go to Settings → Export Backup and download your .ygvault file securely. You can restore from it anytime.
+                </p>
+                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
+                    <strong>Q: Is my data secure?</strong><br>
+                    A: Absolutely. Your vault uses military-grade AES-256-GCM encryption. Data is encrypted locally and never transmitted anywhere.
+                </p>
+                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
+                    <strong>Q: What happens if I reset my device?</strong><br>
+                    A: All local data will be lost unless you have an exported backup (.ygvault file). This is why regular backups are essential.
+                </p>
+                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
+                    <strong>For more support,</strong> write to <strong>itsdolihemant@gmail.com</strong>, or open Contact Us in YugLife OS (menu &rarr; Settings &rarr; Contact Us).
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Core & Encryption Architecture -->
+    <script src="policy.js"></script>
+    <script>
+        var VT_HI = {
+          'Old vault found (opened with the old key). Create a new PIN. Your data will be re-encrypted with the new PIN. The old key will no longer be used.':'पुराना वॉल्ट मिला (पुरानी key से खुला)। नया PIN बनाएँ। आपका डेटा नए PIN से दोबारा एन्क्रिप्ट होगा। पुरानी key अब इस्तेमाल नहीं होगी।',
+          'Create your PIN. This PIN is not saved on this device, so do not forget it. Every item is encrypted with this PIN using AES-256-GCM.':'अपना PIN बनाएँ। यह PIN इस डिवाइस पर सहेजा नहीं जाता, इसलिए इसे न भूलें। हर आइटम इसी PIN से AES-256-GCM में एन्क्रिप्ट होता है।',
+          'Set PIN & Unlock':'PIN सेट करें और अनलॉक करें',
+          'The vault is locked. Enter the correct PIN.':'वॉल्ट लॉक है। सही PIN डालें।',
+          'The PIN must be at least 6 characters (a short PIN is easy to guess).':'PIN कम से कम 6 अक्षरों का होना चाहिए (छोटा PIN आसानी से अनुमान लगाया जा सकता है)।',
+          'The PINs do not match.':'दोनों PIN मेल नहीं खाते।',
+          'Wrong PIN. Try again in {s} seconds.':'PIN गलत है। {s} सेकंड बाद दोबारा कोशिश करें।'
+        };
+        function vt(s,p){ var r = s; try{ if(localStorage.getItem('yuglife_lang')==='hi' && VT_HI[s]) r = VT_HI[s]; }catch(e){} return p ? r.replace(/\{(\w+)\}/g,function(m,k){ return p[k]!=null?p[k]:m; }) : r; }
+
+        /* --- STATE & STORAGE MANAGEMENT --- */
+        let vaultState = {
+            version: 1,
+            items: []
+        };
+        let vaultPin = null; // key for this device, made here, never typed by him
+        /* 1.5.5: the Vault opens without a password. The records stay encrypted
+           (AES-256-GCM) with a key this app makes once and keeps on the phone, so
+           there is nothing to type and nothing to forget. */
+        const DEVICE_KEY_STORE = 'yg_vault_device_key';
+        function deviceKey() {
+            try {
+                let k = localStorage.getItem(DEVICE_KEY_STORE);
+                if (!k || k.length < 32) {
+                    const b = window.crypto.getRandomValues(new Uint8Array(24));
+                    k = Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
+                    localStorage.setItem(DEVICE_KEY_STORE, k);
+                }
+                return k;
+            } catch (e) { return 'yg-vault-device-key-fallback-0001'; }
+        }
+        const OLD_VAULT_KEY = "YugLifeDefaultMasterKey2026"; // legacy migration only (old vaults only)
+        const LEGACY_KEYS = ["YugLifeDefaultMasterKey2026", "YugToolsDefaultMasterKey2026"]; // old builds used the YugTools name
+        const PAYLOAD_KEY = "yg_vault_payload";
+        const BAK_KEY = "yg_vault_payload_bak";
+        let migrated = false;
+        let autoLockMinutes = parseInt(localStorage.getItem('yg_autolock') || '5');
+        let inactivityTimer = null;
+
+        window.onload = async function() {
+            const savedTheme = localStorage.getItem('yg_theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            document.getElementById('themeToggle').checked = (savedTheme === 'dark');
+            document.getElementById('autoLockSelect').value = autoLockMinutes;
+
+            vaultPin = deviceKey();
+            await loadVault();
+            setupInactivityTracker();
+        };
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.display = 'block';
+            setTimeout(() => { t.style.display = 'none'; }, 3000);
+        }
+
+        /* --- WEB CRYPTO API & PBKDF2 ENCRYPTION --- */
+        async function deriveKeyFromPin(pin, saltHex) {
+            const enc = new TextEncoder();
+            const keyMaterial = await window.crypto.subtle.importKey(
+                "raw", enc.encode(pin), { name: "PBKDF2" }, false, ["deriveKey"]
+            );
+            const salt = hexToUint8Array(saltHex);
+            return await window.crypto.subtle.deriveKey(
+                { name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" },
+                keyMaterial,
+                { name: "AES-GCM", length: 256 },
+                false,
+                ["encrypt", "decrypt"]
+            );
+        }
+
+        async function encryptVaultData(dataObj, pin) {
+            const salt = window.crypto.getRandomValues(new Uint8Array(16));
+            const saltHex = uint8ArrayToHex(salt);
+            const key = await deriveKeyFromPin(pin, saltHex);
+            const iv = window.crypto.getRandomValues(new Uint8Array(12));
+            const enc = new TextEncoder();
+            const encoded = enc.encode(JSON.stringify(dataObj));
+            const cipherText = await window.crypto.subtle.encrypt(
+                { name: "AES-GCM", iv: iv }, key, encoded
+            );
+            return {
+                salt: saltHex,
+                iv: uint8ArrayToHex(iv),
+                ciphertext: uint8ArrayToHex(new Uint8Array(cipherText))
+            };
+        }
+
+        async function decryptVaultData(encryptedPayload, pin) {
+            try {
+                const key = await deriveKeyFromPin(pin, encryptedPayload.salt);
+                const iv = hexToUint8Array(encryptedPayload.iv);
+                const ciphertext = hexToUint8Array(encryptedPayload.ciphertext);
+                const decrypted = await window.crypto.subtle.decrypt(
+                    { name: "AES-GCM", iv: iv }, key, ciphertext
+                );
+                const dec = new TextDecoder();
+                return JSON.parse(dec.decode(decrypted));
+            } catch (err) {
+                throw new Error("Decryption failed.");
+            }
+        }
+
+        function uint8ArrayToHex(arr) {
+            return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function hexToUint8Array(hex) {
+            const matches = hex.match(/.{1,2}/g);
+            return matches ? new Uint8Array(matches.map(byte => parseInt(byte, 16))) : new Uint8Array();
+        }
+
+        async function loadVault() {
+            const rawStored = localStorage.getItem(PAYLOAD_KEY);
+            if (!rawStored) {
+                vaultState = { version: 1, items: [] };
+                await persistVault();
+                renderAll();
+                return;
+            }
+            let payload = null;
+            try { payload = JSON.parse(rawStored); } catch (e) { payload = null; }
+            if (!payload) {
+                vaultState = { version: 1, items: [] };
+                await persistVault();
+                renderAll();
+                return;
+            }
+            // 1. the key this app keeps on the phone (vaults from 1.5.5 on)
+            try { vaultState = await decryptVaultData(payload, vaultPin); renderAll(); return; }
+            catch (e) { /* not this key: an older vault */ }
+            // 2. the old hardcoded keys, only to carry old records over
+            for (let i = 0; i < LEGACY_KEYS.length; i++) {
+                try {
+                    vaultState = await decryptVaultData(payload, LEGACY_KEYS[i]);
+                    await persistVault();
+                    renderAll();
+                    return;
+                } catch (e) { /* try next legacy key */ }
+            }
+            // 3. a PIN vault from an earlier version: he types the old PIN one last time
+            showLockScreen('unlock');
+        }
+
+        async function persistVault() {
+            if (!vaultPin) { showLockScreen('unlock'); throw new Error("Vault locked"); }
+            const encrypted = await encryptVaultData(vaultState, vaultPin);
+            try {
+                const prev = localStorage.getItem(PAYLOAD_KEY);
+                if (prev) localStorage.setItem(BAK_KEY, prev); // last good copy, never the one just written
+            } catch (e) {}
+            localStorage.setItem(PAYLOAD_KEY, JSON.stringify(encrypted));
+        }
+
+        /* --- AUTO LOCK & INACTIVITY --- */
+        function setupInactivityTracker() {
+            const events = ['mousemove', 'keydown', 'touchstart', 'click'];
+            events.forEach(ev => window.addEventListener(ev, resetInactivityTimer));
+            startInactivityTimer();
+        }
+
+        function startInactivityTimer() {
+            if (autoLockMinutes <= 0) return;
+            if (inactivityTimer) clearTimeout(inactivityTimer);
+            inactivityTimer = setTimeout(() => {
+                lockVault(); showToast("Vault locked (inactive)");
+            }, autoLockMinutes * 60 * 1000);
+        }
+
+        function resetInactivityTimer() {
+            startInactivityTimer();
+        }
+
+        function updateAutoLockSetting(sel) {
+            autoLockMinutes = parseInt(sel.value);
+            localStorage.setItem('yg_autolock', autoLockMinutes);
+            startInactivityTimer();
+            showToast("Auto-lock timeout updated");
+        }
+
+        /* --- PASSWORD GENERATOR --- */
+        function openPasswordGeneratorModal() {
+            document.getElementById('passwordGeneratorModal').style.display = 'flex';
+            generateAndShowPassword();
+        }
+
+        function generateAndShowPassword() {
+            const len = parseInt(document.getElementById('genLengthRange').value);
+            const upper = document.getElementById('genUpper').checked;
+            const lower = document.getElementById('genLower').checked;
+            const nums = document.getElementById('genNumbers').checked;
+            const syms = document.getElementById('genSymbols').checked;
+
+            let chars = "";
+            if (upper) chars += "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            if (lower) chars += "abcdefghijklmnopqrstuvwxyz";
+            if (nums) chars += "0123456789";
+            if (syms) chars += "!@#$%^&*()_+-=[]{}|;:,.<>?";
+
+            if (!chars) {
+                document.getElementById('genResultBox').value = "Select at least one option";
+                return;
+            }
+
+            let result = "";
+            const array = new Uint32Array(len);
+            window.crypto.getRandomValues(array);
+            for (let i = 0; i < len; i++) {
+                result += chars[array[i] % chars.length];
+            }
+            document.getElementById('genResultBox').value = result;
+        }
+
+        function copyGeneratedPassword() {
+            const val = document.getElementById('genResultBox').value;
+            navigator.clipboard.writeText(val);
+            showToast("Password copied to clipboard. Cleared in 30s.");
+            setTimeout(() => navigator.clipboard.writeText(''), 30000);
+        }
+
+        /* --- VAULT CRUD OPERATIONS --- */
+        let currentEditingIndex = -1;
+        let currentItemType = 'credential';
+
+        function openAddTypeModal() {
+            document.getElementById('addTypeModal').style.display = 'flex';
+        }
+
+        function openItemEditor(type, index = -1) {
+            closePopupModal('addTypeModal');
+            currentItemType = type;
+            currentEditingIndex = index;
+            document.getElementById('itemEditorModal').style.display = 'flex';
+            
+            const container = document.getElementById('editorFormContainer');
+            const item = index > -1 ? vaultState.items[index] : {};
+            
+            document.getElementById('editorModalTitle').innerText = index > -1 ? `Edit ${type.toUpperCase()}` : `Add New ${type.toUpperCase()}`;
+
+            let html = `
+                <input type="text" id="edTitle" placeholder="Platform / Title (e.g. Gmail)" value="${item.title || ''}">
+                <select id="edCategory">
+                    <option value="Social Media" ${item.category === 'Social Media' ? 'selected' : ''}>Social Media</option>
+                    <option value="Email" ${item.category === 'Email' ? 'selected' : ''}>Email</option>
+                    <option value="Banking & Finance" ${item.category === 'Banking & Finance' ? 'selected' : ''}>Banking & Finance</option>
+                    <option value="Shopping" ${item.category === 'Shopping' ? 'selected' : ''}>Shopping</option>
+                    <option value="Work" ${item.category === 'Work' ? 'selected' : ''}>Work</option>
+                    <option value="Education" ${item.category === 'Education' ? 'selected' : ''}>Education</option>
+                    <option value="Entertainment" ${item.category === 'Entertainment' ? 'selected' : ''}>Entertainment</option>
+                    <option value="Gaming" ${item.category === 'Gaming' ? 'selected' : ''}>Gaming</option>
+                    <option value="Government" ${item.category === 'Government' ? 'selected' : ''}>Government</option>
+                    <option value="Drive / Storage" ${item.category === 'Drive / Storage' ? 'selected' : ''}>Drive / Storage</option>
+                    <option value="Wi-Fi" ${item.category === 'Wi-Fi' ? 'selected' : ''}>Wi-Fi</option>
+                    <option value="License Keys" ${item.category === 'License Keys' ? 'selected' : ''}>License Keys</option>
+                    <option value="Other" ${item.category === 'Other' ? 'selected' : ''}>Other</option>
+                </select>
+            `;
+
+            if (type === 'credential') {
+                html += `
+                    <input type="text" id="edUsername" placeholder="Username / Email" value="${item.username || ''}">
+                    <div style="display:flex; gap:8px;">
+                        <input type="password" id="edPassword" placeholder="Password" value="${item.password || ''}" style="margin:0;">
+                        <button type="button" class="setting-action-btn" onclick="openPasswordGeneratorModal()">Gen</button>
+                    </div>
+                    <input type="text" id="edUrl" placeholder="Website URL (https://...)" value="${item.url || ''}" style="margin-top:12px;">
+                    <textarea id="edNotes" placeholder="Secure Notes / Recovery Codes">${item.notes || ''}</textarea>
+                `;
+            } else if (type === 'note') {
+                html += `<textarea id="edNotes" placeholder="Write secure note here..." style="min-height:140px;">${item.notes || ''}</textarea>`;
+            } else if (type === 'wifi') {
+                html += `
+                    <input type="text" id="edSsid" placeholder="Network SSID" value="${item.ssid || ''}">
+                    <input type="password" id="edPassword" placeholder="Wi-Fi Password" value="${item.password || ''}">
+                    <input type="text" id="edSecurity" placeholder="Security Type (WPA2/WPA3)" value="${item.security || 'WPA2'}">
+                `;
+            } else if (type === 'license') {
+                html += `
+                    <input type="text" id="edProductName" placeholder="Product Name" value="${item.productName || ''}">
+                    <input type="text" id="edPassword" placeholder="License Key" value="${item.password || ''}">
+                    <input type="text" id="edUrl" placeholder="Purchase Website" value="${item.url || ''}">
+                `;
+            } else if (type === 'card') {
+                html += `
+                    <input type="text" id="edCardName" placeholder="Card Nickname (e.g. HDFC Credit)" value="${item.cardName || ''}">
+                    <input type="text" id="edCardNumber" placeholder="Card Number" value="${item.cardNumber || ''}">
+                    <input type="text" id="edExpiry" placeholder="Expiry (MM/YY)" value="${item.expiry || ''}">
+                    <input type="password" id="edCvv" placeholder="CVV" value="${item.cvv || ''}">
+                    <p style="font-size:0.75rem; color:#f59e0b;">⚠️ Storing a CVV is risky. Banks do not ask for it. Keep only the card number and expiry.</p>
+                `;
+            } else if (type === 'identity') {
+                html += `
+                    <input type="text" id="edFullName" placeholder="Full Name" value="${item.fullName || ''}">
+                    <input type="text" id="edUsername" placeholder="Email / Phone" value="${item.username || ''}">
+                    <textarea id="edNotes" placeholder="Address & ID Details">${item.notes || ''}</textarea>
+                `;
+            }
+
+            html += `<button class="primary-btn" onclick="saveItemData()">Save Encrypted Record</button>`;
+            container.innerHTML = html;
+        }
+
+        async function saveItemData() {
+            const title = document.getElementById('edTitle').value.trim();
+            if (!title) {
+                showToast("Title is required");
+                return;
+            }
+
+            const record = {
+                id: currentEditingIndex > -1 ? vaultState.items[currentEditingIndex].id : Date.now().toString(),
+                type: currentItemType,
+                title: title,
+                category: document.getElementById('edCategory').value,
+                username: document.getElementById('edUsername') ? document.getElementById('edUsername').value.trim() : '',
+                password: document.getElementById('edPassword') ? document.getElementById('edPassword').value : '',
+                url: document.getElementById('edUrl') ? document.getElementById('edUrl').value.trim() : '',
+                notes: document.getElementById('edNotes') ? document.getElementById('edNotes').value : '',
+                ssid: document.getElementById('edSsid') ? document.getElementById('edSsid').value : '',
+                security: document.getElementById('edSecurity') ? document.getElementById('edSecurity').value : '',
+                productName: document.getElementById('edProductName') ? document.getElementById('edProductName').value : '',
+                cardName: document.getElementById('edCardName') ? document.getElementById('edCardName').value : '',
+                cardNumber: document.getElementById('edCardNumber') ? document.getElementById('edCardNumber').value : '',
+                expiry: document.getElementById('edExpiry') ? document.getElementById('edExpiry').value : '',
+                cvv: document.getElementById('edCvv') ? document.getElementById('edCvv').value : '',
+                fullName: document.getElementById('edFullName') ? document.getElementById('edFullName').value : '',
+                favorite: currentEditingIndex > -1 ? vaultState.items[currentEditingIndex].favorite : false,
+                createdAt: currentEditingIndex > -1 ? vaultState.items[currentEditingIndex].createdAt : Date.now(),
+                updatedAt: Date.now(),
+                history: currentEditingIndex > -1 ? (vaultState.items[currentEditingIndex].history || []) : []
+            };
+
+            if (currentEditingIndex > -1 && vaultState.items[currentEditingIndex].password && vaultState.items[currentEditingIndex].password !== record.password) {
+                record.history.push({
+                    date: new Date().toLocaleDateString(),
+                    oldPassword: vaultState.items[currentEditingIndex].password
+                });
+            }
+
+            if (currentEditingIndex > -1) {
+                vaultState.items[currentEditingIndex] = record;
+            } else {
+                vaultState.items.push(record);
+            }
+
+            await persistVault();
+            closePopupModal('itemEditorModal');
+            renderAll();
+            showToast(currentEditingIndex > -1 ? "Record updated" : "Record created and saved locally");
+        }
+
+        async function deleteVaultItem(id) {
+            if (confirm("Permanently delete this record?")) {
+                vaultState.items = vaultState.items.filter(i => i.id !== id);
+                await persistVault();
+                renderAll();
+                showToast("Record deleted");
+            }
+        }
+
+        async function toggleFavorite(id) {
+            const item = vaultState.items.find(i => i.id === id);
+            if (item) {
+                item.favorite = !item.favorite;
+                await persistVault();
+                renderAll();
+            }
+        }
+
+        /* --- UI RENDERING & SEARCH --- */
+        function switchTab(tabId) {
+            document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.footer-nav-item').forEach(i => i.classList.remove('active'));
+            document.getElementById(`view-${tabId}`).classList.add('active');
+            if(document.getElementById(`nav-${tabId}`)) document.getElementById(`nav-${tabId}`).classList.add('active');
+            
+            if (tabId === 'dashboard') renderDashboardRecent();
+            if (tabId === 'vault') renderVaultItems();
+            if (tabId === 'settings') loadRawJsonIntoBox();
+        }
+
+        function renderAll() {
+            document.getElementById('totalItemsCount').innerText = vaultState.items.length;
+            document.getElementById('statTotal').innerText = vaultState.items.length;
+            document.getElementById('statFavorites').innerText = vaultState.items.filter(i => i.favorite).length;
+            document.getElementById('statPass').innerText = vaultState.items.filter(i => i.password).length;
+            document.getElementById('statNotes').innerText = vaultState.items.filter(i => i.type === 'note').length;
+            renderDashboardRecent();
+            renderVaultItems();
+            loadRawJsonIntoBox();
+        }
+
+        function renderDashboardRecent() {
+            const container = document.getElementById('dashboardRecentList');
+            if (!container) return;
+            const recent = [...vaultState.items].reverse().slice(0, 4);
+
+            if (recent.length === 0) {
+                container.innerHTML = `<div class="empty-state"><span class="ic">🔒</span><p>No records stored yet. Tap + to add.</p></div>`;
+                return;
+            }
+            container.innerHTML = recent.map(item => createCardHTML(item)).join('');
+        }
+
+        function renderVaultItems() {
+            const container = document.getElementById('vaultItemsList');
+            if (!container) return;
+
+            const query = (document.getElementById('vaultSearchInput').value || '').toLowerCase();
+            const cat = document.getElementById('vaultCategoryFilter').value;
+            const sort = document.getElementById('vaultSortFilter').value;
+
+            let filtered = vaultState.items.filter(item => {
+                const matchQ = (item.title || '').toLowerCase().includes(query) ||
+                               (item.username || '').toLowerCase().includes(query) ||
+                               (item.notes || '').toLowerCase().includes(query) ||
+                               (item.url || '').toLowerCase().includes(query);
+                const matchC = cat === 'All' || item.category === cat;
+                return matchQ && matchC;
+            });
+
+            if (sort === 'recent') filtered.sort((a,b) => b.createdAt - a.createdAt);
+            if (sort === 'updated') filtered.sort((a,b) => b.updatedAt - a.updatedAt);
+            if (sort === 'az') filtered.sort((a,b) => a.title.localeCompare(b.title));
+            if (sort === 'za') filtered.sort((a,b) => b.title.localeCompare(a.title));
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="empty-state"><p>No matching vault records found.</p></div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => createCardHTML(item)).join('');
+        }
+
+        function createCardHTML(item) {
+            const safeTitle = escapeHtml(item.title);
+            const safeUser = escapeHtml(item.username || item.fullName || item.cardName || item.productName || item.ssid || 'N/A');
+            const safeCat = escapeHtml(item.category || 'General');
+            const updatedDate = new Date(item.updatedAt || Date.now()).toLocaleDateString();
+
+            return `
+                <div class="vault-3d-card" id="card-${item.id}">
+                    <div class="vault-card-header">
+                        <span class="vault-card-title"><span class="ic">🛡️</span> ${safeTitle}</span>
+                        <span class="vault-badge">${safeCat}</span>
+                    </div>
+                    <div class="vault-card-body">
+                        <p><strong>Identity:</strong> <span>${safeUser}</span> <button class="action-icon-btn" onclick="copyText('${safeUser}', 'Copied')"><span class="ic">📋</span></button></p>
+                        ${item.password ? `
+                        <p><strong>Password:</strong> 
+                            <span class="password-container">
+                                <span id="pwd-${item.id}">••••••••</span>
+                                <button class="action-icon-btn" onclick="revealPassword('${item.id}')"><span class="ic" id="eye-${item.id}">👁</span></button>
+                                <button class="action-icon-btn" onclick="copySecret('${item.id}')"><span class="ic">📋</span></button>
+                            </span>
+                        </p>` : ''}
+                        ${item.url ? `<p><strong>URL:</strong> <a href="${escapeHtml(item.url)}" target="_blank" style="color:var(--primary-color);">${escapeHtml(item.url)}</a></p>` : ''}
+                        <p style="font-size: 0.7rem; color: var(--text-muted); margin-top: 4px;">Updated: ${updatedDate}</p>
+                    </div>
+                    <div class="card-actions">
+                        <button class="action-icon-btn" onclick="toggleFavorite('${item.id}')"><span class="ic">★</span></button>
+                        <button class="action-icon-btn" onclick="openItemEditor('${item.type || 'credential'}', ${vaultState.items.findIndex(i => i.id === item.id)})"><span class="ic">✏️</span> Edit</button>
+                        <button class="action-icon-btn delete-btn" onclick="deleteVaultItem('${item.id}')"><span class="ic">🗑</span></button>
+                    </div>
+                </div>
+            `;
+        }
+
+        let visiblePwdState = {};
+        function revealPassword(id) {
+            // lookup only — hidden/encoded password never goes into HTML attributes
+            const it = vaultState.items.find(x => x.id === id);
+            if (!it || !it.password) return;
+            const pwdSpan = document.getElementById(`pwd-${id}`);
+            const eyeIcon = document.getElementById(`eye-${id}`);
+            const actual = it.password;
+
+            if (visiblePwdState[id]) {
+                pwdSpan.innerText = "••••••••";
+                eyeIcon.textContent = "👁";
+                visiblePwdState[id] = false;
+            } else {
+                pwdSpan.innerText = actual;
+                eyeIcon.textContent = "🙈";
+                visiblePwdState[id] = true;
+                setTimeout(() => {
+                    pwdSpan.innerText = "••••••••";
+                    if(eyeIcon) eyeIcon.textContent = "👁";
+                    visiblePwdState[id] = false;
+                }, 10000);
+            }
+        }
+
+        function copyText(txt, msg) {
+            navigator.clipboard.writeText(txt);
+            showToast(msg);
+            setTimeout(() => navigator.clipboard.writeText(''), 30000);
+        }
+
+        /* --- DIRECT EXPORT & RESTORE & RAW JSON TEXT BACKUP --- */
+        async function executeDirectExport() {
+            const backupPayload = {
+                appName: "YugLife Vault",
+                backupVersion: 1,
+                createdAt: Date.now(),
+                payload: await encryptVaultData(vaultState, vaultPin)
+            };
+
+            const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `YugLife_Vault_Backup_${new Date().toISOString().split('T')[0]}.ygvault`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast("Backup exported successfully");
+        }
+
+        async function loadRawJsonIntoBox() {
+            const rawStored = localStorage.getItem('yg_vault_payload');
+            if (rawStored) {
+                const backupPayload = {
+                    appName: "YugLife Vault",
+                    backupVersion: 1,
+                    createdAt: Date.now(),
+                    payload: JSON.parse(rawStored)
+                };
+                document.getElementById('rawJsonBox').value = JSON.stringify(backupPayload, null, 2);
+            } else {
+                document.getElementById('rawJsonBox').value = "";
+            }
+        }
+
+        function copyRawJsonText() {
+            const box = document.getElementById('rawJsonBox');
+            if (!box.value) {
+                showToast("No data to copy");
+                return;
+            }
+            box.select();
+            navigator.clipboard.writeText(box.value);
+            showToast("Raw JSON copied to clipboard");
+            setTimeout(() => navigator.clipboard.writeText(''), 30000);
+        }
+
+        async function saveRawJsonText() {
+            const boxVal = document.getElementById('rawJsonBox').value.trim();
+            if (!boxVal) {
+                showToast("Text box is empty");
+                return;
+            }
+            try {
+                const parsed = JSON.parse(boxVal);
+                if (!parsed.appName || !parsed.payload) {
+                    showToast("Invalid JSON backup structure");
+                    return;
+                }
+                const decryptedVault = await decryptVaultData(parsed.payload, vaultPin);
+                if (decryptedVault && Array.isArray(decryptedVault.items)) {
+                    vaultState = decryptedVault;
+                    await persistVault();
+                    renderAll();
+                    showToast("Vault saved and restored successfully from text data");
+                }
+            } catch (err) {
+                showToast("Failed to parse or decrypt JSON data.");
+            }
+        }
+
+        async function importEncryptedBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed.appName || !parsed.payload) {
+                        showToast("Invalid backup file format");
+                        return;
+                    }
+                    const decryptedVault = await decryptVaultData(parsed.payload, vaultPin);
+                    if (decryptedVault && Array.isArray(decryptedVault.items)) {
+                        if (confirm(`Merge ${decryptedVault.items.length} imported records with existing vault? (Cancel to replace)`)) {
+                            vaultState.items = [...vaultState.items, ...decryptedVault.items];
+                        } else {
+                            vaultState = decryptedVault;
+                        }
+                        await persistVault();
+                        renderAll();
+                        showToast("Vault restored successfully");
+                    }
+                } catch (err) {
+                    showToast("Failed to restore backup file.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        async function confirmFactoryReset() {
+            if (confirm("WARNING: This will permanently wipe all vault records. Type DELETE to confirm.")) {
+                const check = prompt("Type DELETE to confirm factory reset:");
+                if (check === "DELETE") {
+                    ['yg_vault_payload','yg_vault_payload_bak','yg_vault_pin_set'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
+                    location.reload();
+                } else {
+                    showToast("Factory reset cancelled");
+                }
+            }
+        }
+
+
+        /* --- PIN LOCK / SETUP / MIGRATE (Master Prompt §6/§23) --- */
+        let lockMode = 'setup'; let failCount = 0;
+        function showLockScreen(mode) {
+            // A vault record on this device always means unlock, never a fresh setup.
+            try { if (mode === 'setup' && !migrated && localStorage.getItem(PAYLOAD_KEY)) mode = 'unlock'; } catch (e) {}
+            lockMode = mode;
+            const el = document.getElementById('lockScreen');
+            if (el) el.style.display = 'flex';
+            document.getElementById('lockErr').innerText = '';
+            document.getElementById('pinInput').value = '';
+            const conf = document.getElementById('pinConfirm');
+            if (mode === 'setup') {
+                conf.style.display = 'block';
+                document.getElementById('lockTitle').innerText = '🛡️ Vault PIN banao';
+                let setupMsg = vt('Create your PIN. This PIN is not saved on this device, so do not forget it. Every item is encrypted with this PIN using AES-256-GCM.');
+                if (migrated) setupMsg = vt('Old vault found (opened with the old key). Create a new PIN. Your data will be re-encrypted with the new PIN. The old key will no longer be used.');
+                else { try { if (localStorage.getItem('yg_vault_pin_set') === '1') setupMsg = vt('A vault was set up on this device earlier, but no saved records were found, so a new PIN is needed. Records saved before this screen can no longer be read.'); } catch (e) {} }
+                document.getElementById('lockMsg').innerText = setupMsg;
+                document.getElementById('lockActionBtn').innerText = vt('Set PIN & Unlock');
+            } else {
+                conf.style.display = 'none';
+                document.getElementById('lockTitle').innerText = '🛡️ Vault Locked';
+                document.getElementById('lockMsg').innerText = vt('One last time: enter your old PIN. Your records move to this phone\'s own key and the Vault will open without a PIN after this.');
+                document.getElementById('lockActionBtn').innerText = 'Unlock';
+            }
+            setTimeout(()=>document.getElementById('pinInput').focus(), 50);
+        }
+        function hideLockScreen() { const el=document.getElementById('lockScreen'); if(el) el.style.display='none'; }
+        async function handleLockAction() {
+            const pin = document.getElementById('pinInput').value;
+            if (lockMode === 'setup') {
+                if (!pin || pin.length < 6) { document.getElementById('lockErr').innerText=vt('The PIN must be at least 6 characters (a short PIN is easy to guess).'); return; }
+                if (pin !== document.getElementById('pinConfirm').value) { document.getElementById('lockErr').innerText=vt('The PINs do not match.'); return; }
+                vaultPin = pin;
+                localStorage.setItem('yg_vault_pin_set','1');
+                await persistVault(); // always write the vault record so the next visit asks to unlock, not to set up again
+                migrated = false;
+                hideLockScreen(); renderAll(); showToast('Vault ready (naya PIN se encrypted)');
+                return;
+            }
+            const btn = document.getElementById('lockActionBtn');
+            if (btn.disabled) return;
+            try {
+                const rawStored = localStorage.getItem('yg_vault_payload');
+                const payload = JSON.parse(rawStored);
+                const state = await decryptVaultData(payload, pin);
+                vaultState = state;
+                vaultPin = deviceKey();
+                await persistVault(); // moved to the key this phone keeps: no PIN from now on
+                failCount = 0;
+                hideLockScreen();
+                renderAll();
+            } catch (err) {
+                vaultPin = null;
+                failCount++;
+                const waitSec = Math.min(Math.pow(2, failCount - 1) * 5, 60);
+                document.getElementById('lockErr').innerText = vt('Wrong PIN. Try again in {s} seconds.',{s:waitSec});
+                document.getElementById('pinInput').value = '';
+                if (btn) {
+                    btn.disabled = true;
+                    const oldTxt = btn.innerText;
+                    btn.innerText = 'Ruko ' + waitSec + 's...';
+                    setTimeout(() => { btn.disabled = false; btn.innerText = oldTxt; }, waitSec * 1000);
+                }
+            }
+        }
+        function lockVault() {
+            // No entry password any more: the Vault stays open and reads its records again.
+            vaultState = { version: 1, items: [] };
+            try {
+                const raw = localStorage.getItem(PAYLOAD_KEY);
+                if (raw && vaultPin) {
+                    decryptVaultData(JSON.parse(raw), vaultPin).then(st => { vaultState = st; renderAll(); }).catch(() => renderAll());
+                    return;
+                }
+            } catch (e) {}
+            renderAll();
+        }
+        async function copySecret(id) {
+            const item = vaultState.items.find(i => i.id === id);
+            if (!item || !item.password) return;
+            await navigator.clipboard.writeText(item.password);
+            showToast('Password copied. Clipboard 30s me clear.');
+            setTimeout(() => { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(''); }, 30000);
+        }
+
+        /* --- UTILITIES & NAVIGATION --- */
+        function toggleSidebar(open) {
+            document.getElementById('sidebarDrawer').classList.toggle('open', open);
+            document.getElementById('drawerOverlay').classList.toggle('active', open);
+        }
+
+        function toggleTheme(chk) {
+            const theme = chk.checked ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('yg_theme', theme);
+        }
+
+        function openPopupModal(id) {
+            try {
+                var key = id === 'aboutPopup' ? 'about' : id === 'privacyPopup' ? 'privacy' : '';
+                if (key && window.YM_POLICY) {
+                    var box = document.getElementById(key === 'about' ? 'aboutPolicyBody' : 'privacyPolicyBody');
+                    var hi = false; try { hi = localStorage.getItem('yuglife_lang') === 'hi'; } catch (e) {}
+                    if (box) box.innerHTML = (hi && YM_POLICY.hi[key]) || YM_POLICY.en[key] || '';
+                }
+            } catch (e) {}
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closePopupModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        /* Phone back button: the app wrapper asks this before it closes the app.
+           The Vault is its own page, so back closes an open popup first, then goes
+           back to the YugLife OS screen the Vault was opened from. */
+        window.YugBack = function () {
+            try {
+                var modals = document.querySelectorAll('.modal');
+                for (var i = modals.length - 1; i >= 0; i--) {
+                    var m = modals[i];
+                    if (!m || m.id === 'lockScreen') continue;
+                    if (m.style && m.style.display && m.style.display !== 'none') { m.style.display = 'none'; return true; }
+                }
+                var drawer = document.getElementById('sidebarDrawer');
+                if (drawer && drawer.classList.contains('open')) { toggleSidebar(false); return true; }
+            } catch (e) { }
+            try { if (window.history.length > 1) { window.history.back(); return true; } } catch (e) { }
+            try { window.location.replace('index.html'); } catch (e) { }
+            return true;
+        };
+    </script>
+
+    <!-- PIN Lock / Setup Screen -->
+    <div id="lockScreen" class="modal" style="display:none; z-index:2000;">
+        <div class="modal-content">
+            <div class="modal-header"><h3 id="lockTitle">🛡️ YugLife Vault</h3></div>
+            <div class="modal-body">
+                <p id="lockMsg" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">Create your PIN. This PIN is not saved on this device, so do not forget it. Every item is encrypted with this PIN using AES-256-GCM.</p>
+                <input type="password" id="pinInput" placeholder="PIN / Master Password" autocomplete="off">
+                <input type="password" id="pinConfirm" placeholder="Re-enter PIN" autocomplete="off" style="display:none;">
+                <p id="lockErr" style="color:var(--danger-color); font-size:0.8rem; min-height:1em;"></p>
+                <button class="primary-btn" id="lockActionBtn" onclick="handleLockAction()">Unlock</button>
+            </div>
+        </div>
+    </div>
+<script src="sec.js"></script>
 </body>
 </html>
