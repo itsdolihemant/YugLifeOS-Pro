@@ -9,10 +9,18 @@
     <meta property="og:description" content="100% offline personal finance and household expense manager with accounts, loans, debt, investments, household budgets, inventory, and goals." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="module" crossorigin src="./assets/index-CXt4nqlJ.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DJKFPdGH.css">
+    <script type="module" crossorigin src="/assets/index-CXt4nqlJ.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DJKFPdGH.css">
   </head>
   <body>
     <div id="root"></div>
+    <script type="module">
+      /* The bundle is served in two pieces because of the file size limit where it is
+         published; they are joined here and run as one module. */
+      const parts = ['./assets/index-CXt4nqlJ.p1.js', './assets/index-CXt4nqlJ.p2.js'];
+      const texts = await Promise.all(parts.map((p) => fetch(p, { cache: 'no-store' }).then((r) => r.text())));
+      const url = URL.createObjectURL(new Blob([texts.join('')], { type: 'text/javascript' }));
+      await import(url);
+    </script>
   </body>
 </html>
