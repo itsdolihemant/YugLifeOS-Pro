@@ -398,6 +398,14 @@ async function callGemini(key,msgs,ctl,noCache){
   }
   return last||{err:"other",detail:"No model answered."};
 }
+async function callLLM(msgs){
+  const key=savedAIKey();
+  if(!key) return {nokey:true};
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),30000);
+  try{ return await callGemini(key,msgs,ctl); }
+  catch(e){ return {err:"net",detail:"Could not reach Google (network or CORS)."}; }
+  finally{ clearTimeout(to); }
+}
 function geminiNote(r){
   const e=(r&&typeof r==="object")?(r.err||"other"):(r||"other");
   const d=(r&&typeof r==="object")?(r.detail||""):"";
