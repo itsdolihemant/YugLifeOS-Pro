@@ -10,8 +10,11 @@
 .sci-pad[hidden]{display:none!important}
 .sci-pad .key{font-size:16px;font-weight:650}
 .rot{display:grid;place-items:center}
-.rot svg{display:block;transition:transform .18s ease}
-.rot[aria-pressed="true"] svg{transform:rotate(180deg)}
+.rot-mark{font:700 15px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.03em}
+.rot[aria-pressed="true"] .rot-mark{font-size:13px;letter-spacing:.06em}
+body.framed main{margin-top:var(--chip-inset,0px)}
+body.framed:not(.sci){place-items:start center}
+body.framed.sci main{height:calc(100% - var(--chip-inset,0px));min-height:0}
 body.sci{height:100vh;height:100dvh;place-items:stretch center;padding:8px 12px;overflow:hidden}
 body.sci main{display:flex;flex-direction:column;height:100%;min-height:0}
 body.sci header{margin-bottom:8px;flex:0 0 auto}
@@ -32,7 +35,7 @@ body.sci .note{margin:7px 2px 0;font-size:10px;flex:0 0 auto}
 <body>
 <div class="prism" aria-hidden="true"></div>
 <main aria-label="Yug Calculator">
-<header><div class="mark" aria-hidden="true">Y</div><div class="precision">ARBITRARY PRECISION</div><button class="copy rot" id="rot" type="button" aria-label="Scientific calculator" aria-pressed="false" title="Scientific calculator"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3.5V9h-5.5"/></svg></button></header>
+<header><div class="mark" aria-hidden="true">Y</div><div class="precision">ARBITRARY PRECISION</div><button class="copy rot" id="rot" type="button" aria-label="Scientific calculator" aria-pressed="false" title="Scientific calculator"><span class="rot-mark" id="rotMark" aria-hidden="true">fx</span></button></header>
 <section class="panel" aria-label="Expression and result"><label class="label" id="label" for="expression">READY</label><textarea class="expression" id="expression" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" inputmode="decimal" placeholder="0" aria-label="Expression" dir="ltr"></textarea><div class="result" id="result" aria-live="polite" aria-atomic="true" dir="ltr"> </div></section>
 <div class="keypad sci-pad" id="sciPad" role="group" aria-label="Scientific keys" hidden><button class="key utility" data-action="sci-sin" aria-label="Sine, in degrees">sin</button><button class="key utility" data-action="sci-cos" aria-label="Cosine, in degrees">cos</button><button class="key utility" data-action="sci-tan" aria-label="Tangent, in degrees">tan</button><button class="key utility" data-action="sci-ln" aria-label="Natural logarithm">ln</button><button class="key utility" data-action="sci-log" aria-label="Logarithm base ten">log</button><button class="key utility" data-action="sci-sqrt" aria-label="Square root">√</button><button class="key utility" data-action="sci-pow" aria-label="Power">x^y</button><button class="key utility" data-action="sci-fact" aria-label="Factorial">x!</button><button class="key utility" data-action="sci-pi" aria-label="Pi">π</button><button class="key utility" data-action="sci-e" aria-label="Euler number">e</button><button class="key utility" data-action="sci-lp" aria-label="Open bracket">(</button><button class="key utility" data-action="sci-rp" aria-label="Close bracket">)</button></div><div class="keypad" role="group" aria-label="Calculator keys">
 <button class="key utility" data-action="clear" aria-label="Clear all">AC</button><button class="key utility" data-action="backspace" aria-label="Backspace">⌫</button><button class="key utility" data-action="percent" aria-label="Percent">%</button><button class="key operator" data-action="divide" aria-label="Divide">÷</button>
@@ -99,12 +102,15 @@ expression.addEventListener('input',()=>{if(expression.value.length>MAX_EXPRESSI
 document.querySelectorAll('[data-action]').forEach(button=>button.addEventListener('click',()=>press(button.dataset.action)));
 document.addEventListener('keydown',event=>{if(event.metaKey||event.ctrlKey||event.altKey||document.activeElement===expression)return;if(/^\d$/.test(event.key)){event.preventDefault();press(`digit-${event.key}`);}else if(event.key==='.')press('decimal');else if(event.key==='+')press('add');else if(event.key==='-')press('subtract');else if(event.key==='*')press('multiply');else if(event.key==='/')press('divide');else if(event.key==='%')press('percent');else if(event.key==='Enter'||event.key==='='){event.preventDefault();calculate();}else if(event.key==='Backspace')press('backspace');else if(event.key==='Escape')press('clear');});
 const sciPad=document.getElementById('sciPad');
+const rotMark=document.getElementById('rotMark');
 const panelEl=document.querySelector('.panel');
 /* When this page runs inside the app's tool frame, the app draws its own back chip over
    the top-right corner. Keep the display panel clear of that chip, whatever its height. */
 function fitChip(){
-  panelEl.style.marginTop='';
-  if(!document.body.classList.contains('sci'))return;
+  const docEl=document.documentElement;
+  const headerEl=document.querySelector('header');
+  docEl.style.removeProperty('--chip-inset');
+  document.body.classList.remove('framed');
   let win=window;
   for(let depth=0;depth<3&&win!==window.top;depth++){
     try{
@@ -117,18 +123,24 @@ function fitChip(){
         const frameRect=frameEl.getBoundingClientRect();
         const hits=!(chipRect.right<frameRect.left||chipRect.left>frameRect.right||chipRect.bottom<frameRect.top||chipRect.top>frameRect.bottom);
         if(!hits)return;
-        const clearAt=chipRect.bottom-frameRect.top+10;
-        const now=panelEl.getBoundingClientRect().top;
-        if(clearAt>now)panelEl.style.marginTop=Math.round(clearAt-now)+'px';
+        const chipBottom=chipRect.bottom-frameRect.top;
+        const headerTop=headerEl.getBoundingClientRect().top;
+        const need=Math.round(chipBottom+8-headerTop);
+        if(need>0){
+          docEl.style.setProperty('--chip-inset',need+'px');
+          document.body.classList.add('framed');
+        }
         return;
       }
       win=par;
     }catch(e){return;}
   }
 }
-rot.addEventListener('click',()=>{const on=rot.getAttribute('aria-pressed')==='true';rot.setAttribute('aria-pressed',on?'false':'true');rot.setAttribute('aria-label',on?'Scientific calculator':'Normal calculator');rot.title=on?'Scientific calculator':'Normal calculator';sciPad.hidden=on;document.body.classList.toggle('sci',!on);fitChip();});
+rot.addEventListener('click',()=>{const on=rot.getAttribute('aria-pressed')==='true';rot.setAttribute('aria-pressed',on?'false':'true');rot.setAttribute('aria-label',on?'Scientific calculator':'Normal calculator');rot.title=on?'Scientific calculator':'Normal calculator';sciPad.hidden=on;document.body.classList.toggle('sci',!on);rotMark.textContent=on?'fx':'123';fitChip();});
 window.addEventListener('resize',fitChip);
 fitChip();
+setTimeout(fitChip,400);
+setTimeout(fitChip,1200);
 render();
 </script>
 </body>
