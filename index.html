@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.103">
-<title>YugLife OS Pro — build 2026-12-15.103</title>
+<meta name="build" content="2026-12-15.104">
+<title>YugLife OS Pro — build 2026-12-15.104</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
 <script src="assets/legal.20261215e.js" defer></script>
@@ -16,7 +16,7 @@
 <script src="assets/util.20261215e.js" defer></script>
 <script src="assets/native.20261215a.js" defer></script>
 <script src="calendar/panchang.js" defer></script>
-<script src="assets/app.20261215cx.js" defer></script>
+<script src="assets/app.20261215cy.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -286,6 +286,19 @@
   box-shadow:0 0 0 1px rgba(15,23,42,.12)}
 [data-theme="dark"] .hchip-img{box-shadow:0 0 0 1px rgba(255,255,255,.18)}
 </style>
+<style id="profring104">
+/* the greeting card gets the same gradient ring as the cards below it, a touch slower so it
+   reads calm. The ring is drawn outside the card, so the card keeps its size and the text
+   cannot move: only the ring's own colour angle animates. */
+.h-profile.glow{position:relative}
+.h-profile.glow::before{content:"";position:absolute;inset:-3px;border-radius:23px;padding:3px;
+  background:conic-gradient(from var(--ang),#3b82f6,#8b5cf6,#ec4899,#14b8a6,#3b82f6);opacity:.85;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:hspin 9s linear infinite;pointer-events:none;will-change:--ang}
+@media (max-width:400px){.h-profile.glow::before{inset:-2px;padding:2px;border-radius:20px}}
+@media (prefers-reduced-motion:reduce){.h-profile.glow::before{animation:none}}
+</style>
 </head>
 <body>
 
@@ -312,7 +325,7 @@
 
 <div class="foot">
   <span id="footMade">Made by YugTools · YugLife OS Pro</span>
-  <div class="stamp" id="buildStamp">Build 2026-12-15.103</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-15.104</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -340,7 +353,7 @@
     <div class="sep"></div>
     <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-15.103</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.104</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
