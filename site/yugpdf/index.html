@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="build" content="2026-12-16.109">
+<title>YugPDF — PDF tools that work on this device</title>
+<style>
+:root{
+  --bg:#f4f7fc; --card:#ffffff; --ink:#0f172a; --mute:#64748b; --line:rgba(15,23,42,.10);
+  --pri:#2f6bff; --pri-soft:#eaf1ff; --ok:#0f9d58; --warn:#c2410c; --danger:#dc2626;
+  --shadow:0 10px 30px rgba(15,23,42,.08); --r:16px;
+}
+html[data-theme="dark"]{
+  --bg:#0b1220; --card:#131c2e; --ink:#e6edf7; --mute:#93a4bd; --line:rgba(226,232,240,.14);
+  --pri:#6f9bff; --pri-soft:#1b2a47; --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+a{color:var(--pri)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.back{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;border-radius:12px;padding:7px 11px;font-weight:700;font-size:13px;cursor:pointer}
+.back:hover{background:var(--pri-soft)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.2px}
+.brand img{width:26px;height:26px;border-radius:8px}
+.brand small{display:block;font-weight:600;font-size:11px;color:var(--mute);letter-spacing:0}
+.grow{flex:1}
+.pill{border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--mute);background:var(--bg)}
+.wrap{max-width:1080px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:21px;margin:6px 0 4px}
+.lead{color:var(--mute);margin:0 0 16px;font-size:13.5px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.tile{display:flex;gap:11px;align-items:flex-start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px;cursor:pointer;box-shadow:var(--shadow)}
+.tile:hover{border-color:var(--pri)}
+.tile .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--pri-soft);color:var(--pri);flex:0 0 auto}
+.tile b{display:block;font-size:14px}
+.tile span.sub{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.sect{margin:22px 0 8px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:0;border-radius:12px;padding:10px 15px;font-weight:800;font-size:13.5px;background:var(--pri);color:#fff;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.soft{background:var(--pri-soft);color:var(--pri);border:1px solid transparent}
+.btn.danger{background:var(--danger)}
+.field{display:block;margin:10px 0}
+.field label{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin-bottom:5px}
+input[type=text],input[type=number],select,textarea{width:100%;padding:10px 11px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+input[type=range]{width:100%}
+.drop{border:2px dashed var(--line);border-radius:var(--r);padding:26px 14px;text-align:center;color:var(--mute);background:var(--card)}
+.drop b{color:var(--ink);display:block;margin-bottom:4px}
+.hint{font-size:12px;color:var(--mute);margin-top:8px}
+.warn{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:12px;padding:10px 12px;font-size:12.5px;margin:10px 0}
+html[data-theme="dark"] .warn{background:#2a1c10;color:#fdba74;border-color:#5a3410}
+.ok{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:12px;padding:10px 12px;font-size:12.5px;margin:10px 0}
+html[data-theme="dark"] .ok{background:#0f2a20;color:#6ee7b7;border-color:#14532d}
+.err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:12px;padding:10px 12px;font-size:12.5px;margin:10px 0}
+html[data-theme="dark"] .err{background:#2a1414;color:#fca5a5;border-color:#7f1d1d}
+.thumbs{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:12px}
+.thumb{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px;text-align:center}
+.thumb.sel{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+.thumb canvas{width:100%;height:auto;border-radius:7px;display:block;background:#fff}
+.thumb .cap{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11.5px;color:var(--mute);margin-top:5px}
+.thumb .cap b{color:var(--ink)}
+.thumb .ops{display:flex;gap:4px;justify-content:center;margin-top:5px;flex-wrap:wrap}
+.mini{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer}
+.mini:hover{border-color:var(--pri);color:var(--pri)}
+.viewer{background:#e9eef7;border-radius:var(--r);padding:10px;overflow:auto;max-height:70vh}
+html[data-theme="dark"] .viewer{background:#0a1120}
+.viewer canvas{display:block;margin:0 auto 10px;background:#fff;border-radius:6px;box-shadow:0 6px 18px rgba(15,23,42,.14);max-width:100%;height:auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:800;cursor:pointer;color:var(--mute)}
+.tab[aria-selected="true"]{background:var(--pri);border-color:var(--pri);color:#fff}
+.splash{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;place-items:center;z-index:60}
+.splash.on{display:grid}
+.splash .box{background:var(--card);border-radius:16px;padding:18px 22px;font-weight:700;box-shadow:var(--shadow)}
+canvas.pad{background:#fff;border-radius:12px;touch-action:none;width:100%;max-width:520px;display:block}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 10px;font-size:13px}
+.kv b{color:var(--mute);font-weight:700}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;word-break:break-all}
+.files{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.frow{display:flex;gap:9px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--bg)}
+.frow b{font-size:13px}
+.frow span{font-size:11.5px;color:var(--mute)}
+@media(max-width:520px){.wrap{padding:12px 10px 70px}.kv{grid-template-columns:120px 1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="back" id="backBtn" type="button" aria-label="Back"><span aria-hidden="true">&larr;</span> <span id="backLabel">Home</span></button>
+  <div class="brand"><img src="../assets/logo-mark-128.png" alt="" width="26" height="26"><span>YugPDF<small id="where">PDF tools, on this device</small></span></div>
+  <span class="grow"></span>
+  <span class="pill" id="buildPill">Build 2026-12-16.109</span>
+</header>
+<main class="wrap" id="app"></main>
+<div class="splash" id="splash"><div class="box" id="splashText">Working…</div></div>
+<input type="file" id="fileIn" accept="application/pdf" hidden>
+<input type="file" id="imgIn" accept="image/*" multiple hidden>
+<input type="file" id="anyIn" hidden>
+<script src="lib/pdf-lib.min.js"></script>
+<script src="lib/pdf.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
