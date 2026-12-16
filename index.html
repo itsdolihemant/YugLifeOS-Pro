@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-16.116">
 <title>YugLife OS Pro</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
@@ -16,7 +15,7 @@
 <script src="assets/util.20261215e.js" defer></script>
 <script src="assets/native.20261215a.js" defer></script>
 <script src="calendar/panchang.js" defer></script>
-<script src="assets/app.20261215dj.js" defer></script>
+<script src="assets/app.20261215dk.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -343,6 +342,18 @@
 [data-theme="dark"] .hrem-row{color:#94a3b8}
 .hrem-row b{font-weight:800}
 @media (max-width:400px){.hrem-time{font-size:16px}.hrem-t{font-size:11px}}
+</style>
+<style id="hub117">
+/* YugTools Hub: one row per tool, a star on the right, the same card look as the rest of the OS */
+.hsearch{margin:0 0 14px}
+.hsearch .input{width:100%;flex:0 0 auto}
+.hrow{display:flex;align-items:stretch;border-top:1px solid var(--line)}
+.hrow:first-of-type{border-top:0}
+.hrow .srow{flex:1 1 auto;min-width:0;border-top:0;padding-right:6px}
+.hitem .txt b{font-size:var(--fs-15);font-weight:650}
+.hstar{flex:0 0 auto;width:42px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--muted-2);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hstar.on{color:#f59e0b}
+.hstar svg{width:19px;height:19px}
 </style>
 </head>
 <body>
