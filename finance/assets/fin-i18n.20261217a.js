@@ -503,6 +503,26 @@
     "Yug Finance Manager is a personal bookkeeping and utility tool. It does not provide financial or tax advice. Calculations reflect data entered by the user.": "युग फाइनेंस केवल व्यक्तिगत लेखा-जोखा और घरेलू व्यय ट्रैकिंग के लिए है। यह कोई विनियमित वित्तीय सलाह या बैंकिंग सेवा नहीं है।"
   };
 
+
+  /* Terms Indians use in English; their bracketed form stays. Everything else
+     loses the English gloss so a label reads Hindi only. */
+  var KEEP = ['sip', 'emi', 'upi', 'kyc', 'pan', 'gst', 'fd', 'pdf', 'json', 'csv', 'api', 'ai',
+              'pin', 'otp', 'atm', 'neft', 'imps', 'sms', 'wi-fi', 'wifi', 'bmi', 'cvv',
+              'mutual fund', 'portfolio', 'etf', 'ipo', 'gstin', 'aadhaar', 'sebi'];
+
+  function stripGloss(s) {
+    var out = s.replace(/\s*\(([^()]*)\)/g, function (m, inner) {
+      var t = inner.trim();
+      if (!/^[A-Za-z0-9 .&\/-]+$/.test(t)) return m;
+      var low = t.toLowerCase().replace(/\s+/g, ' ');
+      for (var i = 0; i < KEEP.length; i++) {
+        if (low === KEEP[i] || low === KEEP[i] + 's') return m;
+      }
+      return '';
+    });
+    return out.replace(/[ \t]{2,}/g, ' ').replace(/\s+$/, function (w) { return w; });
+  }
+
   /* sentences that carry a value inside them */
   var P = [
     [/^Borrowed from (.+)$/, function (m) { return m[1] + ' से उधार लिया'; }],
@@ -554,7 +574,16 @@
   function translateNode(node) {
     var raw = node.nodeValue;
     var out = translate(raw);
-    if (out === null) return;
+    if (out === null) {
+      if (!/[\u0900-\u097F]/.test(raw)) return;
+      var bare = stripGloss(raw);
+      if (bare === raw) return;
+      busy = true;
+      node.nodeValue = bare;
+      busy = false;
+      return;
+    }
+    out = stripGloss(out);
     var lead = raw.match(/^\s*/)[0];
     var trail = raw.match(/\s*$/)[0];
     var next = lead + out + trail;
