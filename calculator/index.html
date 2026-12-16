@@ -105,18 +105,26 @@ const panelEl=document.querySelector('.panel');
 function fitChip(){
   panelEl.style.marginTop='';
   if(!document.body.classList.contains('sci'))return;
-  try{
-    if(window.self===window.top||!window.top.document)return;
-    const chipEl=window.top.document.querySelector('.tool-full-back');
-    if(!chipEl)return;
-    const chipRect=chipEl.getBoundingClientRect();
-    const frameRect=window.frameElement?window.frameElement.getBoundingClientRect():{top:0,left:0,right:0,bottom:0};
-    const clearOfFrame=!(chipRect.right<frameRect.left||chipRect.left>frameRect.right||chipRect.bottom<frameRect.top||chipRect.top>frameRect.bottom);
-    if(!clearOfFrame)return;
-    const clearAt=chipRect.bottom-frameRect.top+10;
-    const now=panelEl.getBoundingClientRect().top;
-    if(clearAt>now)panelEl.style.marginTop=Math.round(clearAt-now)+'px';
-  }catch(e){}
+  let win=window;
+  for(let depth=0;depth<3&&win!==window.top;depth++){
+    try{
+      const par=win.parent;
+      const chipEl=par.document.querySelector('.tool-full-back');
+      if(chipEl){
+        const frameEl=win.frameElement;
+        if(!frameEl)return;
+        const chipRect=chipEl.getBoundingClientRect();
+        const frameRect=frameEl.getBoundingClientRect();
+        const hits=!(chipRect.right<frameRect.left||chipRect.left>frameRect.right||chipRect.bottom<frameRect.top||chipRect.top>frameRect.bottom);
+        if(!hits)return;
+        const clearAt=chipRect.bottom-frameRect.top+10;
+        const now=panelEl.getBoundingClientRect().top;
+        if(clearAt>now)panelEl.style.marginTop=Math.round(clearAt-now)+'px';
+        return;
+      }
+      win=par;
+    }catch(e){return;}
+  }
 }
 rot.addEventListener('click',()=>{const on=rot.getAttribute('aria-pressed')==='true';rot.setAttribute('aria-pressed',on?'false':'true');rot.setAttribute('aria-label',on?'Scientific calculator':'Normal calculator');rot.title=on?'Scientific calculator':'Normal calculator';sciPad.hidden=on;document.body.classList.toggle('sci',!on);fitChip();});
 window.addEventListener('resize',fitChip);
