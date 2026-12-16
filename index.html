@@ -15,7 +15,7 @@
 <script src="assets/util.20261215e.js" defer></script>
 <script src="assets/native.20261215a.js" defer></script>
 <script src="calendar/panchang.js" defer></script>
-<script src="assets/app.20261215dn.js" defer></script>
+<script src="assets/app.20261215do.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -356,6 +356,16 @@
 .hstar svg{width:19px;height:19px}
 /* a flex row must not override the hidden attribute: the restore confirm stays hidden until a file opens */
 .actions[hidden],#bkConfirm[hidden]{display:none!important}
+</style>
+<style id="tasks121">
+.trow{border-top:1px solid var(--line)}
+.trow:first-of-type{border-top:0}
+.tick{flex:0 0 auto;width:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:#94a3b8;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tick svg{width:19px;height:19px}
+.tick.on{color:#16a34a}
+.trow .tbody{border-top:0;padding-left:2px}
+.trow.done .txt b{text-decoration:line-through;color:var(--muted)}
+.trow.done .txt span{opacity:.75}
 </style>
 </head>
 <body>
