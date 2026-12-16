@@ -354,6 +354,8 @@
 .hstar{flex:0 0 auto;width:42px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--muted-2);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hstar.on{color:#f59e0b}
 .hstar svg{width:19px;height:19px}
+/* a flex row must not override the hidden attribute: the restore confirm stays hidden until a file opens */
+.actions[hidden],#bkConfirm[hidden]{display:none!important}
 </style>
 </head>
 <body>
