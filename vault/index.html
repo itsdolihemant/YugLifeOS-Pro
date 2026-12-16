@@ -394,6 +394,26 @@
         [data-theme="light"] .modal-content { border-radius: 20px; }
         [data-theme="light"] .stat-card { border-radius: 16px; }
         [data-theme="light"] .app-header { border-bottom: 1px solid var(--border-color); }
+
+        /* the add button stays put above the footer and the lists scroll clear of it,
+           in both themes; the last record is never under it */
+        .app-content { padding-bottom: 150px; }
+        .floating-add-btn {
+            position: fixed;
+            right: max(24px, calc(50% - 240px + 24px));
+            bottom: 88px;
+            z-index: 40;
+        }
+        .modal { z-index: 200; }
+        #toast { z-index: 210; }
+
+        /* a long URL or note must not squeeze the row label into one letter per line */
+        .vault-card-body p { align-items: flex-start; flex-wrap: wrap; gap: 4px 8px; }
+        .vault-card-body p > strong { flex: 0 0 auto; white-space: nowrap; word-break: normal; }
+        .vault-card-body p > span, .vault-card-body p > a {
+            flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; word-break: normal;
+        }
+        .vault-card-body p > .password-container { flex: 0 0 auto; }
     </style>
 </head>
 <body>
