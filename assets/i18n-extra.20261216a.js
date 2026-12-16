@@ -281,7 +281,5 @@
     I.dict.hi[k] = r[1];
     if (I.dict.bn) I.dict.bn[k] = r[2];
   });
-  var loc = null;
-  (I.locales || []).forEach(function (l) { if (l.code === 'bn') loc = l; });
-  if (loc && I.dict.bn && Object.keys(I.dict.en).every(function (k) { return I.dict.bn[k]; })) loc.status = 'ready';
+  /* Bengali is marked ready by the shell once every screen reads these strings. */
 })(typeof window !== 'undefined' ? window : globalThis);
