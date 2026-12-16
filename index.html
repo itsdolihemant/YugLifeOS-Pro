@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-16.110">
-<title>YugLife OS Pro — build 2026-12-16.110</title>
+<meta name="build" content="2026-12-16.111">
+<title>YugLife OS Pro — build 2026-12-16.111</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
 <script src="assets/legal.20261215e.js" defer></script>
@@ -16,7 +16,7 @@
 <script src="assets/util.20261215e.js" defer></script>
 <script src="assets/native.20261215a.js" defer></script>
 <script src="calendar/panchang.js" defer></script>
-<script src="assets/app.20261215de.js" defer></script>
+<script src="assets/app.20261215df.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -358,7 +358,7 @@
 
 <div class="foot">
   <span id="footMade">Made by YugTools · YugLife OS Pro</span>
-  <div class="stamp" id="buildStamp">Build 2026-12-16.110</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-16.111</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -386,7 +386,7 @@
     <div class="sep"></div>
     <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-16.110</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-16.111</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
@@ -418,5 +418,17 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<style id="dash111">
+/* Upcoming tag: a future event can never read as today's */
+.htag{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:2px 6px;border-radius:999px;background:#eef2ff;color:#4338ca;margin-left:6px;vertical-align:middle;line-height:1.5}
+[data-theme="dark"] .htag{background:#1e2a4a;color:#a5b4fc}
+.h-mini .htag{margin-left:4px;font-size:8.5px;padding:1px 5px}
+/* Today Special shares its row with WorkTime, so it uses the small card type scale */
+.h-mini .hspec-name{font-size:12.5px;margin-top:3px}
+.h-mini .hspec-sub{font-size:9.5px;margin-top:1px}
+.h-mini .hhead h2{font-size:11px}
+.h-mini .hhead .hlink{font-size:9.5px}
+.h-mini .h-empty{font-size:10px}
+</style>
 </body>
 </html>
