@@ -12,6 +12,20 @@
 .rot{display:grid;place-items:center}
 .rot svg{display:block;transition:transform .18s ease}
 .rot[aria-pressed="true"] svg{transform:rotate(180deg)}
+body.sci{height:100vh;height:100dvh;place-items:stretch center;padding:8px 12px;overflow:hidden}
+body.sci main{display:flex;flex-direction:column;height:100%;min-height:0}
+body.sci header{margin-bottom:8px;flex:0 0 auto}
+body.sci header .mark{width:34px;height:34px;border-radius:11px;font-size:19px}
+body.sci .precision{font-size:10px;letter-spacing:.12em}
+body.sci .copy{min-width:52px;min-height:34px;border-radius:11px}
+body.sci .panel{flex:0 1 auto;min-height:0;margin-bottom:8px;padding:10px 14px 8px;display:flex;flex-direction:column;justify-content:center}
+body.sci .expression{font-size:clamp(17px,5.2vw,26px);min-height:0;max-height:52px}
+body.sci .result{font-size:clamp(13px,3.8vw,18px);min-height:0;margin-top:2px}
+body.sci .keypad{flex:5 1 0;grid-template-rows:repeat(5,minmax(0,1fr));gap:7px;min-height:0}
+body.sci .sci-pad{flex:3 1 0;grid-template-rows:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:7px;min-height:0}
+body.sci .key{min-height:0;padding:2px 4px;border-radius:15px;font-size:clamp(15px,4.6vw,21px)}
+body.sci .sci-pad .key{font-size:clamp(12px,3.6vw,16px);font-weight:650}
+body.sci .note{margin:7px 2px 0;font-size:10px;flex:0 0 auto}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style>
 </head>
@@ -85,7 +99,7 @@ expression.addEventListener('input',()=>{if(expression.value.length>MAX_EXPRESSI
 document.querySelectorAll('[data-action]').forEach(button=>button.addEventListener('click',()=>press(button.dataset.action)));
 document.addEventListener('keydown',event=>{if(event.metaKey||event.ctrlKey||event.altKey||document.activeElement===expression)return;if(/^\d$/.test(event.key)){event.preventDefault();press(`digit-${event.key}`);}else if(event.key==='.')press('decimal');else if(event.key==='+')press('add');else if(event.key==='-')press('subtract');else if(event.key==='*')press('multiply');else if(event.key==='/')press('divide');else if(event.key==='%')press('percent');else if(event.key==='Enter'||event.key==='='){event.preventDefault();calculate();}else if(event.key==='Backspace')press('backspace');else if(event.key==='Escape')press('clear');});
 const sciPad=document.getElementById('sciPad');
-rot.addEventListener('click',()=>{const on=rot.getAttribute('aria-pressed')==='true';rot.setAttribute('aria-pressed',on?'false':'true');rot.setAttribute('aria-label',on?'Scientific calculator':'Normal calculator');rot.title=on?'Scientific calculator':'Normal calculator';sciPad.hidden=on;});
+rot.addEventListener('click',()=>{const on=rot.getAttribute('aria-pressed')==='true';rot.setAttribute('aria-pressed',on?'false':'true');rot.setAttribute('aria-label',on?'Scientific calculator':'Normal calculator');rot.title=on?'Scientific calculator':'Normal calculator';sciPad.hidden=on;document.body.classList.toggle('sci',!on);});
 render();
 </script>
 </body>
