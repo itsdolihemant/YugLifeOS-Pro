@@ -99,7 +99,28 @@ expression.addEventListener('input',()=>{if(expression.value.length>MAX_EXPRESSI
 document.querySelectorAll('[data-action]').forEach(button=>button.addEventListener('click',()=>press(button.dataset.action)));
 document.addEventListener('keydown',event=>{if(event.metaKey||event.ctrlKey||event.altKey||document.activeElement===expression)return;if(/^\d$/.test(event.key)){event.preventDefault();press(`digit-${event.key}`);}else if(event.key==='.')press('decimal');else if(event.key==='+')press('add');else if(event.key==='-')press('subtract');else if(event.key==='*')press('multiply');else if(event.key==='/')press('divide');else if(event.key==='%')press('percent');else if(event.key==='Enter'||event.key==='='){event.preventDefault();calculate();}else if(event.key==='Backspace')press('backspace');else if(event.key==='Escape')press('clear');});
 const sciPad=document.getElementById('sciPad');
-rot.addEventListener('click',()=>{const on=rot.getAttribute('aria-pressed')==='true';rot.setAttribute('aria-pressed',on?'false':'true');rot.setAttribute('aria-label',on?'Scientific calculator':'Normal calculator');rot.title=on?'Scientific calculator':'Normal calculator';sciPad.hidden=on;document.body.classList.toggle('sci',!on);});
+const panelEl=document.querySelector('.panel');
+/* When this page runs inside the app's tool frame, the app draws its own back chip over
+   the top-right corner. Keep the display panel clear of that chip, whatever its height. */
+function fitChip(){
+  panelEl.style.marginTop='';
+  if(!document.body.classList.contains('sci'))return;
+  try{
+    if(window.self===window.top||!window.top.document)return;
+    const chipEl=window.top.document.querySelector('.tool-full-back');
+    if(!chipEl)return;
+    const chipRect=chipEl.getBoundingClientRect();
+    const frameRect=window.frameElement?window.frameElement.getBoundingClientRect():{top:0,left:0,right:0,bottom:0};
+    const clearOfFrame=!(chipRect.right<frameRect.left||chipRect.left>frameRect.right||chipRect.bottom<frameRect.top||chipRect.top>frameRect.bottom);
+    if(!clearOfFrame)return;
+    const clearAt=chipRect.bottom-frameRect.top+10;
+    const now=panelEl.getBoundingClientRect().top;
+    if(clearAt>now)panelEl.style.marginTop=Math.round(clearAt-now)+'px';
+  }catch(e){}
+}
+rot.addEventListener('click',()=>{const on=rot.getAttribute('aria-pressed')==='true';rot.setAttribute('aria-pressed',on?'false':'true');rot.setAttribute('aria-label',on?'Scientific calculator':'Normal calculator');rot.title=on?'Scientific calculator':'Normal calculator';sciPad.hidden=on;document.body.classList.toggle('sci',!on);fitChip();});
+window.addEventListener('resize',fitChip);
+fitChip();
 render();
 </script>
 </body>
