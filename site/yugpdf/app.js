@@ -1,7 +1,7 @@
 /* YugPDF — every PDF tool works on this device. Nothing is uploaded anywhere. */
 (function () {
   'use strict';
-  var BUILD = '2026-12-16.109';
+  var BUILD = '2026-12-16.112';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var app = $('#app'), splash = $('#splash'), splashText = $('#splashText');
@@ -197,6 +197,13 @@
 
   window.YUGPDF = { S: S, esc: esc, busy: busy, idle: idle, kb: kb, note: note, download: download, outName: outName, readBytes: readBytes, pickPdf: pickPdf, pickImages: pickImages, loadPdf: loadPdf, needFile: needFile, renderPage: renderPage, renderThumbs: renderThumbs, go: go, route: route, ROUTES: ROUTES, head: head, tile: tile, I: I, $: $, $$: $$, app: app, BUILD: BUILD };
   $('#buildPill').textContent = 'Build ' + BUILD;
+  /* inside YugLife OS the shell already draws the back button, so this app hides its own
+     and leaves room for it; opened on its own, the back button stays. */
+  if (window.parent && window.parent !== window) {
+    document.body.classList.add('embedded');
+    var bb = document.getElementById('backBtn');
+    if (bb) bb.style.display = 'none';
+  }
   route();
 })();
 /* YugPDF — viewer, file details, page organizer, rotate. */
