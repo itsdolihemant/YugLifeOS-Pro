@@ -15,7 +15,7 @@
 <script src="assets/util.20261215e.js" defer></script>
 <script src="assets/native.20261215a.js" defer></script>
 <script src="calendar/panchang.js" defer></script>
-<script src="assets/app.20261215dr.js" defer></script>
+<script src="assets/app.20261215ds.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -366,6 +366,17 @@
 .trow .tbody{border-top:0;padding-left:2px}
 .trow.done .txt b{text-decoration:line-through;color:var(--muted)}
 .trow.done .txt span{opacity:.75}
+</style>
+<style id="ins125">
+.insval{flex:0 0 auto;font-size:var(--fs-14);font-weight:700;color:var(--ink)}
+.insm{display:flex;align-items:center;gap:8px;padding:9px 14px;border-top:1px solid var(--line)}
+.insm:first-of-type{border-top:0}
+.insm-k{flex:0 0 58px;font-size:var(--fs-12);color:var(--muted)}
+.insm-bars{flex:1 1 auto;display:flex;flex-direction:column;gap:3px;min-width:0}
+.insm-bar{display:block;height:7px;border-radius:4px;min-width:2px}
+.insm-bar.in{background:#16a34a}
+.insm-bar.out{background:#ef4444}
+.insm-v{flex:0 0 auto;font-size:11px;color:var(--muted)}
 </style>
 </head>
 <body>
