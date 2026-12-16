@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-16.115">
+<meta name="build" content="2026-12-16.116">
 <title>YugLife OS Pro</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
@@ -12,11 +12,11 @@
 <script src="assets/i18n.20261215aa.js" defer></script>
 <script src="assets/core.20261215f.js" defer></script>
 <script src="assets/fin.20261215b.js" defer></script>
-<script src="assets/health.20261215i.js" defer></script>
+<script src="assets/health.20261215j.js" defer></script>
 <script src="assets/util.20261215e.js" defer></script>
 <script src="assets/native.20261215a.js" defer></script>
 <script src="calendar/panchang.js" defer></script>
-<script src="assets/app.20261215di.js" defer></script>
+<script src="assets/app.20261215dj.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -332,6 +332,17 @@
 .hb-line{height:1px;background:rgba(15,23,42,.10);margin:10px 2px}
 [data-theme="dark"] .hb-line{background:rgba(226,232,240,.16)}
 @media (max-width:360px){.h-quote{font-size:12px;padding:10px 10px}}
+</style>
+<style id="dash116">
+/* Upcoming Reminder card: the first reminder readable, a long title wraps to two lines */
+.hrem-time{font-size:18px;margin-top:2px;letter-spacing:-.2px}
+.hrem-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;font-size:12px;font-weight:800;line-height:1.25;color:#0f172a}
+[data-theme="dark"] .hrem-t{color:#e2e8f0}
+.hrem-rest{display:flex;flex-direction:column;gap:2px;margin-top:5px;min-width:0}
+.hrem-row{font-size:9.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="dark"] .hrem-row{color:#94a3b8}
+.hrem-row b{font-weight:800}
+@media (max-width:400px){.hrem-time{font-size:16px}.hrem-t{font-size:11px}}
 </style>
 </head>
 <body>
