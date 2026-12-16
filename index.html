@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<meta name="build" content="2026-12-15.107">
-<title>YugLife OS Pro — build 2026-12-15.107</title>
+<meta name="build" content="2026-12-15.108">
+<title>YugLife OS Pro — build 2026-12-15.108</title>
 <meta name="description" content="YugLife OS Pro build preview. Phase 4: the app shell, lock, settings, navigation and languages. The departments are not built yet.">
 <link rel="stylesheet" href="assets/app.20261215n.css">
 <script src="assets/legal.20261215e.js" defer></script>
@@ -16,7 +16,7 @@
 <script src="assets/util.20261215e.js" defer></script>
 <script src="assets/native.20261215a.js" defer></script>
 <script src="calendar/panchang.js" defer></script>
-<script src="assets/app.20261215db.js" defer></script>
+<script src="assets/app.20261215dc.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -318,6 +318,20 @@
 [data-theme="dark"] .h-duo-i span{color:#94a3b8}
 @media (max-width:400px){.h-duo-col{gap:9px}.h-mini{padding:9px 5px}.hmid{font-size:14px}}
 </style>
+<style id="lendcard108">
+/* one full-width card for Lent and Borrowed, split by a parting line */
+.hb-row{display:flex;align-items:center;gap:10px;min-width:0}
+.hb-row .hchip{width:30px;height:30px;border-radius:10px;font-size:15px;flex:0 0 auto}
+.hb-txt{min-width:0;flex:1 1 auto}
+.hb-txt b{display:block;font-size:13.5px;font-weight:800;color:#0f172a;line-height:1.2}
+[data-theme="dark"] .hb-txt b{color:#e2e8f0}
+.hb-txt span{display:block;font-size:11px;color:#64748b;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="dark"] .hb-txt span{color:#94a3b8}
+.hb-amt{font-size:16px;font-weight:800;color:#0f172a;white-space:nowrap;flex:0 0 auto}
+[data-theme="dark"] .hb-amt{color:#e2e8f0}
+.hb-line{height:1px;background:rgba(15,23,42,.10);margin:10px 2px}
+[data-theme="dark"] .hb-line{background:rgba(226,232,240,.16)}
+</style>
 </head>
 <body>
 
@@ -344,7 +358,7 @@
 
 <div class="foot">
   <span id="footMade">Made by YugTools · YugLife OS Pro</span>
-  <div class="stamp" id="buildStamp">Build 2026-12-15.107</div>
+  <div class="stamp" id="buildStamp">Build 2026-12-15.108</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -372,7 +386,7 @@
     <div class="sep"></div>
     <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
   </nav>
-  <div class="foot-note" id="drawerBuild">Build 2026-12-15.107</div>
+  <div class="foot-note" id="drawerBuild">Build 2026-12-15.108</div>
 </aside>
 
 <nav class="nav" aria-label="Main">
