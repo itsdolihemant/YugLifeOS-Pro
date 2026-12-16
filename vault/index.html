@@ -1,10 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon.20261217a.png">
-<link rel="apple-touch-icon" href="../assets/favicon.20261217a.png">
     <title>YugLife Vault — Private & Secure</title>
     
     <style>
@@ -24,15 +22,15 @@
         }
 
         [data-theme="light"] {
-            --primary-color: #4f46e5;
-            --primary-hover: #4338ca;
-            --bg-color: #f8fafc;
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f6f8fc;
             --card-bg: #ffffff;
-            --text-main: #0f172a;
+            --text-main: #0f1b2d;
             --text-muted: #64748b;
-            --border-color: #e2e8f0;
-            --shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.1);
-            --gradient-primary: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            --border-color: #e3e8f0;
+            --shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+            --gradient-primary: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
         }
 
         * {
@@ -356,6 +354,46 @@
             z-index: 99999; display: none; box-shadow: 0 5px 15px rgba(0,0,0,0.3); text-align: center;
         }
     .ic{font-style:normal}
+
+        /* ---- light theme: the same look as the rest of the app ---- */
+        [data-theme="light"] .animated-logo,
+        [data-theme="light"] .animated-title {
+            background: none;
+            -webkit-background-clip: border-box;
+            -webkit-text-fill-color: currentColor;
+            color: var(--text-main);
+            animation: none;
+        }
+        [data-theme="light"] .setting-action-btn {
+            background: #f4f7fd;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+        [data-theme="light"] .setting-action-btn .ic { color: var(--primary-color); }
+        [data-theme="light"] .drawer-overlay { background-color: rgba(15, 27, 45, 0.35); }
+        [data-theme="light"] .vault-3d-card {
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+        }
+        [data-theme="light"] .vault-3d-card::before { display: none; }
+        [data-theme="light"] .action-icon-btn { background: rgba(15, 27, 45, 0.05); }
+        [data-theme="light"] .setting-card { background-color: rgba(15, 27, 45, 0.03); }
+        [data-theme="light"] .modal { background-color: rgba(15, 27, 45, 0.45); }
+        [data-theme="light"] .close-modal-btn { background: rgba(15, 27, 45, 0.06); }
+        [data-theme="light"] .modal-body input,
+        [data-theme="light"] .modal-body select,
+        [data-theme="light"] .modal-body textarea { background-color: #ffffff; }
+        [data-theme="light"] #toast {
+            background: #ffffff;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+        }
+        [data-theme="light"] .content-card,
+        [data-theme="light"] .vault-3d-card,
+        [data-theme="light"] .modal-content { border-radius: 20px; }
+        [data-theme="light"] .stat-card { border-radius: 16px; }
+        [data-theme="light"] .app-header { border-bottom: 1px solid var(--border-color); }
     </style>
 </head>
 <body>
@@ -496,7 +534,7 @@
                             </div>
                         </div>
                         <label class="switch">
-                            <input type="checkbox" checked id="themeToggle" onchange="toggleTheme(this)">
+                            <input type="checkbox" id="themeToggle" onchange="toggleTheme(this)">
                             <span class="slider round"></span>
                         </label>
                     </div>
@@ -754,7 +792,7 @@
         let inactivityTimer = null;
 
         window.onload = async function() {
-            const savedTheme = localStorage.getItem('yg_theme') || 'dark';
+            const savedTheme = localStorage.getItem('yg_theme') || 'light';
             document.documentElement.setAttribute('data-theme', savedTheme);
             document.getElementById('themeToggle').checked = (savedTheme === 'dark');
             document.getElementById('autoLockSelect').value = autoLockMinutes;
