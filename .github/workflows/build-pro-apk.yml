@@ -63,22 +63,22 @@ jobs:
       - name: Collect the APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk out/yuglifeos-pro-2.0.2.apk
+          cp android/app/build/outputs/apk/release/app-release.apk out/yuglifeos-pro-2.0.3.apk
           ls -l out
-          sha256sum out/yuglifeos-pro-2.0.2.apk
+          sha256sum out/yuglifeos-pro-2.0.3.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: yuglifeos-pro-apk
-          path: out/yuglifeos-pro-2.0.2.apk
+          path: out/yuglifeos-pro-2.0.3.apk
 
       - name: Publish the APK as a release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view yuglifeos-pro-v2.0.2 >/dev/null 2>&1 ||             gh release create yuglifeos-pro-v2.0.2 --prerelease               --title "YugLife OS Pro 2.0.2 (test build)"               --notes "Signed test build, installed and opened on an Android 14 emulator before publishing."
-          gh release upload yuglifeos-pro-v2.0.2 out/yuglifeos-pro-2.0.2.apk --clobber
-          echo "asset url: https://github.com/itsdolihemant/YugLifeOS-Pro/releases/download/yuglifeos-pro-v2.0.2/yuglifeos-pro-2.0.2.apk"
+          gh release view yuglifeos-pro-v2.0.3 >/dev/null 2>&1 ||             gh release create yuglifeos-pro-v2.0.3 --prerelease               --title "YugLife OS Pro 2.0.3 (test build)"               --notes "Signed test build, installed and opened on an Android 14 emulator before publishing."
+          gh release upload yuglifeos-pro-v2.0.3 out/yuglifeos-pro-2.0.3.apk --clobber
+          echo "asset url: https://github.com/itsdolihemant/YugLifeOS-Pro/releases/download/yuglifeos-pro-v2.0.3/yuglifeos-pro-2.0.3.apk"
           ls -l out
 
   open-on-a-phone:
@@ -123,5 +123,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -l out/shots || true
-          gh release upload yuglifeos-pro-v2.0.2 out/shots/* --clobber && echo 'screenshots attached'
-          gh release view yuglifeos-pro-v2.0.2 --json assets --jq '.assets[].name'
+          gh release upload yuglifeos-pro-v2.0.3 out/shots/* --clobber && echo 'screenshots attached'
+          gh release view yuglifeos-pro-v2.0.3 --json assets --jq '.assets[].name'
