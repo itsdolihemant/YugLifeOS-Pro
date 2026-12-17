@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'in.yugtools.yuglifepro'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "in.yugtools.yuglifepro"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "2.0.0"
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv("YG_KEYSTORE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("YG_STORE_PASSWORD")
+                keyAlias System.getenv("YG_KEY_ALIAS")
+                keyPassword System.getenv("YG_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv("YG_KEYSTORE")) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.biometric:biometric:1.1.0'
+}
