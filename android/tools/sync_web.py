@@ -11,6 +11,7 @@ So: mirror the whole site tree from the repository instead of guessing, and fail
 anything is missing. A partial sync that still exits 0 is worse than no sync.
 """
 import json
+import re
 import sys
 import time
 import urllib.request
@@ -104,6 +105,33 @@ def main():
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
         total += len(data)
+
+    # A page inside a subfolder that points at "/assets/..." is asking the server's root.
+    # On the phone the root is the file system, so that style never loads and the tool renders
+    # bare. Point it at the copy that is actually in the bundle.
+    have = {str(p.relative_to(OUT)) for p in OUT.rglob('*') if p.is_file()}
+    fixed = 0
+    for page in OUT.rglob('*.html'):
+        rel = str(page.relative_to(OUT))
+        here = str(Path(rel).parent)
+        text = page.read_text(encoding='utf-8', errors='replace')
+        changed = False
+        for m in set(re.findall(r'(?:href|src)="/([^"]+)"', text)):
+            target = m.split('?')[0]
+            depth = 0 if here in ('.', '') else len(Path(here).parts)
+            # a URL that works from this page, and the file in the bundle it must land on
+            candidates = [(target, str(Path(here) / target) if depth else target)]
+            if depth:
+                candidates.append(('../' * depth + target, target))
+            for url, key in candidates:
+                if str(Path(key)) in have:
+                    text = text.replace('"/' + m + '"', '"' + url + '"')
+                    changed = True
+                    break
+        if changed:
+            page.write_text(text, encoding='utf-8')
+            fixed += 1
+    print('pages with a root-relative path repaired: %d' % fixed)
 
     written = sorted(str(p.relative_to(OUT)) for p in OUT.rglob('*') if p.is_file())
     print('copied %d files, %.1f MB' % (len(written), total / 1024 / 1024))
