@@ -31,7 +31,7 @@
 <script src="assets/locale-legal.20261217a.js" defer></script>
 <script src="assets/policy-fix.20261217a.js" defer></script>
 <script src="assets/i18n-greet.20261217b.js" defer></script>
-<script src="assets/app.20261217d.js" defer></script>
+<script src="assets/app.20261217e.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -225,6 +225,16 @@
 <style id="wformcss">
 .wform{display:flex;gap:6px;margin-top:6px;justify-content:center}
 .wform .input{flex:1;min-width:0}
+</style>
+<style id="wrefreshcss">
+/* manual weather refresh, top right of the card */
+.hcard .hrow{gap:8px}
+.hcard .hlabel{min-width:0}
+.wrefresh{flex:none;margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgba(37,99,235,.10);color:#2563eb;font-size:17px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wrefresh[disabled]{opacity:.6;cursor:default}
+.wrefresh.isload{animation:wspin .9s linear infinite}
+@keyframes wspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.wrefresh.isload{animation:none;opacity:.6}}
 </style>
 <style id="dash84css">
 .wrest{font-size:11.5px;color:var(--muted,#64748b);margin-top:4px}
