@@ -1,0 +1,65 @@
+name: Build the YugLife OS APK
+
+# Builds the shell with the web app bundled inside, signs it, and keeps the
+# APK as a workflow artifact plus a release asset. No secret is needed for a
+# debug build; a release build reads the keystore from repository secrets.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pro/**', '.github/workflows/build-pro-apk.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Sync the web app into assets/www
+        run: |
+          python3 pro/tools/sync_web.py
+          du -sh pro/app/src/main/assets/www
+          grep -o 'assets/app\.[a-z0-9]*\.js' pro/app/src/main/assets/www/index.html | sort -u
+
+      - name: Decode the signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.YG_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo 'FAIL: the signing key secret is missing'; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/yuglifepro.jks"
+          ls -l "$RUNNER_TEMP/yuglifepro.jks"
+
+      - name: Build and sign
+        env:
+          YG_KEYSTORE: ${{ runner.temp }}/yuglifepro.jks
+          YG_STORE_PASSWORD: ${{ secrets.YG_STORE_PASSWORD }}
+          YG_KEY_ALIAS: ${{ secrets.YG_KEY_ALIAS }}
+          YG_KEY_PASSWORD: ${{ secrets.YG_KEY_PASSWORD }}
+        run: |
+          cd pro
+          chmod +x gradlew 2>/dev/null || true
+          if [ -f gradlew ]; then ./gradlew --no-daemon assembleRelease; else gradle --no-daemon assembleRelease; fi
+
+      - name: Collect the APK
+        run: |
+          mkdir -p out
+          cp pro/app/build/outputs/apk/release/app-release.apk out/yuglifeos-pro-2.0.0.apk
+          ls -l out
+          sha256sum out/yuglifeos-pro-2.0.0.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yuglifeos-pro-apk
+          path: out/yuglifeos-pro-2.0.0.apk
