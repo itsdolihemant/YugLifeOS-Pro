@@ -89,6 +89,10 @@ public class MainActivity extends AppCompatActivity {
 
     /** The last fingerprint answer, so a lost callback cannot turn a success into a password ask. */
     private volatile String lastBio = null;
+    private static final String BIO_SEAL_ALIAS = "yug_bio_seal_v1";
+    private static final String BIO_SEAL_PREF = "yug_bio_seal_v1";
+    private volatile String lastSecret = null;
+    private volatile boolean sealPending = false;
 
     private BiometricPrompt prompt;
     private BiometricPrompt.PromptInfo promptInfo;
@@ -211,6 +215,10 @@ public class MainActivity extends AppCompatActivity {
         prompt = new BiometricPrompt(this, ex, new BiometricPrompt.AuthenticationCallback() {
             @Override
             public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
+                if (sealPending) {
+                    sealPending = false;
+                    bioUnsealNow();
+                }
                 answerBio(true, "");
             }
 
@@ -265,6 +273,65 @@ public class MainActivity extends AppCompatActivity {
         runOnUiThread(() -> web.evaluateJavascript(js, null));
     }
 
+    /** Seals the app's data key behind the phone's fingerprint. */
+    private String bioSeal(String hex) {
+        try {
+            javax.crypto.SecretKey k = bioSealKey();
+            javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(javax.crypto.Cipher.ENCRYPT_MODE, k);
+            byte[] ct = c.doFinal(hex.getBytes("UTF-8"));
+            byte[] iv = c.getIV();
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            out.write(iv);
+            out.write(ct);
+            String b64 = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
+            getSharedPreferences("yuglife", MODE_PRIVATE).edit().putString(BIO_SEAL_PREF, b64).apply();
+            Log.i("YugBio", "sealed the data key behind the fingerprint");
+            return "{\"ok\":true}";
+        } catch (Exception e) {
+            Log.i("YugBio", "seal failed " + e);
+            return "{\"ok\":false}";
+        }
+    }
+
+    /** Opens the sealed key. Needs a fresh successful touch; fails safe otherwise. */
+    private boolean bioUnsealNow() {
+        lastSecret = null;
+        try {
+            String b64 = getSharedPreferences("yuglife", MODE_PRIVATE).getString(BIO_SEAL_PREF, null);
+            if (b64 == null) return false;
+            byte[] all = android.util.Base64.decode(b64, android.util.Base64.NO_WRAP);
+            if (all.length < 13) return false;
+            javax.crypto.SecretKey k = bioSealKey();
+            javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(javax.crypto.Cipher.DECRYPT_MODE, k, new javax.crypto.spec.GCMParameterSpec(128, all, 0, 12));
+            byte[] pt = c.doFinal(all, 12, all.length - 12);
+            lastSecret = new String(pt, "UTF-8");
+            Log.i("YugBio", "sealed key released after a good touch");
+            return true;
+        } catch (Exception e) {
+            Log.i("YugBio", "unseal failed, the password card is the way in: " + e);
+            lastSecret = null;
+            return false;
+        }
+    }
+
+    private javax.crypto.SecretKey bioSealKey() throws Exception {
+        java.security.KeyStore ks = java.security.KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        if (ks.containsAlias(BIO_SEAL_ALIAS)) return (javax.crypto.SecretKey) ks.getKey(BIO_SEAL_ALIAS, null);
+        javax.crypto.KeyGenerator kg = javax.crypto.KeyGenerator.getInstance("AES", "AndroidKeyStore");
+        kg.init(new android.security.keystore.KeyGenParameterSpec.Builder(
+                BIO_SEAL_ALIAS,
+                android.security.keystore.KeyProperties.PURPOSE_ENCRYPT | android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setUserAuthenticationRequired(true)
+                .setUserAuthenticationValidityDurationSeconds(30)
+                .build());
+        return kg.generateKey();
+    }
+
     private String bioState() {
         BiometricManager bm = BiometricManager.from(this);
         int can = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK
@@ -291,6 +358,26 @@ public class MainActivity extends AppCompatActivity {
                 }
                 if ("bioResult".equals(method)) {
                     return lastBio;
+                }
+                if ("bioSeal".equals(method)) {
+                    return bioSeal(arg == null ? "" : arg);
+                }
+                if ("bioUnseal".equals(method)) {
+                    lastBio = null;
+                    lastSecret = null;
+                    sealPending = true;
+                    Log.i("YugBio", "prompt asked to release the sealed key");
+                    runOnUiThread(() -> prompt.authenticate(promptInfo));
+                    return "{\"asked\":true}";
+                }
+                if ("bioSecret".equals(method)) {
+                    String dek = lastSecret;
+                    lastSecret = null;
+                    if (dek == null) return "{\"ok\":false}";
+                    JSONObject o = new JSONObject();
+                    o.put("ok", true);
+                    o.put("dek", dek);
+                    return o.toString();
                 }
                 if ("permission".equals(method)) {
                     String p = Manifest.permission.INTERNET;
