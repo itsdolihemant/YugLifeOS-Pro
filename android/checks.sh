@@ -290,12 +290,17 @@ shot 9-vault-open
 
 echo "=== Health: from your phone (Health Connect) ==="
 clear_dialogs
-# the Vault steps leave the app on the Vault page: go back to the dashboard first
-tap_text '^Dashboard$' >/dev/null 2>&1 || true
-sleep 3
-tap_text '^(Close|OK|Got it)$' >/dev/null 2>&1 || true
-sleep 1
+# The Vault steps leave an in-page sheet open on top of the app, and a sheet swallows taps,
+# so start the app clean rather than fighting it.
+adb shell am force-stop "$PKG"
+adb shell am start -n "$PKG/.SplashActivity" >/dev/null
+sleep 7
+ui
+grep -oE 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Tools' /tmp/ui.xml | sort -u | sed 's/^/after restart: /'
 tap_text '^Tools$' >/dev/null 2>&1 || true
+sleep 3
+ui
+grep -oE 'Health & Fitness|Vault|YugMind|Calculator' /tmp/ui.xml | sort -u | sed 's/^/tools page: /'
 sleep 2
 tap_text 'Health & Fitness' >/dev/null 2>&1 || tap_text '^Health' >/dev/null 2>&1 || true
 sleep 3
