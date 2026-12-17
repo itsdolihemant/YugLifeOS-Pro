@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.YugLife" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">#FFFFFF</item>
+        <item name="android:statusBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="Theme.YugLife.Splash" parent="Theme.YugLife">
+        <item name="android:windowBackground">#05080F</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
