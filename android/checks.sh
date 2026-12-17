@@ -429,6 +429,8 @@ if [ "${fatal:-0}" -gt 0 ]; then
   grep -A5 'FATAL EXCEPTION' /tmp/logcat.txt | head -20 | tee -a "$REPORT"
 fi
 grep 'YugBio' /tmp/logcat.txt | tail -10 | tee -a "$REPORT" || true
+say "--- vault handshake markers ---"
+grep -o 'YGV[^"]*' /tmp/logcat.txt | tail -40 | tee -a "$REPORT" || true
 
 say "=== version ==="
 adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1 | tee -a "$REPORT"
