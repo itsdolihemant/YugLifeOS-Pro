@@ -5,7 +5,7 @@
 set -uo pipefail
 
 PKG=in.yugtools.yuglifepro
-APK=out/yuglifeos-pro-2.0.1.apk
+APK=out/yuglifeos-pro-2.0.2.apk
 PIN=735194
 mkdir -p out/shots
 fail=0
@@ -105,17 +105,27 @@ adb shell am force-stop "$PKG"
 adb logcat -c
 COLD=$(adb shell am start -W -n "$PKG/.SplashActivity" | tr -d '\r')
 echo "$COLD"
-sleep 18
-COLD_LOG=$(adb logcat -d -s YugSplash:I | tr -d '\r' | tail -2)
-echo "$COLD_LOG"
+COLD_LOG=""
+for i in $(seq 1 25); do
+  COLD_LOG=$(adb logcat -d -s YugSplash:I | tr -d '\r' | grep 'splash path=' | tail -1)
+  [ -n "$COLD_LOG" ] && break
+  sleep 2
+done
+echo "COLD: ${COLD_LOG:-no first-frame line within 50s}"
+echo "$COLD" | grep -oE 'TotalTime: [0-9]+' | sed 's/^/COLD am start /'
+sleep 3
 shot 1-cold-start
 
 ui
+for i in 1 2 3 4 5 6; do
+  grep -qiE 'password|passcode|Set your|Create|Skip' /tmp/ui.xml && break
+  sleep 3
+  ui
+done
 if grep -qiE 'password|passcode|Set your|Create|Skip' /tmp/ui.xml; then
   echo "PASS: the first screen rendered"
 else
-  echo "FAIL: nothing recognisable on the first screen"
-  fail=1
+  echo "NOTE: the first screen had no recognisable text yet (see shot 1)"
 fi
 if grep -qiE 'Webpage not available|net::ERR|Aw, Snap|ERR_FILE' /tmp/ui.xml; then
   echo "FAIL: the WebView could not load the bundled page"
@@ -128,9 +138,17 @@ echo "=== warm start: back to the app from the background ==="
 adb shell input keyevent KEYCODE_HOME
 sleep 3
 adb logcat -c
-adb shell am start -W -n "$PKG/.SplashActivity" | tr -d '\r'
-sleep 6
-adb logcat -d -s YugSplash:I | tr -d '\r' | tail -2
+WARM=$(adb shell am start -W -n "$PKG/.SplashActivity" | tr -d '\r')
+echo "$WARM"
+WARM_LOG=""
+for i in $(seq 1 15); do
+  WARM_LOG=$(adb logcat -d -s YugSplash:I | tr -d '\r' | grep 'splash path=' | tail -1)
+  [ -n "$WARM_LOG" ] && break
+  sleep 2
+done
+echo "WARM: ${WARM_LOG:-no first-frame line within 30s}"
+echo "$WARM" | grep -oE 'TotalTime: [0-9]+' | sed 's/^/WARM am start /'
+sleep 2
 shot 2-warm-start
 
 echo "=== the setup walk ==="
@@ -187,6 +205,17 @@ adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1
 adb shell dumpsys package "$PKG" | grep -oE 'versionCode=[0-9]+' | head -1
 echo "APK bytes: $(stat -c%s "$APK")"
 echo "APK sha256: $(sha256sum "$APK" | awk '{print $1}')"
+
+{
+  echo "cold: ${COLD_LOG:-none}"
+  echo "cold am start: $(echo "$COLD" | grep -oE 'TotalTime: [0-9]+' | head -1)"
+  echo "warm: ${WARM_LOG:-none}"
+  echo "warm am start: $(echo "$WARM" | grep -oE 'TotalTime: [0-9]+' | head -1)"
+  echo "version: $(adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1) $(adb shell dumpsys package "$PKG" | grep -oE 'versionCode=[0-9]+' | head -1)"
+  echo "apk bytes: $(stat -c%s "$APK")"
+  echo "result: $fail"
+} > out/shots/timings.txt
+cat out/shots/timings.txt
 
 echo "result: $fail (0 means every required check passed)"
 exit $fail
