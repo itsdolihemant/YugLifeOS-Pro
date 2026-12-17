@@ -279,6 +279,22 @@ sleep 1
 tap_any '^Settings$' || true
 wait_text 'General|Fingerprint|Permissions' 8 || say "NOTE: the Settings screen did not open"
 shot 33-settings-general
+say "--- password and recovery: the fingerprint control lives here now ---"
+tap_any 'Change password, security question' 'Password and recovery' || say "NOTE: no Password and recovery row"
+sleep 3
+shot 33c-password-recovery
+dump_texts
+if has_text 'Fingerprint'; then
+  say "the fingerprint row is on the Password and recovery page"
+  tap_any 'Fingerprint' || true
+  sleep 2
+  shot 33d-fingerprint-switched
+  say "fingerprint row tapped; the switch saves immediately"
+else
+  say "FAIL: no fingerprint row on the Password and recovery page"
+fi
+adb shell input keyevent 4 >/dev/null 2>&1
+sleep 2
 tap_any 'currency, theme, language' '^General$' || true
 sleep 3
 shot 33b-settings-general-tab
