@@ -19,8 +19,17 @@ ui() {
 }
 
 shot() {
-  adb exec-out screencap -p > "out/shots/$1.png"
-  echo "shot: $1"
+  adb exec-out screencap -p > "out/shots/$1.png" 2>/dev/null
+  # a screencap that comes back empty is not a picture: take it again before moving on
+  if [ ! -s "out/shots/$1.png" ] || [ "$(stat -c%s "out/shots/$1.png")" -lt 2000 ]; then
+    sleep 2
+    adb exec-out screencap -p > "out/shots/$1.png" 2>/dev/null
+  fi
+  if [ ! -s "out/shots/$1.png" ] || [ "$(stat -c%s "out/shots/$1.png")" -lt 2000 ]; then
+    sleep 3
+    adb exec-out screencap -p > "out/shots/$1.png" 2>/dev/null
+  fi
+  echo "shot: $1 ($(stat -c%s "out/shots/$1.png" 2>/dev/null || echo 0) bytes)"
 }
 
 # tap the centre of the first node whose text matches the pattern
@@ -327,15 +336,15 @@ open_page() {
     echo "PASS: $rel loaded inside the APK"
   fi
 }
-open_page 'diary/index.html' 'diary'
-open_page 'calculator/index.html' 'calculator'
-open_page 'calendar/index.html' 'calendar'
-open_page 'contacts/index.html' 'contacts'
-open_page 'finance/app.20261215p.html' 'finance'
-open_page 'resume-builder/index.html' 'resume-builder'
+open_page 'vault/index.html' 'vault'
 open_page 'site/worktime-pro/index.html' 'worktime'
 open_page 'site/yugpdf/index.html' 'yugpdf'
-open_page 'vault/index.html' 'vault'
+open_page 'finance/app.20261215p.html' 'finance'
+open_page 'calendar/index.html' 'calendar'
+open_page 'diary/index.html' 'diary'
+open_page 'calculator/index.html' 'calculator'
+open_page 'contacts/index.html' 'contacts'
+open_page 'resume-builder/index.html' 'resume-builder'
 adb shell am force-stop "$PKG"
 adb shell am start -n "$PKG/.SplashActivity" >/dev/null
 sleep 6
