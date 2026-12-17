@@ -60,6 +60,24 @@ public class MainActivity extends AppCompatActivity {
     private static final String TAG = "YugSplash";
     private static final long SPLASH_CEILING_MS = 20000;
 
+    /**
+     * The only pages the build's own check may ask the shell to open, by exact name. Nothing
+     * outside this list is reachable, there is no path to traverse, and the web page cannot ask
+     * for it at all: this reads an Intent extra, and the bridge has no such method.
+     */
+    private static final java.util.Set<String> OPENABLE_PAGES = new java.util.HashSet<>(java.util.Arrays.asList(
+            "index.html",
+            "diary/index.html",
+            "calculator/index.html",
+            "calendar/index.html",
+            "contacts/index.html",
+            "finance/app.20261215p.html",
+            "resume-builder/index.html",
+            "site/worktime-pro/index.html",
+            "site/yugmind-ai/index.html",
+            "site/yugpdf/index.html",
+            "vault/index.html"));
+
     private WebView web;
     private FrameLayout root;
     private View splash;
@@ -159,7 +177,7 @@ public class MainActivity extends AppCompatActivity {
             // adb-only: open one bundled page directly, so the build can prove a tool loads
             // inside the installed app instead of relying on a tap landing on the right tile.
             String open = getIntent() == null ? null : getIntent().getStringExtra("ygopen");
-            if (open != null && open.matches("[A-Za-z0-9._/-]+") && !open.contains("..")) {
+            if (open != null && OPENABLE_PAGES.contains(open)) {
                 Log.i("YugOpen", "opening " + open);
                 web.loadUrl("file:///android_asset/www/" + open);
             } else {
