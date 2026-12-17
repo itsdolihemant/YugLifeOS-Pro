@@ -169,9 +169,16 @@ shot 5-setup-step3
 # step 3 shows the recovery code: confirm it is saved, then continue
 tap_text 'saved|I have|I wrote' || tap_below 'recovery' 120
 sleep 1
-tap_text '^Continue$' || tap_text '^(Done|Finish|Open|Start)$'
-sleep 4
+tap_text '^(Continue|Open YugLife OS|Open|Done|Finish|Start)$' || tap_text 'Open YugLife'
+sleep 6
 shot 6-dashboard
+for i in 1 2 3 4 5; do
+  ui
+  grep -qiE 'Net Worth|This Month|Good (morning|evening|afternoon)|Today' /tmp/ui.xml && break
+  tap_text '^(Continue|Open YugLife OS|Open|Done)$' >/dev/null 2>&1 || true
+  sleep 3
+done
+shot 6b-dashboard
 
 ui
 if grep -qiE 'Net Worth|This Month|Good (morning|evening|afternoon)|Dashboard' /tmp/ui.xml; then
@@ -181,9 +188,8 @@ else
 fi
 
 echo "=== the Vault asks for the password again ==="
-tap_text '^Tools$' || tap_text 'menu|Menu'
+tap_text 'Vault' || tap_text '^Tools$'
 sleep 2
-shot 7-tools
 tap_text 'Vault'
 sleep 3
 shot 8-vault-prompt
@@ -193,11 +199,11 @@ if grep -qiE 'password|Password' /tmp/ui.xml; then
 else
   echo "NOTE: no password prompt seen on the Vault screen; see shot 8"
 fi
-tap_below 'Password|password' 90 || true
+tap_below 'Password|password|Enter your' 90 || true
 adb shell input text "$PIN"
 sleep 1
 tap_text '^(Open|Continue|Unlock)$'
-sleep 3
+sleep 4
 shot 9-vault-open
 
 echo "=== version ==="
