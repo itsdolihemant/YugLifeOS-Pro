@@ -561,25 +561,7 @@
                         </label>
                     </div>
 
-                    <!-- Auto Lock -->
-                    <div class="setting-card">
-                        <div class="setting-info">
-                            <span class="ic setting-icon">⏱️</span>
-                            <div>
-                                <h4>Auto-Lock Timeout</h4>
-                                <p>Lock vault on inactivity</p>
-                            </div>
-                        </div>
-                        <select id="autoLockSelect" onchange="updateAutoLockSetting(this)" style="background:var(--card-bg); color:var(--text-main); border:1px solid var(--border-color); padding:6px; border-radius:6px; font-size:0.8rem;">
-                            <option value="1">1 Minute</option>
-                            <option value="5" selected>5 Minutes</option>
-                            <option value="15">15 Minutes</option>
-                            <option value="30">30 Minutes</option>
-                            <option value="0">Never</option>
-                        </select>
-                    </div>
-
-                    <!-- Backup Export -->
+<!-- Backup Export -->
                     <div class="setting-card">
                         <div class="setting-info">
                             <span class="ic setting-icon">⬇️</span>
@@ -780,48 +762,34 @@
           'The vault is locked. Enter the correct PIN.':'वॉल्ट लॉक है। सही PIN डालें।',
           'The PIN must be at least 6 characters (a short PIN is easy to guess).':'PIN कम से कम 6 अक्षरों का होना चाहिए (छोटा PIN आसानी से अनुमान लगाया जा सकता है)।',
           'The PINs do not match.':'दोनों PIN मेल नहीं खाते।',
-          'Wrong PIN. Try again in {s} seconds.':'PIN गलत है। {s} सेकंड बाद दोबारा कोशिश करें।'
+          'Wrong PIN. Try again in {s} seconds.':'PIN गलत है। {s} सेकंड बाद दोबारा कोशिश करें।',
+          'Open the Vault from the app. Your app password unlocks it, and it does not ask for a second one.':'Vault ऐप से खोलिए। ऐप का पासवर्ड ही इसे खोलता है, दूसरा पिन नहीं मांगा जाता।',
+          'This Vault was locked with an old PIN that this app does not have. Its records are still on this phone, untouched.':'यह Vault पुराने पिन से लॉक है जो इस ऐप के पास नहीं है। इसके रिकॉर्ड इसी फ़ोन में सुरक्षित रखे हैं, कुछ मिटाया नहीं गया।'
         };
-        function vt(s,p){ var r = s; try{ if(localStorage.getItem('yuglife_lang')==='hi' && VT_HI[s]) r = VT_HI[s]; }catch(e){} return p ? r.replace(/\{(\w+)\}/g,function(m,k){ return p[k]!=null?p[k]:m; }) : r; }
+        function vt(s,p){ var r = s; try{ var lg = localStorage.getItem('ylp_lang') || localStorage.getItem('yuglife_lang'); if(lg==='hi' && VT_HI[s]) r = VT_HI[s]; }catch(e){} return p ? r.replace(/\{(\w+)\}/g,function(m,k){ return p[k]!=null?p[k]:m; }) : r; }
 
         /* --- STATE & STORAGE MANAGEMENT --- */
         let vaultState = {
             version: 1,
             items: []
         };
-        let vaultPin = null; // key for this device, made here, never typed by him
-        /* 1.5.5: the Vault opens without a password. The records stay encrypted
-           (AES-256-GCM) with a key this app makes once and keeps on the phone, so
-           there is nothing to type and nothing to forget. */
-        const DEVICE_KEY_STORE = 'yg_vault_device_key';
-        function deviceKey() {
-            try {
-                let k = localStorage.getItem(DEVICE_KEY_STORE);
-                if (!k || k.length < 32) {
-                    const b = window.crypto.getRandomValues(new Uint8Array(24));
-                    k = Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
-                    localStorage.setItem(DEVICE_KEY_STORE, k);
-                }
-                return k;
-            } catch (e) { return 'yg-vault-device-key-fallback-0001'; }
-        }
+        /* The Vault has no password of its own. Its records are encrypted with a key
+           the app derives from the app password and hands over after the app unlocks.
+           This page never asks for a password and never keeps one. */
         const OLD_VAULT_KEY = "YugLifeDefaultMasterKey2026"; // legacy migration only (old vaults only)
-        const LEGACY_KEYS = ["YugLifeDefaultMasterKey2026", "YugToolsDefaultMasterKey2026"]; // old builds used the YugTools name
+        const LEGACY_KEYS = ["YugLifeDefaultMasterKey2026", "YugToolsDefaultMasterKey2026"];
         const PAYLOAD_KEY = "yg_vault_payload";
         const BAK_KEY = "yg_vault_payload_bak";
-        let migrated = false;
-        let autoLockMinutes = parseInt(localStorage.getItem('yg_autolock') || '5');
-        let inactivityTimer = null;
+        const OLD_DEVICE_KEY = 'yg_vault_device_key'; // older builds kept their key here, in the clear
+        let vaultKey = null;   // handed over by the app, kept in memory only
+        let keyWait = null;
 
         window.onload = async function() {
             const savedTheme = localStorage.getItem('yg_theme') || 'light';
             document.documentElement.setAttribute('data-theme', savedTheme);
-            document.getElementById('themeToggle').checked = (savedTheme === 'dark');
-            document.getElementById('autoLockSelect').value = autoLockMinutes;
-
-            vaultPin = deviceKey();
-            await loadVault();
-            setupInactivityTracker();
+            const tt = document.getElementById('themeToggle');
+            if (tt) tt.checked = (savedTheme === 'dark');
+            askAppForKey();
         };
 
         function showToast(msg) {
@@ -847,36 +815,42 @@
             );
         }
 
-        async function encryptVaultData(dataObj, pin) {
-            const salt = window.crypto.getRandomValues(new Uint8Array(16));
-            const saltHex = uint8ArrayToHex(salt);
-            const key = await deriveKeyFromPin(pin, saltHex);
+        async function encryptVaultData(dataObj) {
             const iv = window.crypto.getRandomValues(new Uint8Array(12));
-            const enc = new TextEncoder();
-            const encoded = enc.encode(JSON.stringify(dataObj));
-            const cipherText = await window.crypto.subtle.encrypt(
-                { name: "AES-GCM", iv: iv }, key, encoded
-            );
-            return {
-                salt: saltHex,
-                iv: uint8ArrayToHex(iv),
-                ciphertext: uint8ArrayToHex(new Uint8Array(cipherText))
-            };
+            const encoded = new TextEncoder().encode(JSON.stringify(dataObj));
+            const cipherText = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, vaultKey, encoded);
+            return { v: 2, iv: uint8ArrayToHex(iv), ct: uint8ArrayToHex(new Uint8Array(cipherText)) };
         }
 
-        async function decryptVaultData(encryptedPayload, pin) {
-            try {
-                const key = await deriveKeyFromPin(pin, encryptedPayload.salt);
-                const iv = hexToUint8Array(encryptedPayload.iv);
-                const ciphertext = hexToUint8Array(encryptedPayload.ciphertext);
-                const decrypted = await window.crypto.subtle.decrypt(
-                    { name: "AES-GCM", iv: iv }, key, ciphertext
-                );
-                const dec = new TextDecoder();
-                return JSON.parse(dec.decode(decrypted));
-            } catch (err) {
-                throw new Error("Decryption failed.");
+        async function decryptVaultData(payload) {
+            const key = vaultKey;
+            if (!key) throw new Error("Vault locked");
+            const decrypted = await window.crypto.subtle.decrypt(
+                { name: "AES-GCM", iv: hexToUint8Array(payload.iv) }, key, hexToUint8Array(payload.ct)
+            );
+            return JSON.parse(new TextDecoder().decode(decrypted));
+        }
+
+        /* Older builds wrote {salt, iv, ciphertext} under a key kept on the phone.
+           Read once, then written back under the app's key. */
+        async function decryptVaultDataLegacy(payload, secret) {
+            if (!payload || !payload.salt || !payload.ciphertext) throw new Error("not an old payload");
+            const key = await deriveKeyFromPin(secret, payload.salt);
+            const decrypted = await window.crypto.subtle.decrypt(
+                { name: "AES-GCM", iv: hexToUint8Array(payload.iv) }, key, hexToUint8Array(payload.ciphertext)
+            );
+            return JSON.parse(new TextDecoder().decode(decrypted));
+        }
+
+        async function openAnyPayload(payload) {
+            try { return await decryptVaultData(payload); } catch (e) {}
+            const old = [];
+            try { const dk = localStorage.getItem(OLD_DEVICE_KEY); if (dk) old.push(dk); } catch (e) {}
+            old.push.apply(old, LEGACY_KEYS);
+            for (let i = 0; i < old.length; i++) {
+                try { return await decryptVaultDataLegacy(payload, old[i]); } catch (e) {}
             }
+            throw new Error("cannot read this payload");
         }
 
         function uint8ArrayToHex(arr) {
@@ -889,40 +863,36 @@
         }
 
         async function loadVault() {
+            if (!vaultKey) return;
             const rawStored = localStorage.getItem(PAYLOAD_KEY);
-            if (!rawStored) {
-                vaultState = { version: 1, items: [] };
-                await persistVault();
-                renderAll();
-                return;
-            }
             let payload = null;
-            try { payload = JSON.parse(rawStored); } catch (e) { payload = null; }
+            try { payload = rawStored ? JSON.parse(rawStored) : null; } catch (e) { payload = null; }
             if (!payload) {
                 vaultState = { version: 1, items: [] };
                 await persistVault();
                 renderAll();
                 return;
             }
-            // 1. the key this app keeps on the phone (vaults from 1.5.5 on)
-            try { vaultState = await decryptVaultData(payload, vaultPin); renderAll(); return; }
-            catch (e) { /* not this key: an older vault */ }
-            // 2. the old hardcoded keys, only to carry old records over
-            for (let i = 0; i < LEGACY_KEYS.length; i++) {
-                try {
-                    vaultState = await decryptVaultData(payload, LEGACY_KEYS[i]);
-                    await persistVault();
-                    renderAll();
-                    return;
-                } catch (e) { /* try next legacy key */ }
+            try {
+                vaultState = await openAnyPayload(payload);
+            } catch (e) {
+                // Records this app cannot read (an old typed PIN). Nothing is deleted.
+                vaultState = { version: 1, items: [] };
+                renderAll();
+                showToast(vt('This Vault was locked with an old PIN that this app does not have. Its records are still on this phone, untouched.'));
+                return;
             }
-            // 3. a PIN vault from an earlier version: he types the old PIN one last time
-            showLockScreen('unlock');
+            if (!payload.v) {
+                // an older vault, now read: write it back under the app's key and drop the old key
+                await persistVault();
+                try { localStorage.removeItem(OLD_DEVICE_KEY); } catch (e) {}
+            }
+            renderAll();
         }
 
         async function persistVault() {
-            if (!vaultPin) { showLockScreen('unlock'); throw new Error("Vault locked"); }
-            const encrypted = await encryptVaultData(vaultState, vaultPin);
+            if (!vaultKey) throw new Error("Vault locked");
+            const encrypted = await encryptVaultData(vaultState);
             try {
                 const prev = localStorage.getItem(PAYLOAD_KEY);
                 if (prev) localStorage.setItem(BAK_KEY, prev); // last good copy, never the one just written
@@ -930,31 +900,7 @@
             localStorage.setItem(PAYLOAD_KEY, JSON.stringify(encrypted));
         }
 
-        /* --- AUTO LOCK & INACTIVITY --- */
-        function setupInactivityTracker() {
-            const events = ['mousemove', 'keydown', 'touchstart', 'click'];
-            events.forEach(ev => window.addEventListener(ev, resetInactivityTimer));
-            startInactivityTimer();
-        }
 
-        function startInactivityTimer() {
-            if (autoLockMinutes <= 0) return;
-            if (inactivityTimer) clearTimeout(inactivityTimer);
-            inactivityTimer = setTimeout(() => {
-                lockVault(); showToast("Vault locked (inactive)");
-            }, autoLockMinutes * 60 * 1000);
-        }
-
-        function resetInactivityTimer() {
-            startInactivityTimer();
-        }
-
-        function updateAutoLockSetting(sel) {
-            autoLockMinutes = parseInt(sel.value);
-            localStorage.setItem('yg_autolock', autoLockMinutes);
-            startInactivityTimer();
-            showToast("Auto-lock timeout updated");
-        }
 
         /* --- PASSWORD GENERATOR --- */
         function openPasswordGeneratorModal() {
@@ -1281,7 +1227,7 @@
                 appName: "YugLife Vault",
                 backupVersion: 1,
                 createdAt: Date.now(),
-                payload: await encryptVaultData(vaultState, vaultPin)
+                payload: await encryptVaultData(vaultState)
             };
 
             const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
@@ -1334,7 +1280,7 @@
                     showToast("Invalid JSON backup structure");
                     return;
                 }
-                const decryptedVault = await decryptVaultData(parsed.payload, vaultPin);
+                const decryptedVault = await openAnyPayload(parsed.payload);
                 if (decryptedVault && Array.isArray(decryptedVault.items)) {
                     vaultState = decryptedVault;
                     await persistVault();
@@ -1357,7 +1303,7 @@
                         showToast("Invalid backup file format");
                         return;
                     }
-                    const decryptedVault = await decryptVaultData(parsed.payload, vaultPin);
+                    const decryptedVault = await openAnyPayload(parsed.payload);
                     if (decryptedVault && Array.isArray(decryptedVault.items)) {
                         if (confirm(`Merge ${decryptedVault.items.length} imported records with existing vault? (Cancel to replace)`)) {
                             vaultState.items = [...vaultState.items, ...decryptedVault.items];
@@ -1388,84 +1334,54 @@
         }
 
 
-        /* --- PIN LOCK / SETUP / MIGRATE (Master Prompt §6/§23) --- */
-        let lockMode = 'setup'; let failCount = 0;
-        function showLockScreen(mode) {
-            // A vault record on this device always means unlock, never a fresh setup.
-            try { if (mode === 'setup' && !migrated && localStorage.getItem(PAYLOAD_KEY)) mode = 'unlock'; } catch (e) {}
-            lockMode = mode;
-            const el = document.getElementById('lockScreen');
-            if (el) el.style.display = 'flex';
-            document.getElementById('lockErr').innerText = '';
-            document.getElementById('pinInput').value = '';
-            const conf = document.getElementById('pinConfirm');
-            if (mode === 'setup') {
-                conf.style.display = 'block';
-                document.getElementById('lockTitle').innerText = '🛡️ Vault PIN banao';
-                let setupMsg = vt('Create your PIN. This PIN is not saved on this device, so do not forget it. Every item is encrypted with this PIN using AES-256-GCM.');
-                if (migrated) setupMsg = vt('Old vault found (opened with the old key). Create a new PIN. Your data will be re-encrypted with the new PIN. The old key will no longer be used.');
-                else { try { if (localStorage.getItem('yg_vault_pin_set') === '1') setupMsg = vt('A vault was set up on this device earlier, but no saved records were found, so a new PIN is needed. Records saved before this screen can no longer be read.'); } catch (e) {} }
-                document.getElementById('lockMsg').innerText = setupMsg;
-                document.getElementById('lockActionBtn').innerText = vt('Set PIN & Unlock');
-            } else {
-                conf.style.display = 'none';
-                document.getElementById('lockTitle').innerText = '🛡️ Vault Locked';
-                document.getElementById('lockMsg').innerText = vt('One last time: enter your old PIN. Your records move to this phone\'s own key and the Vault will open without a PIN after this.');
-                document.getElementById('lockActionBtn').innerText = 'Unlock';
-            }
-            setTimeout(()=>document.getElementById('pinInput').focus(), 50);
+        /* --- THE APP'S UNLOCK OPENS THIS PAGE --- */
+        function lockedPanel(show) {
+            const el = document.getElementById('vaultLocked');
+            if (!el) return;
+            const msg = el.querySelector('#vaultLockedMsg');
+            if (msg) msg.innerText = vt('Open the Vault from the app. Your app password unlocks it, and it does not ask for a second one.');
+            el.style.display = show ? 'flex' : 'none';
         }
-        function hideLockScreen() { const el=document.getElementById('lockScreen'); if(el) el.style.display='none'; }
-        async function handleLockAction() {
-            const pin = document.getElementById('pinInput').value;
-            if (lockMode === 'setup') {
-                if (!pin || pin.length < 6) { document.getElementById('lockErr').innerText=vt('The PIN must be at least 6 characters (a short PIN is easy to guess).'); return; }
-                if (pin !== document.getElementById('pinConfirm').value) { document.getElementById('lockErr').innerText=vt('The PINs do not match.'); return; }
-                vaultPin = pin;
-                localStorage.setItem('yg_vault_pin_set','1');
-                await persistVault(); // always write the vault record so the next visit asks to unlock, not to set up again
-                migrated = false;
-                hideLockScreen(); renderAll(); showToast('Vault ready (naya PIN se encrypted)');
-                return;
+
+        function askAppForKey() {
+            lockedPanel(true);
+            let tries = 0;
+            function ping() {
+                if (vaultKey) return;
+                try {
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({ yg: 'vault-need-key' }, location.origin);
+                    }
+                } catch (e) {}
+                if (++tries < 8) keyWait = setTimeout(ping, 700);
             }
-            const btn = document.getElementById('lockActionBtn');
-            if (btn.disabled) return;
-            try {
-                const rawStored = localStorage.getItem('yg_vault_payload');
-                const payload = JSON.parse(rawStored);
-                const state = await decryptVaultData(payload, pin);
-                vaultState = state;
-                vaultPin = deviceKey();
-                await persistVault(); // moved to the key this phone keeps: no PIN from now on
-                failCount = 0;
-                hideLockScreen();
-                renderAll();
-            } catch (err) {
-                vaultPin = null;
-                failCount++;
-                const waitSec = Math.min(Math.pow(2, failCount - 1) * 5, 60);
-                document.getElementById('lockErr').innerText = vt('Wrong PIN. Try again in {s} seconds.',{s:waitSec});
-                document.getElementById('pinInput').value = '';
-                if (btn) {
-                    btn.disabled = true;
-                    const oldTxt = btn.innerText;
-                    btn.innerText = 'Ruko ' + waitSec + 's...';
-                    setTimeout(() => { btn.disabled = false; btn.innerText = oldTxt; }, waitSec * 1000);
-                }
-            }
+            ping();
         }
-        function lockVault() {
-            // No entry password any more: the Vault stays open and reads its records again.
+
+        async function useKeyHex(hex) {
+            if (!hex || hex.length < 32) return false;
+            const raw = hexToUint8Array(hex);
+            vaultKey = await window.crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+            if (keyWait) { clearTimeout(keyWait); keyWait = null; }
+            lockedPanel(false);
+            await loadVault();
+            return true;
+        }
+
+        function wipeVault() {
+            vaultKey = null;
             vaultState = { version: 1, items: [] };
-            try {
-                const raw = localStorage.getItem(PAYLOAD_KEY);
-                if (raw && vaultPin) {
-                    decryptVaultData(JSON.parse(raw), vaultPin).then(st => { vaultState = st; renderAll(); }).catch(() => renderAll());
-                    return;
-                }
-            } catch (e) {}
             renderAll();
+            askAppForKey();
         }
+
+        window.addEventListener('message', function(e) {
+            if (e.origin !== location.origin) return;
+            const m = e.data || {};
+            if (m.yg === 'vault-key') useKeyHex(String(m.key || '')).catch(function() {});
+            else if (m.yg === 'vault-lock') wipeVault();
+        });
+
         async function copySecret(id) {
             const item = vaultState.items.find(i => i.id === id);
             if (!item || !item.password) return;
@@ -1523,19 +1439,15 @@
         };
     </script>
 
-    <!-- PIN Lock / Setup Screen -->
-    <div id="lockScreen" class="modal" style="display:none; z-index:2000;">
-        <div class="modal-content">
-            <div class="modal-header"><h3 id="lockTitle">🛡️ YugLife Vault</h3></div>
+    <!-- The app's unlock opens the Vault; this page never asks for a password -->
+    <div id="vaultLocked" style="display:none; position:fixed; inset:0; z-index:2000; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:20px;">
+        <div class="modal-content" style="max-width:340px;">
+            <div class="modal-header"><h3>🛡️ YugLife Vault</h3></div>
             <div class="modal-body">
-                <p id="lockMsg" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">Create your PIN. This PIN is not saved on this device, so do not forget it. Every item is encrypted with this PIN using AES-256-GCM.</p>
-                <input type="password" id="pinInput" placeholder="PIN / Master Password" autocomplete="off">
-                <input type="password" id="pinConfirm" placeholder="Re-enter PIN" autocomplete="off" style="display:none;">
-                <p id="lockErr" style="color:var(--danger-color); font-size:0.8rem; min-height:1em;"></p>
-                <button class="primary-btn" id="lockActionBtn" onclick="handleLockAction()">Unlock</button>
+                <p id="vaultLockedMsg" style="font-size:0.9rem; color:var(--text-muted); margin:0;"></p>
             </div>
         </div>
     </div>
-<script src="sec.js"></script>
+</script>
 </body>
 </html>
