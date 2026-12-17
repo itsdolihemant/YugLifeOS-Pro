@@ -69,6 +69,9 @@ public class MainActivity extends AppCompatActivity {
 
     private ActivityResultLauncher<Set<String>> healthLauncher;
 
+    /** The last fingerprint answer, so a lost callback cannot turn a success into a password ask. */
+    private volatile String lastBio = null;
+
     private BiometricPrompt prompt;
     private BiometricPrompt.PromptInfo promptInfo;
 
@@ -187,12 +190,14 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onAuthenticationError(int code, @NonNull CharSequence text) {
+                Log.i("YugBio", "error code=" + code + " " + text);
                 answerBio(false, String.valueOf(text));
             }
 
             @Override
             public void onAuthenticationFailed() {
                 /* one bad finger: the prompt stays open, he can try again */
+                Log.i("YugBio", "failed once, prompt stays open");
             }
         });
 
@@ -227,6 +232,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void answerBio(boolean ok, String message) {
+        lastBio = ok ? "{\"ok\":true}" : "{\"ok\":false}";
+        Log.i("YugBio", "answer ok=" + ok + " note=" + message);
         String js = "window.YugBioResult && window.YugBioResult(" + (ok ? "true" : "false")
                 + "," + JSONObject.quote(message) + ");";
         runOnUiThread(() -> web.evaluateJavascript(js, null));
@@ -251,8 +258,13 @@ public class MainActivity extends AppCompatActivity {
             try {
                 if ("bioAvailable".equals(method)) return bioState();
                 if ("bioUnlock".equals(method)) {
+                    lastBio = null;
+                    Log.i("YugBio", "prompt asked");
                     runOnUiThread(() -> prompt.authenticate(promptInfo));
                     return "{\"asked\":true}";
+                }
+                if ("bioResult".equals(method)) {
+                    return lastBio;
                 }
                 if ("permission".equals(method)) {
                     String p = Manifest.permission.INTERNET;
