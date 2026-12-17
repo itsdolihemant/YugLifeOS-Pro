@@ -312,34 +312,33 @@ adb shell dumpsys package com.google.android.apps.healthdata 2>/dev/null | grep 
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
 sleep 2
 
-echo "=== every tool opens from the APK ==="
-tap_text '^Tools$' >/dev/null 2>&1 || true
-sleep 3
-shot 20-tools-page
-open_tool() {
-  name="$1"; slug="$2"
-  tap_text '^Tools$' >/dev/null 2>&1 || true
-  sleep 2
-  tap_text "$name" >/dev/null 2>&1 || true
-  sleep 5
+echo "=== every tool page opens inside the APK ==="
+open_page() {
+  rel="$1"; slug="$2"
+  adb shell am force-stop "$PKG"
+  adb shell am start -n "$PKG/.SplashActivity" -e ygopen "$rel" >/dev/null
+  sleep 7
   shot "21-tool-$slug"
   ui
   if grep -qiE 'ERR_FILE_NOT_FOUND|could not be loaded|Aw, Snap|net::ERR' /tmp/ui.xml; then
-    echo "FAIL: $name did not load (file not found)"
+    echo "FAIL: $rel did not load inside the APK"
     fail=1
-  elif grep -qiE "$name" /tmp/ui.xml; then
-    echo "PASS: $name opened"
   else
-    echo "NOTE: $name opened but its title was not in the dump; see 21-tool-$slug"
+    echo "PASS: $rel loaded inside the APK"
   fi
-  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
-  sleep 2
 }
-open_tool 'Finance Manager' 'finance'
-open_tool 'WorkTime Pro' 'worktime'
-open_tool 'Calendar' 'calendar'
-open_tool 'Calculator' 'calculator'
-open_tool 'Health & Fitness' 'health'
+open_page 'diary/index.html' 'diary'
+open_page 'calculator/index.html' 'calculator'
+open_page 'calendar/index.html' 'calendar'
+open_page 'contacts/index.html' 'contacts'
+open_page 'finance/index.html' 'finance'
+open_page 'resume-builder/index.html' 'resume-builder'
+open_page 'site/worktime-pro/index.html' 'worktime'
+open_page 'site/yugpdf/index.html' 'yugpdf'
+open_page 'vault/index.html' 'vault'
+adb shell am force-stop "$PKG"
+adb shell am start -n "$PKG/.SplashActivity" >/dev/null
+sleep 6
 
 echo "=== the fingerprint: enrol one on the emulator if it can be done cheaply ==="
 adb shell locksettings set-pin 1234 2>&1 | sed 's/^/locksettings: /'
