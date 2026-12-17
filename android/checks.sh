@@ -277,6 +277,16 @@ sleep 2
 tap_text 'Health & Fitness' >/dev/null 2>&1 || tap_text '^Health' >/dev/null 2>&1 || true
 sleep 3
 shot 13-health-hub
+# the From your phone tile sits below the fold: scroll until it is on screen, then tap it
+found=0
+for i in 1 2 3 4 5 6 7 8; do
+  ui
+  if grep -q 'From your phone' /tmp/ui.xml; then found=1; break; fi
+  adb shell input swipe 400 1150 400 450 250 >/dev/null 2>&1
+  sleep 2
+done
+echo "From your phone tile on screen: $found"
+shot 13b-health-hub-scrolled
 tap_text 'From your phone' >/dev/null 2>&1 || true
 sleep 4
 shot 14-health-phone
