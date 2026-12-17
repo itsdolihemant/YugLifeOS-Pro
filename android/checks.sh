@@ -299,6 +299,18 @@ dump_texts
 tap_any 'Add fingerprint' 'Set up' 'Add a fingerprint' '^Add$' 'Get started' '^Next$' || say "NOTE: no add-fingerprint button"
 sleep 3
 # the enrolment screen asks for the device PIN first, twice
+tap_edit() {
+  ui
+  local line xy
+  line=$(tr '>' '\n' < /tmp/ui.xml | grep EditText | sed -n "$(( $1 + 1 ))p")
+  if [ -z "$line" ]; then say "tap_edit: no field $1"; return 1; fi
+  xy=$(printf "%s" "$line" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
+  if [ -z "$xy" ]; then say "tap_edit: no bounds for field $1"; return 1; fi
+  adb shell input tap $xy
+  sleep 1
+  return 0
+}
+
 type_pin_keypad() {
   local d
   for d in 7 3 5 1 9 4; do
@@ -307,16 +319,18 @@ type_pin_keypad() {
   done
 }
 if has_text 'device PIN|Re-enter|PIN to continue|Confirm your PIN'; then
-  say "the enrolment screen wants the device PIN; typing it on the keypad"
-  type_pin_keypad
-  sleep 1
+  say "the enrolment screen wants the device PIN; filling the fields"
   if has_text 'Re-enter your PIN'; then
-    say "the screen wants the PIN a second time"
-    type_pin_keypad
+    tap_edit 0 && adb shell input text "$PIN"
+    sleep 1
+    tap_edit 1 && adb shell input text "$PIN"
+    sleep 1
+  else
+    tap_edit 0 && adb shell input text "$PIN"
     sleep 1
   fi
-  tap_any '^(Next|Confirm|Continue|OK|Done)$' || true
-  sleep 4
+  tap_any '^(Next|Confirm|Continue|OK|Done)$' || adb shell input keyevent 66
+  sleep 5
   dump_texts
 fi
 tap_any 'Add fingerprint' 'Set up' 'Get started' '^Add$' '^Next$' || true
