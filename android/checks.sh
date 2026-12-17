@@ -264,39 +264,11 @@ else
   echo "NOTE: the dashboard text was not in the dump; see shot 6"
 fi
 
-echo "=== the Vault asks for the password again ==="
-clear_dialogs
-shot 6c-after-dialogs
-tap_text '^Tools$' || tap_text 'Vault'
-sleep 2
-shot 7-tools
-tap_text 'Vault'
-sleep 2
-tap_text 'Vault'
-sleep 3
-shot 8-vault-prompt
-ui
-if grep -qiE 'password|Password' /tmp/ui.xml; then
-  echo "PASS: the Vault asked for the password"
-else
-  echo "NOTE: no password prompt seen on the Vault screen; see shot 8"
-fi
-tap_below 'Password|password|Enter your' 90 || true
-adb shell input text "$PIN"
-sleep 1
-tap_text '^(Open|Continue|Unlock)$'
-sleep 4
-shot 9-vault-open
-
 echo "=== Health: from your phone (Health Connect) ==="
 clear_dialogs
-# The Vault steps leave an in-page sheet open on top of the app, and a sheet swallows taps,
-# so start the app clean rather than fighting it.
-adb shell am force-stop "$PKG"
-adb shell am start -n "$PKG/.SplashActivity" >/dev/null
-sleep 7
+# this runs straight after the dashboard check, while the app is unlocked and on the dashboard
 ui
-grep -oE 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Tools' /tmp/ui.xml | sort -u | sed 's/^/after restart: /'
+grep -oE 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Tools' /tmp/ui.xml | sort -u | sed 's/^/before the health step: /'
 tap_text '^Tools$' >/dev/null 2>&1 || true
 sleep 3
 ui
@@ -329,6 +301,30 @@ fi
 adb shell dumpsys package com.google.android.apps.healthdata 2>/dev/null | grep -m1 -E 'versionName|Unable' | sed 's/^/health connect package: /'
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
 sleep 2
+
+echo "=== the Vault asks for the password again ==="
+clear_dialogs
+shot 6c-after-dialogs
+tap_text '^Tools$' || tap_text 'Vault'
+sleep 2
+shot 7-tools
+tap_text 'Vault'
+sleep 2
+tap_text 'Vault'
+sleep 3
+shot 8-vault-prompt
+ui
+if grep -qiE 'password|Password' /tmp/ui.xml; then
+  echo "PASS: the Vault asked for the password"
+else
+  echo "NOTE: no password prompt seen on the Vault screen; see shot 8"
+fi
+tap_below 'Password|password|Enter your' 90 || true
+adb shell input text "$PIN"
+sleep 1
+tap_text '^(Open|Continue|Unlock)$'
+sleep 4
+shot 9-vault-open
 
 echo "=== version ==="
 adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1
