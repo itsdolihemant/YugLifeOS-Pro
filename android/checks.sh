@@ -241,7 +241,7 @@ wait_text 'Vault|Finance|WorkTime' 8 || say "NOTE: the Tools grid did not list a
 shot 30c-tools-grid
 
 say "=== 4. the Vault through the app: one PIN, then it opens ==="
-tap_any '^Vault$' || say "NOTE: Vault tile not found on the Tools grid"
+tap_any 'Passwords, secure notes' '^Vault$' 'Vault' || say "NOTE: Vault tile not found on the Tools grid"
 wait_text 'Enter your password|Total Secured Items|Open the Vault' 10 || say "NOTE: neither a password box nor the Vault appeared"
 sleep 2
 shot 37-vault-pin-prompt
@@ -269,14 +269,22 @@ sleep 1
 tap_any '^Settings$' || true
 wait_text 'General|Fingerprint|Permissions' 8 || say "NOTE: the Settings screen did not open"
 shot 33-settings-general
-tap_any '^General$' || true
+tap_any 'currency, theme, language' '^General$' || true
 sleep 3
 shot 33b-settings-general-tab
+dump_texts
 has_text 'Fingerprint' && say "PASS: the fingerprint control is on Settings" || say "NOTE: fingerprint control not visible yet"
 dump_texts
 
 say "=== 6. enrol a fingerprint on the emulator ==="
-adb shell locksettings set-pin "$PIN" >/dev/null 2>&1 && say "device lock set" || say "NOTE: locksettings set-pin failed"
+adb root >/dev/null 2>&1
+sleep 3
+adb shell locksettings set-pin "$PIN" >/dev/null 2>&1
+if adb shell locksettings verify --old "$PIN" >/dev/null 2>&1; then
+  say "device PIN set and verified"
+else
+  say "NOTE: the device PIN could not be verified; the enrolment screen will ask for a new one"
+fi
 adb shell am start -a android.settings.SETTINGS >/dev/null
 sleep 4
 shot 40-device-settings
@@ -289,16 +297,24 @@ dump_texts
 tap_any 'Add fingerprint' 'Set up' 'Add a fingerprint' '^Add$' 'Get started' '^Next$' || say "NOTE: no add-fingerprint button"
 sleep 3
 # the enrolment screen asks for the device PIN first, twice
-if has_text 'device PIN|Re-enter|PIN to continue'; then
+if has_text 'device PIN|Re-enter|PIN to continue|Confirm your PIN'; then
+  say "the enrolment screen wants the device PIN"
+  adb shell input tap 540 900 >/dev/null 2>&1
+  sleep 1
   adb shell input text "$PIN"
   sleep 1
-  adb shell input keyevent 61 >/dev/null 2>&1
-  sleep 1
-  adb shell input text "$PIN"
-  sleep 1
+  if has_text 'Re-enter your PIN'; then
+    adb shell input keyevent 61 >/dev/null 2>&1
+    sleep 1
+    adb shell input text "$PIN"
+    sleep 1
+  fi
   tap_any '^(Next|Confirm|Continue|OK)$' || true
   sleep 4
+  dump_texts
 fi
+tap_any 'Add fingerprint' 'Set up' 'Get started' '^Add$' '^Next$' || true
+sleep 2
 shot 44-fingerprint-touch
 for i in $(seq 1 18); do
   adb emu finger touch 1 >/dev/null 2>&1
@@ -332,8 +348,10 @@ tap_any '^More$' || true
 sleep 1
 tap_any '^Settings$' || true
 sleep 2
-tap_any '^General$' || true
+tap_any 'currency, theme, language' '^General$' || true
 sleep 2
+shot 47a-general-inside
+dump_texts
 tap_any 'Fingerprint' || true
 sleep 2
 shot 47-switch-on
