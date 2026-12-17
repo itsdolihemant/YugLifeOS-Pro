@@ -156,7 +156,15 @@ public class MainActivity extends AppCompatActivity {
         handler.postDelayed(() -> reveal("ceiling"), SPLASH_CEILING_MS);
 
         if (savedInstanceState == null) {
-            web.loadUrl("file:///android_asset/www/index.html");
+            // adb-only: open one bundled page directly, so the build can prove a tool loads
+            // inside the installed app instead of relying on a tap landing on the right tile.
+            String open = getIntent() == null ? null : getIntent().getStringExtra("ygopen");
+            if (open != null && open.matches("[A-Za-z0-9._/-]+") && !open.contains("..")) {
+                Log.i("YugOpen", "opening " + open);
+                web.loadUrl("file:///android_asset/www/" + open);
+            } else {
+                web.loadUrl("file:///android_asset/www/index.html");
+            }
         } else {
             web.restoreState(savedInstanceState);
             reveal("restored state");
