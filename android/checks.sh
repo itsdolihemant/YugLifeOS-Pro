@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Install the freshly built APK on an emulator, measure how long the first frame
-# takes, walk the setup, and photograph the dashboard and the Vault asking for the
-# password again. Run by the build workflow inside the emulator step.
+# takes, prove the location and notification bridge on a real install, walk the
+# setup, and photograph the dashboard and the Vault.
+#
+# The pm grant calls below are the harness saving taps: a person still gets the
+# app's own permission ask at first open. Everything else is the app as shipped.
 set -uo pipefail
 
 PKG=in.yugtools.yuglifepro
-APK=out/yuglifeos-pro-2.0.2.apk
+APK=out/yuglifeos-pro-2.0.3.apk
 PIN=735194
 mkdir -p out/shots
 fail=0
@@ -91,6 +94,15 @@ PY
   return 0
 }
 
+# the app's own permission sheet, when it appears: press the allow button
+clear_dialogs() {
+  ui
+  for label in '^Allow$' '^Allow all the time$' '^While using the app$' '^OK$' '^Got it$'; do
+    tap_text "$label" >/dev/null 2>&1 || true
+  done
+  sleep 1
+}
+
 echo "=== install ==="
 if adb install -r -t "$APK" >/dev/null 2>&1; then
   echo "PASS: the APK installed"
@@ -99,6 +111,18 @@ else
   fail=1
 fi
 adb shell pm list packages | grep -q "$PKG" && echo "PASS: the package is on the phone" || { echo "FAIL: package missing"; fail=1; }
+
+echo "=== harness pre-grants and a mock position ==="
+for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS ACTIVITY_RECOGNITION; do
+  adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1
+  echo "grant $p: $(adb shell dumpsys package "$PKG" | grep -c "android.permission.$p: granted=true")"
+done
+adb shell settings put secure location_mode 3 >/dev/null 2>&1
+for i in 1 2 3; do
+  adb emu geo fix 77.0266 28.4595 >/dev/null 2>&1
+  sleep 3
+done
+echo "mock position sent: 28.4595,77.0266 (Gurugram)"
 
 echo "=== cold start: time to the first painted frame ==="
 adb shell am force-stop "$PKG"
@@ -151,7 +175,57 @@ echo "$WARM" | grep -oE 'TotalTime: [0-9]+' | sed 's/^/WARM am start /'
 sleep 2
 shot 2-warm-start
 
+echo "=== the bridge: does the app get a real position? ==="
+adb shell am force-stop "$PKG"
+adb logcat -c
+adb shell am start -n "$PKG/.SplashActivity" -e ygprobe location >/dev/null
+sleep 9
+LOC=$(adb logcat -d -s YugProbe:I | tr -d '\r' | grep 'location=' | tail -1)
+echo "PROBE ${LOC:-no location line in the log}"
+case "$LOC" in
+  *'"lat"'*) echo "PASS: the app read a real position from the phone" ;;
+  *) echo "FAIL: the app returned no position"; fail=1 ;;
+esac
+shot 10-bridge-location
+
+echo "=== the bridge: does the app post a notification? ==="
+adb shell am force-stop "$PKG"
+adb logcat -c
+adb shell am start -n "$PKG/.SplashActivity" -e ygprobe notify >/dev/null
+sleep 9
+NOTE=$(adb logcat -d -s YugProbe:I | tr -d '\r' | grep 'notify=' | tail -1)
+echo "PROBE ${NOTE:-no notify line in the log}"
+case "$NOTE" in
+  *'"shown":true'*) echo "PASS: the app posted a notification" ;;
+  *) echo "FAIL: the app did not post a notification"; fail=1 ;;
+esac
+adb shell dumpsys notification --noredact > /tmp/notes.txt 2>/dev/null
+echo "notification records naming the package: $(grep -c "$PKG" /tmp/notes.txt)"
+grep -E 'android.title=|android.text=' /tmp/notes.txt | head -4
+shot 11-bridge-notification
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1
+sleep 2
+shot 12-notification-shade
+
+echo "=== the bridge with notifications turned off: does it say so? ==="
+adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+adb shell am force-stop "$PKG"
+adb logcat -c
+adb shell am start -n "$PKG/.SplashActivity" -e ygprobe notify >/dev/null
+sleep 9
+DENY=$(adb logcat -d -s YugProbe:I | tr -d '\r' | grep 'notify=' | tail -1)
+echo "PROBE ${DENY:-no notify line in the log}"
+case "$DENY" in
+  *'"reason":"permission"'*) echo "PASS: with notifications off it reports that instead of pretending" ;;
+  *) echo "NOTE: the refusal line was not what was expected" ;;
+esac
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+adb shell cmd statusbar collapse >/dev/null 2>&1
+
 echo "=== the setup walk ==="
+adb shell am force-stop "$PKG"
+adb shell am start -n "$PKG/.SplashActivity" >/dev/null
+sleep 6
 clear_dialogs
 tap_below '^Password$' 90 && adb shell input text "$PIN"
 sleep 1
@@ -223,6 +297,9 @@ echo "APK sha256: $(sha256sum "$APK" | awk '{print $1}')"
   echo "cold am start: $(echo "$COLD" | grep -oE 'TotalTime: [0-9]+' | head -1)"
   echo "warm: ${WARM_LOG:-none}"
   echo "warm am start: $(echo "$WARM" | grep -oE 'TotalTime: [0-9]+' | head -1)"
+  echo "location probe: ${LOC:-none}"
+  echo "notify probe: ${NOTE:-none}"
+  echo "notify-off probe: ${DENY:-none}"
   echo "version: $(adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1) $(adb shell dumpsys package "$PKG" | grep -oE 'versionCode=[0-9]+' | head -1)"
   echo "apk bytes: $(stat -c%s "$APK")"
   echo "result: $fail"
