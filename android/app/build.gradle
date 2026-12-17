@@ -63,6 +63,6 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.biometric:biometric:1.1.0'
     // Health Connect client: reads the watch's data through Google's own permission screen
-    implementation 'androidx.health.connect:connect-client:1.1.0'
+    implementation 'androidx.health.connect:connect-client:1.1.0-alpha07'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
 }
