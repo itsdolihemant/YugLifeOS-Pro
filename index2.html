@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon.20261217a.png">
+<link rel="apple-touch-icon" href="assets/favicon.20261217a.png">
+<meta name="theme-color" content="#2563eb">
+<title>YugLife OS Pro</title>
+<meta name="description" content="YugLife OS Pro: nine departments in one app, one password, everything encrypted on the device, works offline.">
+<link rel="stylesheet" href="assets/app.20261215n.css">
+<script src="assets/legal.pro.20261216a.js" defer></script>
+<script src="assets/i18n.20261216ae.js" defer></script>
+<script src="assets/i18n-extra.20261216c.js" defer></script>
+<script src="assets/i18n-extra.20261216d.js" defer></script>
+<script src="assets/i18n-extra.20261216e.js"
+<script src="assets/i18n-health.20261217a.js"
+<script src="assets/i18n-switch.20261217a.js" defer></script>
+<script src="assets/locale.te.20261216.js" defer></script>
+<script src="assets/core.20261217a.js" defer></script>
+<script src="assets/fin.20261215b.js" defer></script>
+<script src="assets/health.20261216a.js" defer></script>
+<script src="assets/util.20261215e.js" defer></script>
+<script src="assets/native.20261216a.js" defer></script>
+<script src="calendar/panchang.js" defer></script>
+<script src="assets/locale.ta.20261217a.js" defer></script>
+<script src="assets/locale.gu.20261217a.js" defer></script>
+<script src="assets/locale.kn.20261217a.js" defer></script>
+<script src="assets/locale.or.20261217a.js" defer></script>
+<script src="assets/locale.ml.20261217a.js" defer></script>
+<script src="assets/locale.pa.20261217a.js" defer></script>
+<script src="assets/locale.zh.20261217a.js" defer></script>
+<script src="assets/locale-legal.20261217a.js" defer></script>
+<script src="assets/policy-fix.20261217a.js" defer></script>
+<script src="assets/i18n-greet.20261217b.js" defer></script>
+<script src="assets/i18n-lock.20261217b.js" defer></script>
+<script src="assets/app.20261217v.js" defer></script>
+<style>
+/* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
+.tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
+.tool-full-frame{display:block;width:100%;height:100%;border:0}
+/* ---- YugLife OS home: pastel card system ---- */
+:root{
+  --g-bg:#e9f8ef; --g-chip:#16a34a; --g-ink:#0f7a3d;
+  --r-bg:#fdecec; --r-chip:#ef4444; --r-ink:#b91c1c;
+  --p-bg:#fdeaf1; --p-chip:#ec4899; --p-ink:#be185d;
+  --v-bg:#f2ecfe; --v-chip:#8b5cf6; --v-ink:#6d28d9;
+  --o-bg:#fef1e5; --o-chip:#f97316; --o-ink:#c2410c;
+  --b-bg:#e9f1fe; --b-chip:#3b82f6; --b-ink:#1d4ed8;
+  --t-bg:#e6f7f5; --t-chip:#14b8a6; --t-ink:#0f766e;
+  --l-bg:#eeeefe; --l-chip:#6366f1; --l-ink:#4338ca;
+}
+[data-theme="dark"]{
+  --g-bg:rgba(22,163,74,.14); --g-ink:#4ade80;
+  --r-bg:rgba(239,68,68,.14); --r-ink:#fca5a5;
+  --p-bg:rgba(236,72,153,.14); --p-ink:#f9a8d4;
+  --v-bg:rgba(139,92,246,.16); --v-ink:#c4b5fd;
+  --o-bg:rgba(249,115,22,.14); --o-ink:#fdba74;
+  --b-bg:rgba(59,130,246,.16); --b-ink:#93c5fd;
+  --t-bg:rgba(20,184,166,.14); --t-ink:#5eead4;
+  --l-bg:rgba(99,102,241,.16); --l-ink:#a5b4fc;
+}
+.topbar{display:flex;align-items:center;gap:10px}
+.topbar .brand{flex:1 1 auto;min-width:0}
+.topbar .spacer{display:none}
+.brand-t b{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.brand-t b em{font-style:normal;color:#2563eb}
+[data-theme="dark"] .brand-t b em{color:#60a5fa}
+.brand-t span{display:block;font-size:10.5px;color:#64748b;margin-top:1px}
+.home{display:flex;flex-direction:column;gap:12px;max-width:780px;margin:0 auto;width:100%}
+.h-profile{display:flex;align-items:center;gap:12px;background:var(--card,#fff);border:1px solid rgba(15,23,42,.07);
+  border-radius:20px;padding:13px 15px;box-shadow:0 6px 16px rgba(15,23,42,.05)}
+.h-avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:800;color:#fff;
+  background:linear-gradient(140deg,#2563eb,#3b82f6);flex:0 0 auto}
+.h-who{min-width:0;flex:1 1 auto}
+.h-who b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-who span{display:block;font-size:11.5px;color:#64748b;margin-top:1px}
+.h-sep{width:1px;align-self:stretch;background:rgba(15,23,42,.09);flex:0 0 auto}
+.h-cal{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.h-cal .cic{font-size:18px}
+.h-cal b{display:block;font-size:11.5px;font-weight:700;color:#334155;white-space:nowrap}
+.h-cal .ctime{display:block;font-size:17px;font-weight:800;letter-spacing:-.3px}
+.h-quote{background:linear-gradient(90deg,#e8f0fe,#f1f6ff);color:#1d4ed8;border-radius:16px;padding:11px 16px;
+  text-align:center;font-size:13px;font-weight:700}
+[data-theme="dark"] .h-quote{background:rgba(59,130,246,.14);color:#93c5fd}
+.h-2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.hcard{background:var(--card,#fff);border:1px solid rgba(15,23,42,.06);border-radius:20px;padding:13px;
+  box-shadow:0 6px 16px rgba(15,23,42,.05);display:flex;flex-direction:column;gap:9px;min-width:0}
+.hcard.t-g{background:var(--g-bg);border-color:rgba(22,163,74,.16)}
+.hcard.t-r{background:var(--r-bg);border-color:rgba(239,68,68,.16)}
+.hcard.t-p{background:var(--p-bg);border-color:rgba(236,72,153,.16)}
+.hcard.t-v{background:var(--v-bg);border-color:rgba(139,92,246,.18)}
+.hcard.t-o{background:var(--o-bg);border-color:rgba(249,115,22,.16)}
+.hcard.t-b{background:var(--b-bg);border-color:rgba(59,130,246,.18)}
+.hcard.t-t{background:var(--t-bg);border-color:rgba(20,184,166,.16)}
+.hcard.t-l{background:var(--l-bg);border-color:rgba(99,102,241,.18)}
+.hrow{display:flex;align-items:center;gap:9px}
+.hchip{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;color:#fff;flex:0 0 auto}
+.t-g .hchip{background:var(--g-chip)} .t-r .hchip{background:var(--r-chip)} .t-p .hchip{background:var(--p-chip)}
+.t-v .hchip{background:var(--v-chip)} .t-o .hchip{background:var(--o-chip)} .t-b .hchip{background:var(--b-chip)}
+.t-t .hchip{background:var(--t-chip)} .t-l .hchip{background:var(--l-chip)}
+.hlabel{font-size:11.5px;font-weight:800;color:#334155;line-height:1.2}
+[data-theme="dark"] .hlabel{color:#cbd5e1}
+.hamt{font-size:19px;font-weight:800;letter-spacing:-.4px;line-height:1.1}
+.t-g .hamt,.t-g .hdelta{color:var(--g-ink)} .t-r .hamt,.t-r .hdelta{color:var(--r-ink)}
+.hfoot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.hdelta{font-size:11px;font-weight:800}
+.hbars{display:flex;align-items:flex-end;gap:3px;height:26px}
+.hbars i{display:block;width:5px;border-radius:3px;background:currentColor;opacity:.35}
+.hbars i:last-child{opacity:.95}
+.t-g .hbars{color:var(--g-chip)} .t-r .hbars{color:var(--r-chip)}
+.hsub{font-size:11px;color:#64748b;line-height:1.35}
+[data-theme="dark"] .hsub{color:#94a3b8}
+.hbig{font-size:17px;font-weight:800;letter-spacing:-.3px}
+.t-p .hbig{color:var(--p-ink)} .t-v .hbig{color:var(--v-ink)} .t-o .hbig{color:var(--o-ink)} .t-l .hbig{color:var(--l-ink)}
+.hchev{margin-left:auto;color:#94a3b8;font-size:15px}
+.htasks{display:flex;gap:12px;align-items:center}
+.htasks .hlist{flex:1 1 auto;display:flex;flex-direction:column;gap:7px;min-width:0}
+.htick{display:flex;align-items:center;gap:9px;font-size:12.5px;color:#334155}
+[data-theme="dark"] .htick{color:#cbd5e1}
+.htick .box{width:17px;height:17px;border-radius:50%;border:2px solid #cbd5e1;flex:0 0 auto;display:grid;place-items:center;font-size:10px;color:#fff}
+.htick.on .box{background:#16a34a;border-color:#16a34a}
+.hring{position:relative;width:82px;height:82px;flex:0 0 auto}
+.hring svg{transform:rotate(-90deg)}
+.hring .val{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0f172a}
+[data-theme="dark"] .hring .val{color:#e2e8f0}
+.hring .val small{display:block;font-size:9.5px;font-weight:700;color:#16a34a;text-align:center}
+.hlink{margin-left:auto;font-size:11px;font-weight:800;color:#2563eb;background:none;border:0;cursor:pointer}
+.h-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.htile{display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:16px;padding:10px 5px;
+  border:1px solid rgba(15,23,42,.05);background:var(--card,#fff);font-size:10px;font-weight:800;color:#334155;
+  text-align:center;cursor:pointer;line-height:1.2}
+[data-theme="dark"] .htile{color:#cbd5e1}
+.htile .hchip{width:30px;height:30px;border-radius:10px;font-size:15px}
+.htile.t-g{background:var(--g-bg)} .htile.t-r{background:var(--r-bg)} .htile.t-p{background:var(--p-bg)}
+.htile.t-v{background:var(--v-bg)} .htile.t-o{background:var(--o-bg)} .htile.t-b{background:var(--b-bg)}
+.htile.t-t{background:var(--t-bg)} .htile.t-l{background:var(--l-bg)}
+.hhead{display:flex;align-items:center;gap:8px}
+.hhead h2{font-size:14px;font-weight:800;margin:0}
+.h-empty{font-size:11.5px;color:#64748b;background:rgba(15,23,42,.03);border-radius:12px;padding:9px 11px}
+[data-theme="dark"] .h-empty{color:#94a3b8;background:rgba(255,255,255,.05)}
+.orb b{font-size:20px;font-weight:900;letter-spacing:-1px}
+@media (max-width:400px){
+  .h-avatar{width:46px;height:46px;font-size:19px}
+  .hamt{font-size:17px}
+  .hring{width:70px;height:70px}
+}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.logo-chip{width:34px;height:34px;border-radius:11px;background:#05080f;overflow:hidden;flex:0 0 auto;
+  display:grid;place-items:center;box-shadow:0 2px 8px rgba(2,6,23,.22)}
+.logo-chip img{width:100%;height:100%;object-fit:cover;display:block}
+@media (max-width:400px){.logo-chip{width:30px;height:30px;border-radius:10px}.brand-t b{font-size:15.5px}}
+[data-theme="dark"] .h-cal b{color:#cbd5e1}
+@media (max-width:430px){
+  .brand-t span{display:none}
+  .brand-t b{font-size:16px}
+}
+.cal-ic{width:22px;height:24px;border-radius:5px;background:#fff;border:1px solid rgba(15,23,42,.16);
+  display:flex;flex-direction:column;overflow:hidden;flex:0 0 auto}
+.cal-ic i{display:block;height:7px;background:#2563eb}
+.cal-ic b{display:block;flex:1;font-size:11px;font-weight:800;line-height:17px;text-align:center;color:#0f172a}
+[data-theme="dark"] .cal-ic{background:#0f172a;border-color:rgba(226,232,240,.2)}
+[data-theme="dark"] .cal-ic b{color:#e2e8f0}
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+.hcard.glow{position:relative}
+.hcard.glow::before{content:"";position:absolute;inset:-3px;border-radius:23px;padding:3px;
+  background:conic-gradient(from var(--ang),#3b82f6,#8b5cf6,#ec4899,#14b8a6,#3b82f6);opacity:.9;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:hspin 7s linear infinite;pointer-events:none}
+@keyframes hspin{to{--ang:360deg}}
+@media (prefers-reduced-motion:reduce){.hcard.glow::before{animation:none}}
+.h-goal{text-align:center;align-items:center}
+.h-goal .hhead{width:100%}
+.goal-ring{position:relative;width:140px;height:140px;margin:6px auto 8px}
+.goal-ring .track{stroke:#e2e8f0}
+[data-theme="dark"] .goal-ring .track{stroke:rgba(226,232,240,.16)}
+.goal-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;font-weight:800;color:#0f172a}
+[data-theme="dark"] .goal-ring b{color:#e2e8f0}
+.goal-name{font-size:20px;font-weight:600;color:#0f172a}
+[data-theme="dark"] .goal-name{color:#e2e8f0}
+.goal-dash{width:34px;height:3px;background:#334155;border-radius:2px;margin:9px auto}
+[data-theme="dark"] .goal-dash{background:#94a3b8}
+.goal-type{font-size:13.5px;color:#64748b}
+.goal-strip{margin-top:12px;width:100%;background:#e9f8ef;color:#0f7a3d;border-radius:14px;
+  padding:12px 14px;font-size:13.5px;font-weight:600}
+[data-theme="dark"] .goal-strip{background:rgba(22,163,74,.16);color:#4ade80}
+.h-store .hsub{margin:2px 0 0}
+/* One small back chip rides on the tool's own header line; the tool keeps the whole screen.
+   app.js puts it where nothing of the tool sits under it and matches it to the colour below. */
+.tool-full{display:block;background:#f6f8fb}
+.tool-full-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.tool-full-back{position:absolute;top:56px;right:10px;z-index:9001;box-shadow:0 2px 8px rgba(15,23,42,.12);display:inline-flex;align-items:center;gap:5px;
+  height:24px;padding:0 10px 0 8px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  font:700 11px/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.1px;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1px solid rgba(15,23,42,.13);background:rgba(255,255,255,.82);color:#0f172a;
+  box-shadow:0 1px 6px rgba(2,6,23,.16);transition:background .15s,color .15s,transform .12s}
+.tool-full-back:hover{background:#fff}
+.tool-full-back:active{transform:scale(.95)}
+.tool-full-back-arrow{font-size:12.5px;line-height:1;opacity:.9}
+.tool-full[data-chip="onDark"] .tool-full-back{background:rgba(255,255,255,.17);border-color:rgba(255,255,255,.36);
+  color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.tool-full[data-chip="onDark"] .tool-full-back:hover{background:rgba(255,255,255,.26)}
+.tool-full[data-chip="onLight"] .tool-full-back{background:rgba(255,255,255,.82);border-color:rgba(15,23,42,.13);color:#0f172a}
+[data-theme="dark"] .tool-full{background:#0b1220}
+.ticon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto}
+.ticon svg{width:18px;height:18px}
+.ticon.t-g{background:var(--g-bg);color:var(--g-chip)}
+.ticon.t-r{background:var(--r-bg);color:var(--r-chip)}
+.ticon.t-p{background:var(--p-bg);color:var(--p-chip)}
+.ticon.t-v{background:var(--v-bg);color:var(--v-chip)}
+.ticon.t-o{background:var(--o-bg);color:var(--o-chip)}
+.ticon.t-b{background:var(--b-bg);color:var(--b-chip)}
+.ticon.t-t{background:var(--t-bg);color:var(--t-chip)}
+.ticon.t-l{background:var(--l-bg);color:var(--l-chip)}
+</style>
+<style id="centrestat">
+/* the five stat cards read centred; the rest of the dashboard keeps its layout */
+.h-center{text-align:center}
+.h-center .hrow{justify-content:center}
+.h-center .hfoot{justify-content:center;align-items:center;flex-direction:column;gap:3px}
+.h-center .hbars{margin:0 auto}
+.h-center .hlabel{text-align:center}
+.h-center .hamt,.h-center .hbig{text-align:center}
+.h-center .hsub{display:block;text-align:center;min-height:30px;overflow-wrap:anywhere;word-break:break-word;max-width:100%}
+</style>
+<style id="wformcss">
+.wform{display:flex;gap:6px;margin-top:6px;justify-content:center}
+.wform .input{flex:1;min-width:0}
+</style>
+<style id="privacycss">
+/* eye toggle on the money cards, and the small PIN prompt it uses */
+.heye{flex:none;margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgba(37,99,235,.10);color:#2563eb;font-size:15px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pinov{position:fixed;inset:0;z-index:9500;background:rgba(15,27,45,.45);display:flex;align-items:center;justify-content:center;padding:18px}
+.pincard{background:#fff;border-radius:18px;padding:18px 16px;width:100%;max-width:330px;box-shadow:0 18px 50px rgba(15,27,45,.28);display:flex;flex-direction:column;gap:10px;text-align:center}
+.pincard b{font-size:16px}
+.pincard .actions{display:flex;gap:8px;justify-content:center}
+.pincard .err{color:#dc2626;font-size:13px;min-height:16px}
+</style>
+<style id="wrefreshcss">
+/* manual weather refresh, top right of the card */
+.hcard .hrow{gap:8px}
+.hcard .hlabel{min-width:0}
+.wrefresh{flex:none;margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgba(37,99,235,.10);color:#2563eb;font-size:17px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wrefresh[disabled]{opacity:.6;cursor:default}
+.wrefresh.isload{animation:wspin .9s linear infinite}
+@keyframes wspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.wrefresh.isload{animation:none;opacity:.6}}
+</style>
+<style id="dash84css">
+.wrest{font-size:11.5px;color:var(--muted,#64748b);margin-top:4px}
+.hspec-name{display:block;font-size:15px;font-weight:800;line-height:1.25;margin-top:2px;color:var(--ink,#0f172a)}
+[data-theme="dark"] .hspec-name{color:#e2e8f0}
+.hspec-sub{display:block;font-size:11.5px;color:var(--muted,#64748b);margin-top:3px;line-height:1.35}
+.hsep2{height:1px;background:rgba(15,23,42,.08);margin:8px 0}
+[data-theme="dark"] .hsep2{background:rgba(226,232,240,.14)}
+</style>
+<style id="ymorb88">
+/* the assistant button: a slow ring and a soft pulse, always running, transform and opacity only
+   so it stays on the compositor and cannot shift the other tabs */
+.nav .centre{position:relative}
+.nav .centre .orb{position:relative;isolation:isolate}
+.nav .centre .orb::before{content:"";position:absolute;inset:-3px;border-radius:50%;z-index:-1;
+  border:2px solid rgba(59,130,246,.40);border-top-color:rgba(20,184,166,.95);border-right-color:rgba(139,92,246,.75);
+  animation:ymspin 7s linear infinite;will-change:transform}
+.nav .centre .orb::after{content:"";position:absolute;inset:-3px;border-radius:50%;z-index:-2;
+  background:radial-gradient(circle,rgba(59,130,246,.30),rgba(59,130,246,0) 70%);
+  animation:ympulse 3.4s ease-in-out infinite;will-change:transform,opacity}
+@keyframes ymspin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes ympulse{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.16);opacity:.9}}
+@media (prefers-reduced-motion: reduce){
+  .nav .centre .orb::before,.nav .centre .orb::after{animation:none}
+}
+</style>
+<style id="themerow89">
+#themeBtn.themedrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left}
+#themeBtn.themedrow .sw{position:relative;width:42px;height:24px;border-radius:999px;background:rgba(15,23,42,.16);
+  flex:0 0 auto;transition:background .18s ease}
+#themeBtn.themedrow .sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px rgba(2,6,23,.28);transition:transform .18s ease}
+#themeBtn.themedrow[aria-checked="true"] .sw{background:#2563eb}
+#themeBtn.themedrow[aria-checked="true"] .sw i{transform:translateX(18px)}
+[data-theme="dark"] #themeBtn.themedrow .sw{background:rgba(226,232,240,.28)}
+[data-theme="dark"] #themeBtn.themedrow[aria-checked="true"] .sw{background:#60a5fa}
+@media (prefers-reduced-motion: reduce){#themeBtn.themedrow .sw,#themeBtn.themedrow .sw i{transition:none}}
+</style>
+<style id="ymlogo97">
+/* His own YugMind AI mark as the face of the assistant button: the image is clipped to the
+   circle, scaled to 94% so nothing of the mark is cut, on a dark navy disc that matches the
+   image's own background, so the edge reads as deliberate in light and in dark. The ring
+   animation lives on .orb, outside this face, so it is never clipped. */
+.nav .centre .orb{display:grid;place-items:center}
+.nav .centre .orb .oface{width:100%;height:100%;border-radius:50%;overflow:hidden;
+  background:#0b1020;display:grid;place-items:center;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.nav .centre .orb .oface img{width:94%;height:94%;object-fit:contain;display:block;border-radius:50%}
+</style>
+<style id="ymtile98">
+/* the same YugMind AI mark on the Tools card, sized so it stays clear at tile size */
+.ticon .ticon-img{width:24px;height:24px;border-radius:7px;object-fit:cover;display:block}
+@media (max-width:400px){.ticon .ticon-img{width:22px;height:22px;border-radius:6px}}
+</style>
+<style id="ymtile100">
+/* the same YugMind AI mark on the Quick Access tile, filling its chip so it reads at 30px */
+.htile .hchip.t-img{padding:0;overflow:hidden;background:#0b1020;display:grid;place-items:center}
+.htile .hchip.t-img img{width:100%;height:100%;object-fit:contain;display:block}
+</style>
+<style id="marks101">
+/* white-background tool marks get a white chip with a hairline edge, so they read as
+   deliberate icons on a dark card rather than pasted white squares */
+.ticon .ticon-img.w{background:#fff;box-shadow:0 0 0 1px rgba(15,23,42,.10)}
+[data-theme="dark"] .ticon .ticon-img.w{box-shadow:0 0 0 1px rgba(255,255,255,.20)}
+.htile .hchip.t-img.w{background:#fff;box-shadow:0 0 0 1px rgba(15,23,42,.12)}
+[data-theme="dark"] .htile .hchip.t-img.w{box-shadow:0 0 0 1px rgba(255,255,255,.22)}
+</style>
+<style id="healthmark103">
+/* the Health & Fitness mark in its own header and on the dashboard card */
+.h-mark{width:26px;height:26px;border-radius:8px;display:block;flex:0 0 auto;margin-right:8px;
+  background:#0b1020;box-shadow:0 0 0 1px rgba(15,23,42,.12)}
+[data-theme="dark"] .h-mark{box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.hchip-img{width:30px;height:30px;border-radius:9px;display:block;object-fit:cover;background:#0b1020;
+  box-shadow:0 0 0 1px rgba(15,23,42,.12)}
+[data-theme="dark"] .hchip-img{box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+</style>
+<style id="profring104">
+/* the greeting card gets the same gradient ring as the cards below it, a touch slower so it
+   reads calm. The ring is drawn outside the card, so the card keeps its size and the text
+   cannot move: only the ring's own colour angle animates. */
+.h-profile.glow{position:relative}
+.h-profile.glow::before{content:"";position:absolute;inset:-3px;border-radius:23px;padding:3px;
+  background:conic-gradient(from var(--ang),#3b82f6,#8b5cf6,#ec4899,#14b8a6,#3b82f6);opacity:.85;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:hspin 9s linear infinite;pointer-events:none;will-change:--ang}
+@media (max-width:400px){.h-profile.glow::before{inset:-2px;padding:2px;border-radius:20px}}
+@media (prefers-reduced-motion:reduce){.h-profile.glow::before{animation:none}}
+</style>
+<style id="dash107">
+/* two small cards where the Work Today card used to sit, beside Health & Fitness */
+.h-duo-col{display:grid;grid-template-columns:1fr 1fr;gap:11px;min-width:0}
+.h-mini{padding:10px 7px}
+.h-mini .hlabel{font-size:10.5px}
+.h-mini .hchip{width:24px;height:24px;font-size:13px}
+.hmid{display:block;font-size:15px;font-weight:800;line-height:1.2;margin-top:4px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="dark"] .hmid{color:#e2e8f0}
+.h-mini .hsub{font-size:9.5px}
+/* the two chips inside the WorkTime card */
+.h-duo{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;margin-top:9px}
+.h-duo-i{background:rgba(15,23,42,.05);border-radius:12px;padding:6px 3px;text-align:center;min-width:0}
+[data-theme="dark"] .h-duo-i{background:rgba(255,255,255,.08)}
+.h-duo-i b{display:block;font-size:13px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#0f172a}
+[data-theme="dark"] .h-duo-i b{color:#e2e8f0}
+.h-duo-i span{display:block;font-size:9.5px;font-weight:700;color:#64748b;margin-top:2px;line-height:1.1}
+[data-theme="dark"] .h-duo-i span{color:#94a3b8}
+@media (max-width:400px){.h-duo-col{gap:9px}.h-mini{padding:9px 5px}.hmid{font-size:14px}}
+</style>
+<style id="lendcard108">
+/* one full-width card for Lent and Borrowed, split by a parting line */
+.hb-row{display:flex;align-items:center;gap:10px;min-width:0}
+.hb-row .hchip{width:30px;height:30px;border-radius:10px;font-size:15px;flex:0 0 auto}
+.hb-txt{min-width:0;flex:1 1 auto}
+.hb-txt b{display:block;font-size:13.5px;font-weight:800;color:#0f172a;line-height:1.2}
+[data-theme="dark"] .hb-txt b{color:#e2e8f0}
+.hb-txt span{display:block;font-size:11px;color:#64748b;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="dark"] .hb-txt span{color:#94a3b8}
+.hb-amt{font-size:16px;font-weight:800;color:#0f172a;white-space:nowrap;flex:0 0 auto}
+[data-theme="dark"] .hb-amt{color:#e2e8f0}
+.hb-line{height:1px;background:rgba(15,23,42,.10);margin:10px 2px}
+[data-theme="dark"] .hb-line{background:rgba(226,232,240,.16)}
+@media (max-width:360px){.h-quote{font-size:12px;padding:10px 10px}}
+</style>
+<style id="dash116">
+/* Upcoming Reminder card: the first reminder readable, a long title wraps to two lines */
+.hrem-time{font-size:18px;margin-top:2px;letter-spacing:-.2px}
+.hrem-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;font-size:12px;font-weight:800;line-height:1.25;color:#0f172a}
+[data-theme="dark"] .hrem-t{color:#e2e8f0}
+.hrem-rest{display:flex;flex-direction:column;gap:2px;margin-top:5px;min-width:0}
+.hrem-row{font-size:9.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="dark"] .hrem-row{color:#94a3b8}
+.hrem-row b{font-weight:800}
+@media (max-width:400px){.hrem-time{font-size:16px}.hrem-t{font-size:11px}}
+</style>
+<style id="hub117">
+/* YugTools Hub: one row per tool, a star on the right, the same card look as the rest of the OS */
+.hsearch{margin:0 0 14px}
+.hsearch .input{width:100%;flex:0 0 auto}
+.hrow{display:flex;align-items:stretch;border-top:1px solid var(--line)}
+.hrow:first-of-type{border-top:0}
+.hrow .srow{flex:1 1 auto;min-width:0;border-top:0;padding-right:6px}
+.hitem .txt b{font-size:var(--fs-15);font-weight:650}
+.hstar{flex:0 0 auto;width:42px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--muted-2);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hstar.on{color:#f59e0b}
+.hstar svg{width:19px;height:19px}
+/* a flex row must not override the hidden attribute: the restore confirm stays hidden until a file opens */
+.actions[hidden],#bkConfirm[hidden]{display:none!important}
+</style>
+<style id="tasks121">
+.trow{border-top:1px solid var(--line)}
+.trow:first-of-type{border-top:0}
+.tick{flex:0 0 auto;width:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:#94a3b8;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tick svg{width:19px;height:19px}
+.tick.on{color:#16a34a}
+.trow .tbody{border-top:0;padding-left:2px}
+.trow.done .txt b{text-decoration:line-through;color:var(--muted)}
+.trow.done .txt span{opacity:.75}
+</style>
+<style id="ins125">
+.insval{flex:0 0 auto;font-size:var(--fs-14);font-weight:700;color:var(--ink)}
+.insm{display:flex;align-items:center;gap:8px;padding:9px 14px;border-top:1px solid var(--line)}
+.insm:first-of-type{border-top:0}
+.insm-k{flex:0 0 58px;font-size:var(--fs-12);color:var(--muted)}
+.insm-bars{flex:1 1 auto;display:flex;flex-direction:column;gap:3px;min-width:0}
+.insm-bar{display:block;height:7px;border-radius:4px;min-width:2px}
+.insm-bar.in{background:#16a34a}
+.insm-bar.out{background:#ef4444}
+.insm-v{flex:0 0 auto;font-size:11px;color:var(--muted)}
+</style>
+<style id="dash127">
+.dsw{flex:0 0 auto;width:46px;height:26px;border-radius:14px;border:1px solid var(--line-2);background:var(--line-2);position:relative;padding:0;cursor:pointer;transition:background .15s ease}
+.dsw-k{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.25);transition:left .15s ease}
+.dsw.on{background:var(--green)}
+.dsw.on .dsw-k{left:22px}
+</style>
+<style>@media(max-width:400px){html[lang="ta"] .h-profile{gap:7px}html[lang="ta"] .h-cal{gap:5px}html[lang="ta"] .h-who>b{font-size:13px;white-space:normal;overflow-wrap:anywhere}}</style>
+<style>@media(max-width:400px){html[lang="ml"] .h-profile{gap:7px}html[lang="ml"] .h-cal{gap:5px;max-width:43%;min-width:0}html[lang="ml"] .h-who>b{font-size:13px;white-space:normal;overflow-wrap:anywhere}html[lang="ml"] #date{white-space:normal;overflow-wrap:anywhere}}</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="iconbtn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <div class="brand">
+    <span class="logo-chip" aria-hidden="true"><img src="assets/logo-mark-128.png" alt=""></span>
+    <span class="brand-t"><b>YugLife <em>OS</em></b><span id="brandSub">Your Entire Life. One Place.</span></span>
+  </div>
+  <span class="spacer"></span>
+  <button class="iconbtn" id="bellBtn" aria-label="Notifications" title="Notifications">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+  </button>
+  <button class="iconbtn" data-go="/settings" aria-label="Settings" title="Settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14a1.7 1.7 0 0 0-1.6-1H1a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 3 7a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 7 3a1.7 1.7 0 0 0 1-1.6V1a2 2 0 1 1 4 0v.1A1.7 1.7 0 0 0 14 3a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 7v.1a1.7 1.7 0 0 0 1.6 1H23a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+
+<main class="page" id="app">
+  <div class="banner"><div><b>Starting</b><p>Loading the app shell.</p></div></div>
+</main>
+
+<div class="foot">
+  <span id="footMade">Made by YugTools · YugLife OS Pro</span>
+  
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Main menu">
+  <div class="drawer-h">
+    <span class="mark" aria-hidden="true">Y</span>
+    <div><b>YugLife OS</b><span id="drawerSub">Pro preview</span></div>
+    <span class="spacer"></span>
+    <button class="iconbtn" id="drawerClose" aria-label="Close menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <nav>
+    <a href="#/about" data-go="/about">About Us</a>
+    <a href="#/privacy" data-go="/privacy">Privacy Policy</a>
+    <a href="#/contact" data-go="/contact">Contact Us</a>
+    <div class="sep"></div>
+    <a href="#/settings" data-go="/settings">Settings</a>
+    <a href="#/settings/permissions" data-go="/settings/permissions">Permissions</a>
+    <a href="#/settings/backup" data-go="/settings/backup">Backup &amp; Restore</a>
+    <button class="navlink themedrow" id="themeBtn" role="switch" aria-checked="false" aria-label="Dark mode">
+      <span class="tl" id="themeRowLabel">Dark mode</span>
+      <span class="sw" aria-hidden="true"><i></i></span>
+    </button>
+    <div class="sep"></div>
+    <button class="navlink" id="drawerLockNow" data-act="locknow">Lock now</button>
+  </nav>
+  
+</aside>
+
+<nav class="nav" aria-label="Main">
+  <div class="nav-in">
+    <button data-tab="home" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+      <span>Home</span>
+    </button>
+    <button data-tab="tools">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+      <span>Tools</span>
+    </button>
+    <button class="centre" id="centreBtn" aria-label="Open YugMind AI">
+      <span class="orb"><span class="oface"><img src="assets/yugmind-mark-128.jpg" alt="" width="46" height="46" decoding="async"></span></span>
+      <span>YugMind</span>
+    </button>
+    <button data-tab="insights">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>
+      <span>Insights</span>
+    </button>
+    <button data-tab="more">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      <span>More</span>
+    </button>
+  </div>
+</nav>
+
+<div class="lock" id="lock" role="dialog" aria-modal="true" aria-label="YugLife OS lock"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<style id="dash111">
+/* Upcoming tag: a future event can never read as today's */
+.htag{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:2px 6px;border-radius:999px;background:#eef2ff;color:#4338ca;margin-left:6px;vertical-align:middle;line-height:1.5}
+[data-theme="dark"] .htag{background:#1e2a4a;color:#a5b4fc}
+.h-mini .htag{margin-left:4px;font-size:8.5px;padding:1px 5px}
+/* Today Special shares its row with WorkTime, so it uses the small card type scale */
+.h-mini .hspec-name{font-size:12.5px;margin-top:3px}
+.h-mini .hspec-sub{font-size:9.5px;margin-top:1px}
+.h-mini .hhead h2{font-size:11px}
+.h-mini .hhead .hlink{font-size:9.5px}
+.h-mini .h-empty{font-size:10px}
+</style>
+</body>
+</html>
