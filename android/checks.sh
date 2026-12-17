@@ -152,6 +152,7 @@ sleep 2
 shot 2-warm-start
 
 echo "=== the setup walk ==="
+clear_dialogs
 tap_below '^Password$' 90 && adb shell input text "$PIN"
 sleep 1
 tap_below '^Type it again$' 90 && adb shell input text "$PIN"
@@ -188,7 +189,12 @@ else
 fi
 
 echo "=== the Vault asks for the password again ==="
-tap_text 'Vault' || tap_text '^Tools$'
+clear_dialogs
+shot 6c-after-dialogs
+tap_text '^Tools$' || tap_text 'Vault'
+sleep 2
+shot 7-tools
+tap_text 'Vault'
 sleep 2
 tap_text 'Vault'
 sleep 3
