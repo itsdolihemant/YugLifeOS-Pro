@@ -37,6 +37,17 @@ android {
     }
 }
 
+
+// biometric 1.1.0 pulls both the plain and the KMP annotation artifacts; one version
+// for both keeps the release build from failing on duplicate classes.
+configurations.all {
+    resolutionStrategy {
+        force 'androidx.annotation:annotation:1.7.1'
+        force 'androidx.annotation:annotation-experimental:1.4.0'
+        force 'androidx.core:core:1.13.1'
+    }
+}
+
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.biometric:biometric:1.1.0'
