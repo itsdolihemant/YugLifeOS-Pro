@@ -290,6 +290,11 @@ shot 9-vault-open
 
 echo "=== Health: from your phone (Health Connect) ==="
 clear_dialogs
+# the Vault steps leave the app on the Vault page: go back to the dashboard first
+tap_text '^Dashboard$' >/dev/null 2>&1 || true
+sleep 3
+tap_text '^(Close|OK|Got it)$' >/dev/null 2>&1 || true
+sleep 1
 tap_text '^Tools$' >/dev/null 2>&1 || true
 sleep 2
 tap_text 'Health & Fitness' >/dev/null 2>&1 || tap_text '^Health' >/dev/null 2>&1 || true
@@ -302,17 +307,19 @@ ui
 if grep -q 'Health Connect' /tmp/ui.xml; then
   echo "PASS: the Health Connect screen opened"
 else
-  echo "NOTE: the Health Connect screen was not in the dump; see shot 14"
+  echo "FAIL: the Health Connect screen did not open; see shot 14"
+  fail=1
 fi
 grep -oE 'Android 13|not allowed|Nothing has arrived|Daily steps|Install Health Connect|Open Health Connect' /tmp/ui.xml | sort -u | sed 's/^/state on screen: /'
 tap_text 'Open Health Connect' >/dev/null 2>&1 || tap_text 'Install Health Connect' >/dev/null 2>&1 || true
 sleep 6
 shot 15-health-connect-screen
 ui
-if grep -qiE 'Health Connect|Allow|permission' /tmp/ui.xml; then
-  echo "PASS: Health Connect answered with its own screen"
+if grep -qiE 'Health Connect|Allow|permission|Play Store' /tmp/ui.xml; then
+  echo "PASS: the button answered with a screen of its own"
 else
-  echo "NOTE: Health Connect did not put its own screen up; see shot 15"
+  echo "FAIL: pressing the button produced no screen; see shot 15"
+  fail=1
 fi
 adb shell dumpsys package com.google.android.apps.healthdata 2>/dev/null | grep -m1 -E 'versionName|Unable' | sed 's/^/health connect package: /'
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
