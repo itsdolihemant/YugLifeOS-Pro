@@ -45,6 +45,10 @@ configurations.all {
         force 'androidx.annotation:annotation:1.7.1'
         force 'androidx.annotation:annotation-experimental:1.4.0'
         force 'androidx.core:core:1.13.1'
+        // the Kotlin stdlib arrives twice at different versions; one version for all three
+        force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
     }
 }
 
