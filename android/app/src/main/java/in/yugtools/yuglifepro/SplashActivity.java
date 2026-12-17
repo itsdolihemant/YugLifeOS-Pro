@@ -13,7 +13,11 @@ public class SplashActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        startActivity(new Intent(SplashActivity.this, MainActivity.class));
+        Intent next = new Intent(SplashActivity.this, MainActivity.class);
+        if (getIntent() != null && getIntent().getStringExtra("ygprobe") != null) {
+            next.putExtra("ygprobe", getIntent().getStringExtra("ygprobe"));
+        }
+        startActivity(next);
         finish();
     }
 }
