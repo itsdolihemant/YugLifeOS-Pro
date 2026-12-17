@@ -43,6 +43,8 @@ find_xy() {
   python3 - "$@" <<'PY'
 import re, sys
 pats = [re.compile(p, re.I) for p in sys.argv[1:]]
+hit = None
+best_area = None
 try:
     data = open('/tmp/ui.xml', encoding='utf-8', errors='replace').read()
 except Exception:
@@ -64,8 +66,14 @@ for node in re.finditer(r'<node[^>]*>', data):
         continue
     for p in pats:
         if any(p.search(v) for v in vals):
-            print((x1 + x2) // 2, (y1 + y2) // 2)
-            sys.exit(0)
+            area = (x2 - x1) * (y2 - y1)
+            if best_area is None or area < best_area:
+                best_area = area
+                hit = ((x1 + x2) // 2, (y1 + y2) // 2)
+            break
+if hit:
+    print(hit[0], hit[1])
+    sys.exit(0)
 sys.exit(1)
 PY
 }
@@ -386,7 +394,14 @@ if ! tap_any 'Fingerprint' 'Fingerprint unlock'; then
   sleep 3
   shot 47a2-general-inside
   dump_texts
-  tap_any 'Fingerprint' 'Fingerprint unlock' || true
+  for i in 1 2 3; do
+    adb shell input swipe 540 1300 540 800 >/dev/null 2>&1
+    sleep 2
+    if has_text 'Fingerprint'; then say "fingerprint row found after scroll $i"; break; fi
+    shot "47a3-general-scroll-$i"
+  done
+  dump_texts
+  tap_any 'Fingerprint' 'Fingerprint unlock' 'Fingerprint sign-in' || say "NOTE: no fingerprint row in General"
   sleep 2
 fi
 shot 47-switch-on
