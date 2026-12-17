@@ -46,6 +46,11 @@ grep -oE 'text="[^"]+"' /tmp/ui.xml | head -20
 
 echo "=== version ==="
 adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1
+adb shell dumpsys package "$PKG" | grep -oE 'versionCode=[0-9]+' | head -1
+echo "APK bytes: $(stat -c%s "$APK")"
+echo "APK sha256: $(sha256sum "$APK" | awk '{print $1}')"
+echo "=== what the first screen asks (all texts) ==="
+grep -oE 'text="[^"]+"' /tmp/ui.xml | sed 's/^text="//; s/"$//' | head -12
 
 echo "=== second launch, from a cold start ==="
 adb shell am force-stop "$PKG"
