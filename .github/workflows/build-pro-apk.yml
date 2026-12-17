@@ -99,35 +99,7 @@ jobs:
           profile: pixel
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: |
-            set -uo pipefail
-            PKG=in.yugtools.yuglifepro
-            mkdir -p out/shots
-            fail=0
-            adb install -r -t out/yuglifeos-pro-2.0.0.apk || fail=1
-            adb shell pm list packages | grep -q "$PKG" && echo 'PASS: installed' || { echo 'FAIL: not installed'; fail=1; }
-            adb shell am start -W -n "$PKG/.SplashActivity" >/dev/null 2>&1
-            sleep 14
-            adb exec-out screencap -p > out/shots/1-first-screen.png
-            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-            adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml
-            if grep -qiE 'password|पासवर्ड|Set|Create' /tmp/ui.xml; then
-              echo 'PASS: the app rendered its first screen'
-            else
-              echo 'FAIL: nothing recognisable on screen'; fail=1
-            fi
-            if grep -qiE 'Webpage not available|net::ERR|Aw, Snap' /tmp/ui.xml; then
-              echo 'FAIL: the WebView could not load the bundled page'; fail=1
-            else
-              echo 'PASS: no WebView load error'
-            fi
-            adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1
-            adb shell am force-stop "$PKG"
-            adb shell am start -W -n "$PKG/.SplashActivity" >/dev/null 2>&1
-            sleep 12
-            adb exec-out screencap -p > out/shots/2-second-launch.png
-            echo "result: $fail (0 means every required check passed)"
-            exit $fail
+          script: bash android/checks.sh
 
       - name: Keep the screenshots
         if: always()
