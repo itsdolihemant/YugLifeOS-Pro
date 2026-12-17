@@ -72,6 +72,15 @@ jobs:
           name: yuglifeos-pro-apk
           path: out/yuglifeos-pro-2.0.0.apk
 
+      - name: Publish the APK as a release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view yuglifeos-pro-v2.0.0 >/dev/null 2>&1 ||             gh release create yuglifeos-pro-v2.0.0 --prerelease               --title "YugLife OS Pro 2.0.0 (test build)"               --notes "Signed test build, installed and opened on an Android 14 emulator before publishing."
+          gh release upload yuglifeos-pro-v2.0.0 out/yuglifeos-pro-2.0.0.apk --clobber
+          echo "asset url: https://github.com/itsdolihemant/YugLifeOS-Pro/releases/download/yuglifeos-pro-v2.0.0/yuglifeos-pro-2.0.0.apk"
+          ls -l out
+
   open-on-a-phone:
     needs: build
     runs-on: ubuntu-latest
@@ -107,3 +116,12 @@ jobs:
         with:
           name: emulator-screenshots
           path: out/shots
+
+      - name: Publish the screenshots with the release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view yuglifeos-pro-v2.0.0 >/dev/null 2>&1 || exit 0
+          gh release upload yuglifeos-pro-v2.0.0 out/shots/*.png --clobber
+          echo done
