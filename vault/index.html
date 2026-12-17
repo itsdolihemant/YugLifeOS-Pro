@@ -1350,7 +1350,7 @@
                 if (vaultKey) return;
                 try {
                     if (window.parent && window.parent !== window) {
-                        window.parent.postMessage({ yg: 'vault-need-key' }, location.origin);
+                        window.parent.postMessage({ yg: 'vault-need-key' }, '*');
                     }
                 } catch (e) {}
                 if (++tries < 8) keyWait = setTimeout(ping, 700);
