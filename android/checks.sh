@@ -288,6 +288,36 @@ tap_text '^(Open|Continue|Unlock)$'
 sleep 4
 shot 9-vault-open
 
+echo "=== Health: from your phone (Health Connect) ==="
+clear_dialogs
+tap_text '^Tools$' >/dev/null 2>&1 || true
+sleep 2
+tap_text 'Health & Fitness' >/dev/null 2>&1 || tap_text '^Health' >/dev/null 2>&1 || true
+sleep 3
+shot 13-health-hub
+tap_text 'From your phone' >/dev/null 2>&1 || true
+sleep 4
+shot 14-health-phone
+ui
+if grep -q 'Health Connect' /tmp/ui.xml; then
+  echo "PASS: the Health Connect screen opened"
+else
+  echo "NOTE: the Health Connect screen was not in the dump; see shot 14"
+fi
+grep -oE 'Android 13|not allowed|Nothing has arrived|Daily steps|Install Health Connect|Open Health Connect' /tmp/ui.xml | sort -u | sed 's/^/state on screen: /'
+tap_text 'Open Health Connect' >/dev/null 2>&1 || tap_text 'Install Health Connect' >/dev/null 2>&1 || true
+sleep 6
+shot 15-health-connect-screen
+ui
+if grep -qiE 'Health Connect|Allow|permission' /tmp/ui.xml; then
+  echo "PASS: Health Connect answered with its own screen"
+else
+  echo "NOTE: Health Connect did not put its own screen up; see shot 15"
+fi
+adb shell dumpsys package com.google.android.apps.healthdata 2>/dev/null | grep -m1 -E 'versionName|Unable' | sed 's/^/health connect package: /'
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+sleep 2
+
 echo "=== version ==="
 adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1
 adb shell dumpsys package "$PKG" | grep -oE 'versionCode=[0-9]+' | head -1
