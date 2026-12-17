@@ -17,6 +17,9 @@ public class SplashActivity extends AppCompatActivity {
         if (getIntent() != null && getIntent().getStringExtra("ygprobe") != null) {
             next.putExtra("ygprobe", getIntent().getStringExtra("ygprobe"));
         }
+        if (getIntent() != null && getIntent().getStringExtra("ygopen") != null) {
+            next.putExtra("ygopen", getIntent().getStringExtra("ygopen"));
+        }
         startActivity(next);
         finish();
     }
