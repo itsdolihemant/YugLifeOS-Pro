@@ -336,6 +336,114 @@ tap_text '^(Open|Continue|Unlock)$'
 sleep 4
 shot 9-vault-open
 
+echo "=== every tool opens from the APK ==="
+tap_text '^Tools$' >/dev/null 2>&1 || true
+sleep 3
+shot 20-tools-page
+open_tool() {
+  name="$1"; slug="$2"
+  tap_text '^Tools$' >/dev/null 2>&1 || true
+  sleep 2
+  tap_text "$name" >/dev/null 2>&1 || true
+  sleep 5
+  shot "21-tool-$slug"
+  ui
+  if grep -qiE 'ERR_FILE_NOT_FOUND|could not be loaded|Aw, Snap|net::ERR' /tmp/ui.xml; then
+    echo "FAIL: $name did not load (file not found)"
+    fail=1
+  elif grep -qiE "$name" /tmp/ui.xml; then
+    echo "PASS: $name opened"
+  else
+    echo "NOTE: $name opened but its title was not in the dump; see 21-tool-$slug"
+  fi
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+  sleep 2
+}
+open_tool 'Finance Manager' 'finance'
+open_tool 'WorkTime Pro' 'worktime'
+open_tool 'Calendar' 'calendar'
+open_tool 'Calculator' 'calculator'
+open_tool 'Health & Fitness' 'health'
+
+echo "=== the fingerprint: enrol one on the emulator if it can be done cheaply ==="
+adb shell locksettings set-pin 1234 2>&1 | sed 's/^/locksettings: /'
+adb shell am start -a android.settings.FINGERPRINT_ENROLL >/dev/null 2>&1
+sleep 4
+shot 22-fingerprint-enrol
+enrolled=0
+for i in $(seq 1 10); do
+  adb emu finger touch 1 >/dev/null 2>&1
+  sleep 2
+  ui
+  if grep -qiE 'fingerprint added|added|done|Done' /tmp/ui.xml; then enrolled=1; fi
+done
+shot 22b-fingerprint-enrol-done
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+sleep 2
+echo "fingerprint enrolled on the emulator: $enrolled"
+
+echo "=== Settings: the fingerprint switch ==="
+tap_text '^Settings$' >/dev/null 2>&1 || tap_text '^More$' >/dev/null 2>&1 || true
+sleep 3
+tap_text 'General' >/dev/null 2>&1 || true
+sleep 2
+shot 23-settings-general
+ui
+grep -oE 'Fingerprint|On|Off' /tmp/ui.xml | sort -u | sed 's/^/switch text on screen: /'
+tap_text 'Fingerprint' >/dev/null 2>&1 || true
+sleep 2
+shot 24-fingerprint-switch-on
+tap_text '^Save$' >/dev/null 2>&1 || tap_text '^सहेजें$' >/dev/null 2>&1 || true
+sleep 3
+shot 24b-settings-saved
+
+echo "=== the eye button with the fingerprint on ==="
+adb logcat -c
+tap_text '^Home$' >/dev/null 2>&1 || tap_text '^Dashboard$' >/dev/null 2>&1 || true
+sleep 3
+shot 25-dashboard-before-eye
+ui
+eye=$(python3 - <<'PY'
+import re
+try:
+    data = open('/tmp/ui.xml', encoding='utf-8', errors='replace').read()
+except Exception:
+    raise SystemExit(0)
+best = None
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    desc = re.search(r'content-desc="([^"]*)"', tag)
+    label = ((text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')).strip()
+    bounds = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not bounds:
+        continue
+    if '👁' in label or 'eye' in label.lower() or 'show' in label.lower():
+        x1, y1, x2, y2 = map(int, bounds.groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+)
+echo "eye button at: ${eye:-not found}"
+if [ -n "$eye" ]; then
+  adb shell input tap $eye
+  sleep 2
+  adb emu finger touch 1 >/dev/null 2>&1
+  sleep 5
+  shot 26-after-eye-tap
+  adb emu finger touch 1 >/dev/null 2>&1
+  sleep 4
+  shot 26b-after-finger-touch
+fi
+echo "--- the shell's own record of the fingerprint ---"
+adb logcat -d -s YugBio:I | tr -d '\r' | tail -8
+ui
+if grep -qiE 'Enter your password|password' /tmp/ui.xml; then
+  echo "NOTE: a password card is on screen after the eye tap"
+else
+  echo "no password card on screen after the eye tap"
+fi
+
 echo "=== version ==="
 adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1
 adb shell dumpsys package "$PKG" | grep -oE 'versionCode=[0-9]+' | head -1
