@@ -135,7 +135,7 @@ public class MainActivity extends AppCompatActivity {
         // Health Connect's own screen: Google asks which types may be read, and the answer
         // comes back here. Registered before the screen starts, as Android requires.
         healthLauncher = registerForActivityResult(
-                PermissionController.INSTANCE.createRequestPermissionResultContract(),
+                PermissionController.createRequestPermissionResultContract(),
                 granted -> {
                     StringBuilder sb = new StringBuilder("[");
                     if (granted != null) {
