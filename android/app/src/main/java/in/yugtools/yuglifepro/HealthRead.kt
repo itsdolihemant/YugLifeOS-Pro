@@ -1,4 +1,4 @@
-package in.yugtools.yuglifepro
+package `in`.yugtools.yuglifepro
 
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
