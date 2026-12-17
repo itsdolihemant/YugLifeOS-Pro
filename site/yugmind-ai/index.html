@@ -98,6 +98,8 @@ header{position:sticky;top:0}
 
 </main>
 
+<script src="yuglocal.20261217a.js"></script>
+
 <script>
 "use strict";
 /* ============ YugMind AI: rule-based engine ============
@@ -627,6 +629,8 @@ const BRAINS=[brainName,brainGreet,brainHelp,brainTime,brainUnits,brainFinance,b
 
 async function answer(text){
   LAST_ROUTE="local";
+  /* his own records first: one read-only reader, exact arithmetic, Vault never read */
+  if(window.YugLocal){ let lr=null; try{ lr=window.YugLocal.answer(text); }catch(e){ lr=null; } if(lr){ return lr; } }
   for(const b of (LANG==="en"?BRAINS:BRAINS_L)){ const r=b(text); if(r) return r; }
   if(AI_MODE.enabled && aiOn()){ const r=await AI_MODE.reply(text,history); if(r) return r; }
   const q=encodeURIComponent(text);
