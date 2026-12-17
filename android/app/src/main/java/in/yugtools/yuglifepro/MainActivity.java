@@ -1,7 +1,14 @@
 package in.yugtools.yuglifepro;
 
 import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
+import android.location.Location;
+import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -12,6 +19,7 @@ import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -102,7 +110,18 @@ public class MainActivity extends AppCompatActivity {
                 Log.w(TAG, "load error: " + error.getDescription() + " for " + request.getUrl());
             }
         });
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                // The page's own geolocation (the weather card) is allowed exactly when the
+                // app holds the location permission the user already granted at first open.
+                boolean ok = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED;
+                callback.invoke(origin, ok, false);
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "YugNative");
 
         buildPrompt();
@@ -214,6 +233,12 @@ public class MainActivity extends AppCompatActivity {
                     if (!want.isEmpty()) requestPermissions(want.toArray(new String[0]), 41);
                     return "{\"asked\":true}";
                 }
+                if ("locationNow".equals(method)) {
+                    return locationNow();
+                }
+                if ("notify".equals(method)) {
+                    return postNotification(arg);
+                }
                 if ("openAppSettings".equals(method)) {
                     Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.parse("package:" + getPackageName()));
@@ -225,6 +250,97 @@ public class MainActivity extends AppCompatActivity {
                 return null;
             }
             return null; /* a method this shell does not have: the web app falls back */
+        }
+    }
+
+    /** The last position the phone already knows, as the bridge's locationNow contract expects. */
+    private String locationNow() {
+        JSONObject o = new JSONObject();
+        try {
+            boolean fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            boolean coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            if (!fine && !coarse) return null;
+            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            if (lm == null) return null;
+            Location best = null;
+            String[] providers = new String[]{
+                    LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER};
+            for (String provider : providers) {
+                Location l;
+                try {
+                    l = lm.getLastKnownLocation(provider);
+                } catch (SecurityException e) {
+                    continue;
+                } catch (Exception e) {
+                    continue;
+                }
+                if (l == null) continue;
+                if (best == null || l.getTime() > best.getTime()) best = l;
+            }
+            if (best == null) return null;
+            o.put("lat", best.getLatitude());
+            o.put("lon", best.getLongitude());
+            o.put("accuracy", best.hasAccuracy() ? best.getAccuracy() : 0);
+            o.put("at", new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", java.util.Locale.US)
+                    .format(new java.util.Date(best.getTime())));
+        } catch (Exception e) {
+            return null;
+        }
+        return o.toString();
+    }
+
+    /** "title|body" as the bridge sends it. One channel, so nothing piles up in Settings. */
+    private String postNotification(String arg) {
+        try {
+            String title = "YugLife OS";
+            String body = "";
+            if (arg != null) {
+                int bar = arg.indexOf('|');
+                if (bar >= 0) {
+                    title = arg.substring(0, bar);
+                    body = arg.substring(bar + 1);
+                } else {
+                    body = arg;
+                }
+            }
+            if (title.trim().isEmpty()) title = "YugLife OS";
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return null;
+            String channelId = "yuglife";
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                NotificationChannel ch = nm.getNotificationChannel(channelId);
+                if (ch == null) {
+                    ch = new NotificationChannel(channelId, "Reminders and air alerts",
+                            NotificationManager.IMPORTANCE_DEFAULT);
+                    ch.setDescription("Reminders you set, and the air quality warning.");
+                    nm.createNotificationChannel(ch);
+                }
+            }
+            if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                return "{\"shown\":false,\"reason\":\"permission\"}";
+            }
+            Intent open = new Intent(this, MainActivity.class);
+            open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+            PendingIntent tap = PendingIntent.getActivity(this, 0, open, flags);
+            Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? new Notification.Builder(this, channelId)
+                    : new Notification.Builder(this);
+            b.setContentTitle(title)
+                    .setContentText(body)
+                    .setStyle(new Notification.BigTextStyle().bigText(body))
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setAutoCancel(true)
+                    .setContentIntent(tap);
+            nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
+            return "{\"shown\":true}";
+        } catch (Exception e) {
+            return null;
         }
     }
 
