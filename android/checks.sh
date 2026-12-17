@@ -125,7 +125,35 @@ wait_text() { # regex, tries
 
 dump_texts() { ui; grep -oE '(text|content-desc)="[^"]{1,40}"' /tmp/ui.xml | sort -u | head -40 | tee -a "$REPORT"; }
 
-start_app() { adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/.SplashActivity" "$@" >/dev/null; sleep 7; }
+dismiss_dialogs() {
+  local i=0
+  while [ "$i" -lt 8 ]; do
+    ui
+    if grep -qE 'text="(While using the app|Allow|Got it|Only this time|Allow all|Don.t allow)"' /tmp/ui.xml; then
+      if tap_any 'While using the app' '^Allow$' '^Allow all$' '^Got it$' 'Only this time' >/dev/null 2>&1; then
+        say "dismissed a system dialog"; sleep 1
+      else
+        break
+      fi
+    else
+      break
+    fi
+    i=$((i + 1))
+  done
+}
+
+device_unlock() {
+  adb shell input keyevent 224 >/dev/null 2>&1
+  sleep 1
+  adb shell input swipe 540 1800 540 700 >/dev/null 2>&1
+  sleep 1
+  adb shell input text "$PIN"
+  sleep 1
+  adb shell input keyevent 66 >/dev/null 2>&1
+  sleep 2
+}
+
+start_app() { adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/.SplashActivity" "$@" >/dev/null; sleep 7; dismiss_dialogs; }
 
 unlock_app() {
   if ! wait_text 'Enter your password|Password|Type it again' 8; then
@@ -140,9 +168,12 @@ unlock_app() {
 
 say "=== 1. install and set up ==="
 adb install -r -t "$APK" >/dev/null 2>&1 && say "PASS: installed" || { say "FAIL: install"; fail=1; }
-for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do
-  adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1
+for p in $(adb shell dumpsys package "$PKG" 2>/dev/null | grep -oE 'android\.permission\.[A-Z_]+' | sort -u); do
+  adb shell pm grant "$PKG" "$p" >/dev/null 2>&1
 done
+adb shell svc power stayon true >/dev/null 2>&1
+adb shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
+say "permissions granted and the screen is kept awake"
 
 setup_app() {
   start_app
@@ -154,6 +185,7 @@ setup_app() {
   tap_below '^Type it again$' 90 && adb shell input text "$PIN"
   sleep 1
   tap_any '^Continue$' || { say "setup: no Continue on step 1"; return 1; }
+  dismiss_dialogs
   wait_text 'Security question|STEP 2|Answer' 10 || { say "setup: step 2 never appeared"; return 1; }
   tap_below 'Answer' 80 && adb shell input text "sweep"
   sleep 1
@@ -162,6 +194,7 @@ setup_app() {
   tap_any 'saved|I have|I wrote' || tap_below 'recovery' 120 || true
   sleep 1
   tap_any '^(Continue|Open YugLife OS|Open|Done|Finish|Start)$' || tap_any 'Open YugLife' || true
+  dismiss_dialogs
   if wait_text 'Net Worth|Good (morning|afternoon|evening)|Dashboard|Total balance' 15; then
     say "PASS: the app is set up and on the dashboard"; return 0
   fi
@@ -249,16 +282,22 @@ sleep 4
 shot 40-device-settings
 # go straight to the biometric enrolment screen; walking Settings by hand misses it on this image
 adb shell am start -a android.settings.BIOMETRIC_ENROLL >/dev/null 2>&1
-sleep 5
+sleep 6
+dismiss_dialogs
 shot 42-fingerprint-screen
 dump_texts
 tap_any 'Add fingerprint' 'Set up' 'Add a fingerprint' '^Add$' 'Get started' '^Next$' || say "NOTE: no add-fingerprint button"
 sleep 3
-if has_text 'PIN|password|pattern'; then
+# the enrolment screen asks for the device PIN first, twice
+if has_text 'device PIN|Re-enter|PIN to continue'; then
+  adb shell input text "$PIN"
+  sleep 1
+  adb shell input keyevent 61 >/dev/null 2>&1
+  sleep 1
   adb shell input text "$PIN"
   sleep 1
   tap_any '^(Next|Confirm|Continue|OK)$' || true
-  sleep 3
+  sleep 4
 fi
 shot 44-fingerprint-touch
 for i in $(seq 1 18); do
@@ -270,10 +309,15 @@ done
 tap_any '^(Done|Finish|Next|Save)$' || true
 sleep 3
 shot 46-fingerprint-done
+# the device lock screen cannot be photographed, so get back to an unlocked device
+device_unlock
+sleep 2
 adb shell dumpsys fingerprint > /tmp/fp.txt 2>/dev/null
-if grep -qiE 'enrolled|Enrollment' /tmp/fp.txt; then
+fpcount=$(grep -o '"count":[0-9]*' /tmp/fp.txt | head -1 | grep -o '[0-9]*$')
+say "fingerprints on the device: ${fpcount:-unknown}"
+if [ "${fpcount:-0}" -gt 0 ] || grep -qiE 'enrolled' /tmp/fp.txt; then
   say "PASS: the device reports an enrolled fingerprint"
-  grep -iE 'enrolled|Enrollment' /tmp/fp.txt | head -3 | tee -a "$REPORT"
+  grep -oE 'service":"FingerprintProvider[^}]*' /tmp/fp.txt | head -2 | tee -a "$REPORT"
 else
   say "FAIL: no enrolled fingerprint on the device"
   head -20 /tmp/fp.txt | tee -a "$REPORT"
