@@ -126,6 +126,8 @@ public class MainActivity extends AppCompatActivity {
 
         buildPrompt();
 
+        runProbe(getIntent() == null ? null : getIntent().getStringExtra("ygprobe"));
+
         handler.postDelayed(() -> reveal("ceiling"), SPLASH_CEILING_MS);
 
         if (savedInstanceState == null) {
@@ -342,6 +344,31 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * A probe used only by the build's own emulator run: it calls exactly the two
+     * methods the page's bridge calls and writes the answer to the log, so the
+     * location and notification paths are proven on a real install. Nothing is
+     * drawn on screen and a normal launch never reaches it.
+     */
+    private void runProbe(String what) {
+        if (what == null) return;
+        final String kind = what;
+        Log.i("YugProbe", "start " + kind);
+        new Thread(() -> {
+            try {
+                if ("location".equals(kind) || "both".equals(kind)) {
+                    Log.i("YugProbe", "location=" + String.valueOf(locationNow()));
+                }
+                if ("notify".equals(kind) || "both".equals(kind)) {
+                    Log.i("YugProbe", "notify=" + String.valueOf(postNotification(
+                            "Air quality alert|Delhi NCR air is unhealthy today. Keep the windows shut.")));
+                }
+            } catch (Throwable t) {
+                Log.i("YugProbe", "probe failed: " + t);
+            }
+        }, "yugprobe").start();
     }
 
     @Override
