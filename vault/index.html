@@ -1359,7 +1359,6 @@
         }
 
         async function useKeyHex(hex) {
-            console.log("YGV useKey len=" + ((hex || "").length));
             if (!hex || hex.length < 32) return false;
             const raw = hexToUint8Array(hex);
             vaultKey = await window.crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
@@ -1377,9 +1376,8 @@
         }
 
         window.addEventListener('message', function(e) {
-            console.log("YGV vmsg " + ((e.data && e.data.yg) || "") + " src_parent=" + (e.source === window.parent) + " origin=" + e.origin + " mine=" + location.origin);
             if (e.source !== window.parent) return;
-            if (e.origin !== location.origin) return;
+            if (e.origin !== location.origin && !(e.origin === 'null' && location.protocol === 'file:')) return;
             const m = e.data || {};
             if (m.yg === 'vault-key') useKeyHex(String(m.key || '')).catch(function() {});
             else if (m.yg === 'vault-lock') wipeVault();
