@@ -131,6 +131,14 @@ def main():
                     text = text.replace('"/' + m + '"', '"' + url + '"')
                     changed = True
                     break
+        # A stylesheet or script marked crossorigin is fetched as a CORS request. Inside the APK
+        # the page and its files are the same place on disk, and a file:// page has no origin, so
+        # the request is refused and the tool renders bare - Finance did exactly that. The
+        # attribute buys nothing here, so it goes.
+        stripped = re.sub(r'\s+crossorigin(="[^"]*")?', '', text)
+        if stripped != text:
+            text = stripped
+            changed = True
         if changed:
             page.write_text(text, encoding='utf-8')
             fixed += 1
