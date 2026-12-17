@@ -19,7 +19,10 @@ from pathlib import Path
 
 REPO = 'itsdolihemant/YugLifeOS-Pro'
 BRANCH = 'main'
-BASE = 'https://itsdolihemant.github.io/YugLifeOS-Pro/'
+# Raw from the repository, not the published site: Pages takes a minute to republish, and a
+# build that starts in that minute would copy a file list from one commit and file bodies
+# from another - which is how a page ends up pointing at a bundle that is not there yet.
+BASE = 'https://raw.githubusercontent.com/itsdolihemant/YugLifeOS-Pro/main/'
 OUT = Path(__file__).resolve().parent.parent / 'app/src/main/assets/www'
 
 # not part of the web app that runs on the phone
