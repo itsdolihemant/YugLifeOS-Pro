@@ -12,6 +12,7 @@ anything is missing. A partial sync that still exits 0 is worse than no sync.
 """
 import json
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -45,10 +46,19 @@ MUST_HAVE = [
 ]
 
 
-def fetch(url, timeout=90):
-    req = urllib.request.Request(url, headers={'User-Agent': 'yuglifeos-build'})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+def fetch(url, timeout=90, tries=4):
+    # GitHub Pages answers 503 now and then while it is republishing. A transient miss must
+    # not fail the build, but a file that is really gone still must - so retry, then raise.
+    last = None
+    for attempt in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'yuglifeos-build'})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception as e:
+            last = e
+            time.sleep(1.5 * (attempt + 1))
+    raise last
 
 
 def site_paths():
