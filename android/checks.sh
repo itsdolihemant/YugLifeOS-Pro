@@ -128,6 +128,9 @@ dump_texts() { ui; grep -oE '(text|content-desc)="[^"]{1,40}"' /tmp/ui.xml | sor
 start_app() { adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/.SplashActivity" "$@" >/dev/null; sleep 7; }
 
 unlock_app() {
+  if ! wait_text 'Enter your password|Password|Type it again' 8; then
+    say "unlock: no lock screen seen"; dump_texts; return 1
+  fi
   tap_below 'Password|password' 90 || true
   adb shell input text "$PIN"
   sleep 1
@@ -141,23 +144,35 @@ for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do
   adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1
 done
 
-start_app
-tap_below '^Password$' 90 && adb shell input text "$PIN"
-sleep 1
-tap_below '^Type it again$' 90 && adb shell input text "$PIN"
-sleep 1
-tap_any '^Continue$'
-sleep 3
-tap_below 'Answer' 80 && adb shell input text "sweep"
-sleep 1
-tap_any '^Continue$'
-sleep 3
-tap_any 'saved|I have|I wrote' || tap_below 'recovery' 120
-sleep 1
-tap_any '^(Continue|Open YugLife OS|Open|Done|Finish|Start)$' || tap_any 'Open YugLife'
-sleep 6
+setup_app() {
+  start_app
+  if ! wait_text 'Set your password|STEP 1|Type it again' 15; then
+    say "setup: the first-run screen never appeared"; dump_texts; return 1
+  fi
+  tap_below '^Password$' 90 && adb shell input text "$PIN"
+  sleep 1
+  tap_below '^Type it again$' 90 && adb shell input text "$PIN"
+  sleep 1
+  tap_any '^Continue$' || { say "setup: no Continue on step 1"; return 1; }
+  wait_text 'Security question|STEP 2|Answer' 10 || { say "setup: step 2 never appeared"; return 1; }
+  tap_below 'Answer' 80 && adb shell input text "sweep"
+  sleep 1
+  tap_any '^Continue$' || { say "setup: no Continue on step 2"; return 1; }
+  wait_text 'recovery|STEP 3|saved this key' 10 || { say "setup: step 3 never appeared"; return 1; }
+  tap_any 'saved|I have|I wrote' || tap_below 'recovery' 120 || true
+  sleep 1
+  tap_any '^(Continue|Open YugLife OS|Open|Done|Finish|Start)$' || tap_any 'Open YugLife' || true
+  if wait_text 'Net Worth|Good (morning|afternoon|evening)|Dashboard|Total balance' 15; then
+    say "PASS: the app is set up and on the dashboard"; return 0
+  fi
+  say "setup: the dashboard did not appear"; dump_texts; return 1
+}
+
+if ! setup_app; then
+  say "setup did not finish - retrying once"
+  setup_app || say "FAIL: first-run setup did not finish"
+fi
 shot 30-setup-done
-has_text 'Net Worth|Good (morning|afternoon|evening)|Dashboard' && say "PASS: dashboard after setup" || say "NOTE: dashboard text not found after setup"
 
 say "=== 2. every bundled page opened directly ==="
 open_page() {
@@ -189,12 +204,13 @@ start_app
 unlock_app
 shot 30b-after-unlock
 tap_any '^Tools$' || say "NOTE: Tools tab not found"
-sleep 3
+wait_text 'Vault|Finance|WorkTime' 8 || say "NOTE: the Tools grid did not list any tools"
 shot 30c-tools-grid
 
 say "=== 4. the Vault through the app: one PIN, then it opens ==="
 tap_any '^Vault$' || say "NOTE: Vault tile not found on the Tools grid"
-sleep 5
+wait_text 'Enter your password|Total Secured Items|Open the Vault' 10 || say "NOTE: neither a password box nor the Vault appeared"
+sleep 2
 shot 37-vault-pin-prompt
 ui
 prompts=$(grep -o 'Enter your password' /tmp/ui.xml | wc -l)
@@ -203,7 +219,7 @@ tap_below 'Enter your password' 90 || tap_below '^Password$' 90 || true
 adb shell input text "$PIN"
 sleep 1
 tap_any '^(Open|Continue)$' || true
-sleep 5
+wait_text 'Total Secured Items|Recent Entries|Add Item' 12 || true
 shot 38-vault-after-pin
 if has_text 'Total Secured Items|Recent Entries|Add Item|Total Records'; then
   say "PASS: the Vault opened after one PIN inside the APK"
@@ -218,7 +234,7 @@ unlock_app
 tap_any '^More$' || true
 sleep 1
 tap_any '^Settings$' || true
-sleep 3
+wait_text 'General|Fingerprint|Permissions' 8 || say "NOTE: the Settings screen did not open"
 shot 33-settings-general
 tap_any '^General$' || true
 sleep 3
@@ -231,17 +247,13 @@ adb shell locksettings set-pin "$PIN" >/dev/null 2>&1 && say "device lock set" |
 adb shell am start -a android.settings.SETTINGS >/dev/null
 sleep 4
 shot 40-device-settings
-tap_any '^Security' 'Security & privacy' || say "NOTE: Security entry not found"
-sleep 3
-shot 41-security
-dump_texts
-tap_any '^Fingerprint' 'Fingerprint & Face Unlock' 'Fingerprint Unlock' || say "NOTE: Fingerprint entry not found"
-sleep 3
+# go straight to the biometric enrolment screen; walking Settings by hand misses it on this image
+adb shell am start -a android.settings.BIOMETRIC_ENROLL >/dev/null 2>&1
+sleep 5
 shot 42-fingerprint-screen
 dump_texts
-tap_any 'Add fingerprint' 'Set up' 'Add a fingerprint' '^Add$' 'Get started' || say "NOTE: no add-fingerprint button"
+tap_any 'Add fingerprint' 'Set up' 'Add a fingerprint' '^Add$' 'Get started' '^Next$' || say "NOTE: no add-fingerprint button"
 sleep 3
-shot 43-fingerprint-enrol-start
 if has_text 'PIN|password|pattern'; then
   adb shell input text "$PIN"
   sleep 1
@@ -288,7 +300,7 @@ sleep 3
 shot 48-dashboard
 
 # a good touch: the eye button must reveal the amounts with no PIN card
-tap_any 'eye|show|hide|amount' || say "NOTE: eye button not found"
+tap_any 'Show amount|Hide amount|show|hide' || say "NOTE: eye button not found"
 sleep 3
 shot 49-bio-prompt
 adb emu finger touch 1 >/dev/null 2>&1
@@ -302,7 +314,7 @@ else
 fi
 
 # a bad touch: an unenrolled finger must fall back to the PIN card
-tap_any 'eye|show|hide|amount' || true
+tap_any 'Show amount|Hide amount|show|hide' || true
 sleep 3
 adb emu finger touch 7 >/dev/null 2>&1
 sleep 9
