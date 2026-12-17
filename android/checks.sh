@@ -312,30 +312,6 @@ adb shell dumpsys package com.google.android.apps.healthdata 2>/dev/null | grep 
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
 sleep 2
 
-echo "=== the Vault asks for the password again ==="
-clear_dialogs
-shot 6c-after-dialogs
-tap_text '^Tools$' || tap_text 'Vault'
-sleep 2
-shot 7-tools
-tap_text 'Vault'
-sleep 2
-tap_text 'Vault'
-sleep 3
-shot 8-vault-prompt
-ui
-if grep -qiE 'password|Password' /tmp/ui.xml; then
-  echo "PASS: the Vault asked for the password"
-else
-  echo "NOTE: no password prompt seen on the Vault screen; see shot 8"
-fi
-tap_below 'Password|password|Enter your' 90 || true
-adb shell input text "$PIN"
-sleep 1
-tap_text '^(Open|Continue|Unlock)$'
-sleep 4
-shot 9-vault-open
-
 echo "=== every tool opens from the APK ==="
 tap_text '^Tools$' >/dev/null 2>&1 || true
 sleep 3
@@ -443,6 +419,30 @@ if grep -qiE 'Enter your password|password' /tmp/ui.xml; then
 else
   echo "no password card on screen after the eye tap"
 fi
+
+echo "=== the Vault asks for the password again ==="
+clear_dialogs
+shot 6c-after-dialogs
+tap_text '^Tools$' || tap_text 'Vault'
+sleep 2
+shot 7-tools
+tap_text 'Vault'
+sleep 2
+tap_text 'Vault'
+sleep 3
+shot 8-vault-prompt
+ui
+if grep -qiE 'password|Password' /tmp/ui.xml; then
+  echo "PASS: the Vault asked for the password"
+else
+  echo "NOTE: no password prompt seen on the Vault screen; see shot 8"
+fi
+tap_below 'Password|password|Enter your' 90 || true
+adb shell input text "$PIN"
+sleep 1
+tap_text '^(Open|Continue|Unlock)$'
+sleep 4
+shot 9-vault-open
 
 echo "=== version ==="
 adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1
