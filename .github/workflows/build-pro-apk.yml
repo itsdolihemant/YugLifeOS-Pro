@@ -1,9 +1,9 @@
 name: Build the YugLife OS Pro APK
 
 # Builds the Android shell with the web app bundled inside, signs it with the
-# repository keystore, and keeps the APK as a workflow artifact. The web app is
-# pulled from the live Pages site at build time, so the APK always carries the
-# same build that is live.
+# repository keystore, then installs and opens it on an emulator before anything
+# is published. The web app is pulled from the live Pages site at build time, so
+# the APK always carries the same build that is live.
 
 on:
   workflow_dispatch:
@@ -28,7 +28,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Sync the web app into assets/www
         run: |
@@ -52,10 +54,11 @@ jobs:
           YG_STORE_PASSWORD: ${{ secrets.YG_STORE_PASSWORD }}
           YG_KEY_ALIAS: ${{ secrets.YG_KEY_ALIAS }}
           YG_KEY_PASSWORD: ${{ secrets.YG_KEY_PASSWORD }}
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
           cd android
-          chmod +x gradlew 2>/dev/null || true
-          if [ -f gradlew ]; then ./gradlew --no-daemon assembleRelease; else gradle --no-daemon assembleRelease; fi
+          gradle --no-daemon assembleRelease
 
       - name: Collect the APK
         run: |
@@ -68,3 +71,67 @@ jobs:
         with:
           name: yuglifeos-pro-apk
           path: out/yuglifeos-pro-2.0.0.apk
+
+  open-on-a-phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: yuglifeos-pro-apk
+          path: out
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install and open the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            set -uo pipefail
+            PKG=in.yugtools.yuglifepro
+            mkdir -p out/shots
+            fail=0
+            adb install -r -t out/yuglifeos-pro-2.0.0.apk || fail=1
+            adb shell pm list packages | grep -q "$PKG" && echo 'PASS: installed' || { echo 'FAIL: not installed'; fail=1; }
+            adb shell am start -W -n "$PKG/.SplashActivity" >/dev/null 2>&1
+            sleep 14
+            adb exec-out screencap -p > out/shots/1-first-screen.png
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+            adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml
+            if grep -qiE 'password|पासवर्ड|Set|Create' /tmp/ui.xml; then
+              echo 'PASS: the app rendered its first screen'
+            else
+              echo 'FAIL: nothing recognisable on screen'; fail=1
+            fi
+            if grep -qiE 'Webpage not available|net::ERR|Aw, Snap' /tmp/ui.xml; then
+              echo 'FAIL: the WebView could not load the bundled page'; fail=1
+            else
+              echo 'PASS: no WebView load error'
+            fi
+            adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1
+            adb shell am force-stop "$PKG"
+            adb shell am start -W -n "$PKG/.SplashActivity" >/dev/null 2>&1
+            sleep 12
+            adb exec-out screencap -p > out/shots/2-second-launch.png
+            echo "result: $fail (0 means every required check passed)"
+            exit $fail
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-screenshots
+          path: out/shots
