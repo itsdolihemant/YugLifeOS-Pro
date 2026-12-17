@@ -40,6 +40,17 @@ jobs:
           test -f "android/app/src/main/assets/www/$(grep -o 'assets/app\.[a-z0-9]*\.js' android/app/src/main/assets/www/index.html | head -1)" \
             || { echo 'FAIL: the bundled page points at a file that is not there'; exit 1; }
 
+      - name: Check the bundled web app is complete
+        run: |
+          cd android/app/src/main/assets/www
+          for p in index.html vault/index.html diary/index.html calculator/index.html \
+                   calendar/index.html contacts/index.html finance/index.html resume-builder/index.html \
+                   assets/health-logo-128.jpg assets/yugfinance-logo-128.jpg assets/yugtime-logo-128.jpg; do
+            test -f "$p" || { echo "FAIL: $p is not in the bundle"; exit 1; }
+          done
+          echo "bundled web files: $(find . -type f | wc -l)"
+          echo "bundled size: $(du -sh . | cut -f1)"
+
       - name: Decode the signing key
         env:
           KEYSTORE_B64: ${{ secrets.YG_KEYSTORE_B64 }}
