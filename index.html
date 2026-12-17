@@ -31,7 +31,7 @@
 <script src="assets/locale-legal.20261217a.js" defer></script>
 <script src="assets/policy-fix.20261217a.js" defer></script>
 <script src="assets/i18n-greet.20261217b.js" defer></script>
-<script src="assets/app.20261217e.js" defer></script>
+<script src="assets/app.20261217f.js" defer></script>
 <style>
 /* an old tool takes the whole screen while it is open; Pro's header and bar stay out of it */
 .tool-full{position:fixed;inset:0;z-index:9000;background:#f6f8fb}
@@ -225,6 +225,15 @@
 <style id="wformcss">
 .wform{display:flex;gap:6px;margin-top:6px;justify-content:center}
 .wform .input{flex:1;min-width:0}
+</style>
+<style id="privacycss">
+/* eye toggle on the money cards, and the small PIN prompt it uses */
+.heye{flex:none;margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgba(37,99,235,.10);color:#2563eb;font-size:15px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pinov{position:fixed;inset:0;z-index:9500;background:rgba(15,27,45,.45);display:flex;align-items:center;justify-content:center;padding:18px}
+.pincard{background:#fff;border-radius:18px;padding:18px 16px;width:100%;max-width:330px;box-shadow:0 18px 50px rgba(15,27,45,.28);display:flex;flex-direction:column;gap:10px;text-align:center}
+.pincard b{font-size:16px}
+.pincard .actions{display:flex;gap:8px;justify-content:center}
+.pincard .err{color:#dc2626;font-size:13px;min-height:16px}
 </style>
 <style id="wrefreshcss">
 /* manual weather refresh, top right of the card */
