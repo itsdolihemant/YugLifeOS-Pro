@@ -333,6 +333,12 @@ if has_text 'device PIN|Re-enter|PIN to continue|Confirm your PIN'; then
   sleep 5
   dump_texts
 fi
+tap_any 'Set up Pixel Imprint' 'Set up fingerprint' 'Get started' '^Set up$' || say "NOTE: no start-enrolment button"
+sleep 3
+shot 43b-enrol-intro
+dump_texts
+tap_any 'How it works' '^MORE$' '^Next$' '^Continue$' '^I agree$' '^Get started$' || true
+sleep 3
 tap_any 'Add fingerprint' 'Set up' 'Get started' '^Add$' '^Next$' || true
 sleep 2
 shot 44-fingerprint-touch
@@ -367,13 +373,22 @@ unlock_app
 tap_any '^More$' || true
 sleep 1
 tap_any '^Settings$' || true
+wait_text 'General|Fingerprint|Permissions' 8 || true
+adb shell input swipe 540 1400 540 700 >/dev/null 2>&1
 sleep 2
-tap_any 'currency, theme, language' '^General$' || true
-sleep 2
-shot 47a-general-inside
+shot 47a-settings-scrolled
 dump_texts
-tap_any 'Fingerprint' || true
-sleep 2
+if ! tap_any 'Fingerprint' 'Fingerprint unlock'; then
+  say "no fingerprint row on the Settings hub; opening General"
+  adb shell input swipe 540 700 540 1500 >/dev/null 2>&1
+  sleep 2
+  tap_below '^General$' 60 || tap_any 'auto-lock' 'currency' || true
+  sleep 3
+  shot 47a2-general-inside
+  dump_texts
+  tap_any 'Fingerprint' 'Fingerprint unlock' || true
+  sleep 2
+fi
 shot 47-switch-on
 has_text 'Fingerprint' && say "switch screen photographed" || say "NOTE: switch screen text not found"
 # back to the dashboard
