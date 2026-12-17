@@ -117,12 +117,14 @@ for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS ACTIVITY
   adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1
   echo "grant $p: $(adb shell dumpsys package "$PKG" | grep -c "android.permission.$p: granted=true")"
 done
+adb shell cmd location set-location-enabled true 2>&1 | sed 's/^/location-enabled: /'
 adb shell settings put secure location_mode 3 >/dev/null 2>&1
 for i in 1 2 3; do
-  adb emu geo fix 77.0266 28.4595 >/dev/null 2>&1
+  echo "geo fix: $(adb emu geo fix 77.0266 28.4595 2>&1)"
   sleep 3
 done
 echo "mock position sent: 28.4595,77.0266 (Gurugram)"
+adb shell dumpsys location 2>/dev/null | grep -iE 'last location|gps provider' | head -5
 
 echo "=== cold start: time to the first painted frame ==="
 adb shell am force-stop "$PKG"
@@ -178,9 +180,9 @@ shot 2-warm-start
 echo "=== the bridge: does the app get a real position? ==="
 adb shell am force-stop "$PKG"
 adb logcat -c
-adb shell am start -n "$PKG/.SplashActivity" -e ygprobe location >/dev/null
-sleep 9
-LOC=$(adb logcat -d -s YugProbe:I | tr -d '\r' | grep 'location=' | tail -1)
+adb shell am start -n "$PKG/.SplashActivity" -e ygprobe both >/dev/null
+sleep 20
+LOC=$(adb logcat -d -s YugProbe:I | tr -d '\r' | grep -E 'locationNow=|locationGet=' | tr '\n' ' ')
 echo "PROBE ${LOC:-no location line in the log}"
 case "$LOC" in
   *'"lat"'*) echo "PASS: the app read a real position from the phone" ;;
