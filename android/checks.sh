@@ -254,7 +254,9 @@ sleep 1
 tap_any '^(Open|Continue)$' || true
 wait_text 'Total Secured Items|Recent Entries|Add Item' 12 || true
 shot 38-vault-after-pin
-if has_text 'Total Secured Items|Recent Entries|Add Item|Total Records'; then
+if has_text 'Open the Vault from the app'; then
+  say "FAIL: the Vault is showing its locked panel - the app never handed it the key"; fail=1
+elif has_text 'Total Secured Items'; then
   say "PASS: the Vault opened after one PIN inside the APK"
 else
   say "FAIL: the Vault did not open after the PIN inside the APK"; fail=1
@@ -297,19 +299,23 @@ dump_texts
 tap_any 'Add fingerprint' 'Set up' 'Add a fingerprint' '^Add$' 'Get started' '^Next$' || say "NOTE: no add-fingerprint button"
 sleep 3
 # the enrolment screen asks for the device PIN first, twice
+type_pin_keypad() {
+  local d
+  for d in 7 3 5 1 9 4; do
+    tap_any "^$d\$" >/dev/null 2>&1
+    sleep 0.4
+  done
+}
 if has_text 'device PIN|Re-enter|PIN to continue|Confirm your PIN'; then
-  say "the enrolment screen wants the device PIN"
-  adb shell input tap 540 900 >/dev/null 2>&1
-  sleep 1
-  adb shell input text "$PIN"
+  say "the enrolment screen wants the device PIN; typing it on the keypad"
+  type_pin_keypad
   sleep 1
   if has_text 'Re-enter your PIN'; then
-    adb shell input keyevent 61 >/dev/null 2>&1
-    sleep 1
-    adb shell input text "$PIN"
+    say "the screen wants the PIN a second time"
+    type_pin_keypad
     sleep 1
   fi
-  tap_any '^(Next|Confirm|Continue|OK)$' || true
+  tap_any '^(Next|Confirm|Continue|OK|Done)$' || true
   sleep 4
   dump_texts
 fi
@@ -402,7 +408,9 @@ say "biometric prompt nodes: $bio_prompts"
 adb emu finger touch 1 >/dev/null 2>&1
 sleep 6
 shot 53-vault-after-bio
-if has_text 'Total Secured Items|Recent Entries|Add Item'; then
+if has_text 'Open the Vault from the app'; then
+  say "FAIL: the Vault shows its locked panel with the fingerprint switch on"; fail=1
+elif has_text 'Total Secured Items'; then
   say "PASS: the Vault opened with the fingerprint switch on"
 else
   say "FAIL: the Vault did not open with the fingerprint switch on"; fail=1
