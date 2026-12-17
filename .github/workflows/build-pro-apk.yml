@@ -1,14 +1,17 @@
-name: Build the YugLife OS APK
+name: Build the YugLife OS Pro APK
 
-# Builds the shell with the web app bundled inside, signs it, and keeps the
-# APK as a workflow artifact plus a release asset. No secret is needed for a
-# debug build; a release build reads the keystore from repository secrets.
+# Builds the Android shell with the web app bundled inside, signs it with the
+# repository keystore, and keeps the APK as a workflow artifact. The web app is
+# pulled from the live Pages site at build time, so the APK always carries the
+# same build that is live.
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pro/**', '.github/workflows/build-pro-apk.yml']
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-pro-apk.yml'
 
 permissions:
   contents: write
@@ -29,9 +32,11 @@ jobs:
 
       - name: Sync the web app into assets/www
         run: |
-          python3 pro/tools/sync_web.py
-          du -sh pro/app/src/main/assets/www
-          grep -o 'assets/app\.[a-z0-9]*\.js' pro/app/src/main/assets/www/index.html | sort -u
+          python3 android/tools/sync_web.py
+          du -sh android/app/src/main/assets/www
+          grep -o 'assets/app\.[a-z0-9]*\.js' android/app/src/main/assets/www/index.html | sort -u
+          test -f "android/app/src/main/assets/www/$(grep -o 'assets/app\.[a-z0-9]*\.js' android/app/src/main/assets/www/index.html | head -1)" \
+            || { echo 'FAIL: the bundled page points at a file that is not there'; exit 1; }
 
       - name: Decode the signing key
         env:
@@ -48,14 +53,14 @@ jobs:
           YG_KEY_ALIAS: ${{ secrets.YG_KEY_ALIAS }}
           YG_KEY_PASSWORD: ${{ secrets.YG_KEY_PASSWORD }}
         run: |
-          cd pro
+          cd android
           chmod +x gradlew 2>/dev/null || true
           if [ -f gradlew ]; then ./gradlew --no-daemon assembleRelease; else gradle --no-daemon assembleRelease; fi
 
       - name: Collect the APK
         run: |
           mkdir -p out
-          cp pro/app/build/outputs/apk/release/app-release.apk out/yuglifeos-pro-2.0.0.apk
+          cp android/app/build/outputs/apk/release/app-release.apk out/yuglifeos-pro-2.0.0.apk
           ls -l out
           sha256sum out/yuglifeos-pro-2.0.0.apk
 
