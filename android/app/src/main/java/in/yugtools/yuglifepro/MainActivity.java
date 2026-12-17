@@ -5,12 +5,21 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
+import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -26,20 +35,43 @@ import java.util.concurrent.Executor;
 /**
  * The shell around the bundled web app. It serves assets/www, answers the
  * window.YugNative bridge the web app already speaks, and puts the phone's
- * fingerprint (or the phone's own PIN) in front of anything the web app marks
- * as sensitive. The lock itself lives in the web app; this class only answers.
+ * fingerprint (or the phone's own PIN) in front of anything the web app marks as
+ * sensitive. The lock itself lives in the web app; this class only answers.
+ *
+ * The branded splash stays up until the WebView has actually painted its first
+ * frame, so nobody sees a white screen while 2.6 MB of assets are parsed. If the
+ * page never reports a frame, a 20 second ceiling shows the app anyway rather
+ * than trapping him on the splash.
  */
 public class MainActivity extends AppCompatActivity {
 
+    private static final String TAG = "YugSplash";
+    private static final long SPLASH_CEILING_MS = 20000;
+
     private WebView web;
+    private FrameLayout root;
+    private View splash;
+    private boolean revealed;
+    private long startedAt;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
     private BiometricPrompt prompt;
     private BiometricPrompt.PromptInfo promptInfo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        startedAt = SystemClock.uptimeMillis();
         super.onCreate(savedInstanceState);
+
+        root = new FrameLayout(this);
         web = new WebView(this);
-        setContentView(web);
+        root.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        splash = getLayoutInflater().inflate(R.layout.activity_splash, root, false);
+        root.addView(splash, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -50,17 +82,56 @@ public class MainActivity extends AppCompatActivity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportZoom(false);
 
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                // the WebView has committed its first frame: drop the splash on the next one
+                view.postOnAnimation(() -> reveal("first frame"));
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                // belt and braces for a WebView that never reports a committed frame
+                view.evaluateJavascript(
+                        "requestAnimationFrame(function(){document.title=document.title;});", null);
+                view.postOnAnimation(() -> reveal("page finished"));
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                Log.w(TAG, "load error: " + error.getDescription() + " for " + request.getUrl());
+            }
+        });
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Bridge(), "YugNative");
 
         buildPrompt();
 
+        handler.postDelayed(() -> reveal("ceiling"), SPLASH_CEILING_MS);
+
         if (savedInstanceState == null) {
             web.loadUrl("file:///android_asset/www/index.html");
         } else {
             web.restoreState(savedInstanceState);
+            reveal("restored state");
         }
+    }
+
+    private void reveal(String path) {
+        if (revealed) return;
+        revealed = true;
+        long ms = SystemClock.uptimeMillis() - startedAt;
+        Log.i(TAG, "splash path=" + path + " first-paint-ms=" + ms);
+        handler.removeCallbacksAndMessages(null);
+        if (splash == null) return;
+        final View going = splash;
+        splash = null;
+        going.animate().alpha(0f).setDuration(150).withEndAction(() -> {
+            try {
+                root.removeView(going);
+            } catch (Exception ignored) {
+            }
+        });
     }
 
     private void buildPrompt() {
