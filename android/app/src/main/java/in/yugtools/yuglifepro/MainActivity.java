@@ -29,15 +29,19 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
+import androidx.health.connect.client.PermissionController;
 
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.Executor;
 
 /**
@@ -62,6 +66,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean revealed;
     private long startedAt;
     private final Handler handler = new Handler(Looper.getMainLooper());
+
+    private ActivityResultLauncher<Set<String>> healthLauncher;
 
     private BiometricPrompt prompt;
     private BiometricPrompt.PromptInfo promptInfo;
@@ -126,6 +132,22 @@ public class MainActivity extends AppCompatActivity {
 
         buildPrompt();
 
+        // Health Connect's own screen: Google asks which types may be read, and the answer
+        // comes back here. Registered before the screen starts, as Android requires.
+        healthLauncher = registerForActivityResult(
+                PermissionController.INSTANCE.createRequestPermissionResultContract(),
+                granted -> {
+                    StringBuilder sb = new StringBuilder("[");
+                    if (granted != null) {
+                        for (String g : granted) {
+                            if (sb.length() > 1) sb.append(',');
+                            sb.append(JSONObject.quote(g));
+                        }
+                    }
+                    sb.append(']');
+                    deliverHealth("{\"asked\":true,\"granted\":" + sb + "}");
+                });
+
         runProbe(getIntent() == null ? null : getIntent().getStringExtra("ygprobe"));
 
         handler.postDelayed(() -> reveal("ceiling"), SPLASH_CEILING_MS);
@@ -183,6 +205,27 @@ public class MainActivity extends AppCompatActivity {
                 .build();
     }
 
+    /** A position that was asked for now, delivered when it arrives. */
+    private void deliverLocation(String json) {
+        final String body = json == null ? "null" : json;
+        runOnUiThread(() -> {
+            if (web != null) {
+                web.evaluateJavascript("window.YugLocationResult && window.YugLocationResult(" + body + ");", null);
+            }
+        });
+    }
+
+    /** Health answers arrive later than the call that asked for them, so they land here. */
+    private void deliverHealth(String json) {
+        final String body = json == null ? "{}" : json;
+        runOnUiThread(() -> {
+            if (web != null) {
+                web.evaluateJavascript("window.YugHealthResult && window.YugHealthResult("
+                        + JSONObject.quote(body) + ");", null);
+            }
+        });
+    }
+
     private void answerBio(boolean ok, String message) {
         String js = "window.YugBioResult && window.YugBioResult(" + (ok ? "true" : "false")
                 + "," + JSONObject.quote(message) + ");";
@@ -235,8 +278,49 @@ public class MainActivity extends AppCompatActivity {
                     if (!want.isEmpty()) requestPermissions(want.toArray(new String[0]), 41);
                     return "{\"asked\":true}";
                 }
+                if ("healthStatus".equals(method)) {
+                    return HealthRead.INSTANCE.statusJson(MainActivity.this);
+                }
+                if ("healthGranted".equals(method)) {
+                    HealthRead.INSTANCE.granted(MainActivity.this, MainActivity.this::deliverHealth);
+                    return "{\"asked\":true}";
+                }
+                if ("healthAsk".equals(method)) {
+                    runOnUiThread(() -> {
+                        if (healthLauncher != null) {
+                            healthLauncher.launch(new HashSet<>(HealthRead.INSTANCE.getPermissions()));
+                        }
+                    });
+                    return "{\"asked\":true}";
+                }
+                if ("healthRead".equals(method)) {
+                    int days = 7;
+                    try {
+                        if (arg != null && !arg.trim().isEmpty()) days = Integer.parseInt(arg.trim());
+                    } catch (Exception ignored) {
+                    }
+                    HealthRead.INSTANCE.read(MainActivity.this, days, MainActivity.this::deliverHealth);
+                    return "{\"asked\":true}";
+                }
+                if ("openHealthConnect".equals(method)) {
+                    // Health Connect is not installed: send him to the Play Store app that provides it.
+                    Intent store = new Intent(Intent.ACTION_VIEW,
+                            Uri.parse("market://details?id=com.google.android.apps.healthdata"));
+                    store.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try {
+                        startActivity(store);
+                    } catch (Exception e) {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(
+                                "https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata")));
+                    }
+                    return "{\"opened\":true}";
+                }
                 if ("locationNow".equals(method)) {
                     return locationNow();
+                }
+                if ("locationGet".equals(method)) {
+                    locationGet(MainActivity.this::deliverLocation);
+                    return "{\"asked\":true}";
                 }
                 if ("notify".equals(method)) {
                     return postNotification(arg);
@@ -257,13 +341,16 @@ public class MainActivity extends AppCompatActivity {
 
     /** The last position the phone already knows, as the bridge's locationNow contract expects. */
     private String locationNow() {
-        JSONObject o = new JSONObject();
+        boolean fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        boolean coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (!fine && !coarse) return null;
+        return locJson(lastKnown());
+    }
+
+    private Location lastKnown() {
         try {
-            boolean fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-                    == android.content.pm.PackageManager.PERMISSION_GRANTED;
-            boolean coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
-                    == android.content.pm.PackageManager.PERMISSION_GRANTED;
-            if (!fine && !coarse) return null;
             LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
             if (lm == null) return null;
             Location best = null;
@@ -273,24 +360,82 @@ public class MainActivity extends AppCompatActivity {
                 Location l;
                 try {
                     l = lm.getLastKnownLocation(provider);
-                } catch (SecurityException e) {
-                    continue;
                 } catch (Exception e) {
                     continue;
                 }
                 if (l == null) continue;
                 if (best == null || l.getTime() > best.getTime()) best = l;
             }
-            if (best == null) return null;
-            o.put("lat", best.getLatitude());
-            o.put("lon", best.getLongitude());
-            o.put("accuracy", best.hasAccuracy() ? best.getAccuracy() : 0);
+            return best;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String locJson(Location l) {
+        if (l == null) return null;
+        JSONObject o = new JSONObject();
+        try {
+            o.put("lat", l.getLatitude());
+            o.put("lon", l.getLongitude());
+            o.put("accuracy", l.hasAccuracy() ? l.getAccuracy() : 0);
             o.put("at", new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", java.util.Locale.US)
-                    .format(new java.util.Date(best.getTime())));
+                    .format(new java.util.Date(l.getTime())));
+            o.put("fresh", false);
         } catch (Exception e) {
             return null;
         }
         return o.toString();
+    }
+
+    /**
+     * A position asked for now rather than the one already cached: the first open on a
+     * new phone has nothing cached. Waits at most 12 seconds, then answers with whatever
+     * the phone already knows, or nothing at all rather than a made-up place.
+     */
+    private void locationGet(JsonCb cb) {
+        boolean fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        boolean coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (!fine && !coarse) {
+            cb.done(null);
+            return;
+        }
+        final LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) {
+            cb.done(locJson(lastKnown()));
+            return;
+        }
+        final String provider = fine ? LocationManager.GPS_PROVIDER : LocationManager.NETWORK_PROVIDER;
+        final boolean[] settled = {false};
+        final Handler main = new Handler(Looper.getMainLooper());
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                lm.getCurrentLocation(provider, null, ContextCompat.getMainExecutor(this), loc -> {
+                    synchronized (settled) {
+                        if (settled[0]) return;
+                        settled[0] = true;
+                    }
+                    String json = locJson(loc);
+                    if (json == null) json = locJson(lastKnown());
+                    cb.done(json);
+                });
+            } catch (Exception e) {
+                cb.done(locJson(lastKnown()));
+                return;
+            }
+        } else {
+            cb.done(locJson(lastKnown()));
+            return;
+        }
+        main.postDelayed(() -> {
+            synchronized (settled) {
+                if (settled[0]) return;
+                settled[0] = true;
+            }
+            cb.done(locJson(lastKnown()));
+        }, 12000);
     }
 
     /** "title|body" as the bridge sends it. One channel, so nothing piles up in Settings. */
@@ -359,7 +504,8 @@ public class MainActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 if ("location".equals(kind) || "both".equals(kind)) {
-                    Log.i("YugProbe", "location=" + String.valueOf(locationNow()));
+                    Log.i("YugProbe", "locationNow=" + String.valueOf(locationNow()));
+                    locationGet(json -> Log.i("YugProbe", "locationGet=" + String.valueOf(json)));
                 }
                 if ("notify".equals(kind) || "both".equals(kind)) {
                     Log.i("YugProbe", "notify=" + String.valueOf(postNotification(
