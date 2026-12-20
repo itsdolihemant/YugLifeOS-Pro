@@ -945,6 +945,41 @@
             }
         }
     }
+
+    /* Nothing that has passed stays behind. A reminder is gone once its time has gone; a task
+       is gone once its day is over, or its time if it had one. No history is kept, by his ask. */
+    function pruneCalendar() {
+        try {
+            var raw = localStorage.getItem("yuglife_calendar");
+            if (!raw) return 0;
+            var list = JSON.parse(raw);
+            if (!Array.isArray(list)) return 0;
+            var now = Date.now(), gone = 0;
+            var keep = list.filter(function(e) {
+                if (!e || !e.date) return false;
+                var day = String(e.date).slice(0, 10);
+                var hm = String(e.time || "");
+                var at = new Date(day + "T" + (/^\d{1,2}:\d{2}/.test(hm) ? hm : "23:59") + ":00").getTime();
+                if (!isFinite(at)) return true;
+                if (at < now) { gone++; return false; }
+                return true;
+            });
+            if (gone) localStorage.setItem("yuglife_calendar", JSON.stringify(keep));
+            return gone;
+        } catch (e) { return 0; }
+    }
+    async function pruneTasks(list) {
+        var now = new Date(), today = I(now), hhmm = now.toTimeString().slice(0, 5);
+        for (var i = 0; i < (list || []).length; i++) {
+            var t = list[i];
+            if (!t || !t.due) continue;
+            var due = et(t.due);
+            var passed = t.time ? (due < today || (due === today && String(t.time) < hhmm)) : due < today;
+            if (!passed) continue;
+            try { await window.YugCore.store.remove("utilities", t.id); } catch (e) {}
+        }
+    }
+
     var K = !1;
     var Z = {
         health: null,
@@ -1670,7 +1705,7 @@
     }
     var Wt = 2, Jt = 25e4, Ut = "ylp_last_backup";
     function Xt(t) {
-        return /^(ylp_|yug_|wtp_)/.test(String(t || ""));
+        return /^(ylp_|yug_|yuglife_|yugtools\.|yg_|wtp_|empty_diary_)/.test(String(t || ""));
     }
     function Qt() {
         var t = [];
@@ -2016,6 +2051,7 @@
                         Z.work = null;
                     }
                     try {
+                        pruneCalendar();
                         var n = $("yuglife_calendar"), i = tt();
                         /* A reminder is not an event. Everything the calendar adds today is a
                            reminder, so it belongs in the reminder card and never in Today Special. */
@@ -2055,6 +2091,7 @@
                     } catch (e) {
                         t = [];
                     }
+                    try { await pruneTasks(t); } catch (e) {}
                     var e = tt(), a = t.filter(function(t) {
                         var a = ft(t);
                         return !t.done && (!a || a <= e);
