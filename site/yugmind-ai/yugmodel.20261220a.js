@@ -1,0 +1,173 @@
+/* YugMind local model manager + router. 20261220a
+   Downloads a GGUF model into this device's browser storage, with resume,
+   progress, one active model, and a delete button.
+   Router: decides per question whether it goes to the cloud AI or the local model.
+   Money figures never come from either model; the rule layer answers those. */
+(function () {
+  "use strict";
+  var KEY_ACTIVE = "ylp_llm_active";
+  var KEY_PART = "ylp_llm_partial_";
+  var DIR = "yugmodels";
+
+  var MODELS = [
+    { id: "qwen3-0.6b", name: "Qwen3 0.6B", bytes: 396705472, note: "smallest",
+      url: "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf", file: "Qwen3-0.6B-Q4_K_M.gguf" },
+    { id: "gemma3-1b", name: "Gemma 3 1B", bytes: 806058272, note: "light",
+      url: "https://huggingface.co/unsloth/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf", file: "gemma-3-1b-it-Q4_K_M.gguf" },
+    { id: "qwen3-1.7b", name: "Qwen3 1.7B", bytes: 1107409472, note: "recommended",
+      url: "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf", file: "Qwen3-1.7B-Q4_K_M.gguf" },
+    { id: "qwen3-4b", name: "Qwen3 4B", bytes: 2497281312, note: "heaviest",
+      url: "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf", file: "Qwen3-4B-Q4_K_M.gguf" }
+  ];
+
+  function gb(b) { return (b / 1000000000).toFixed(b < 1000000000 ? 2 : 1) + " GB"; }
+
+  function opfs() {
+    if (!navigator.storage || !navigator.storage.getDirectory) return Promise.reject(new Error("no-opfs"));
+    return navigator.storage.getDirectory().then(function (root) { return root.getDirectoryHandle(DIR, { create: true }); });
+  }
+  function modelHandle(name) { return opfs().then(function (d) { return d.getFileHandle(name, { create: false }); }); }
+
+  function has(id) {
+    var m = byId(id);
+    if (!m) return Promise.resolve(false);
+    return modelHandle(m.file).then(function () { return true; }).catch(function () { return false; });
+  }
+
+  function byId(id) { for (var i = 0; i < MODELS.length; i++) if (MODELS[i].id === id) return MODELS[i]; return null; }
+
+  function partialSize(m) {
+    return opfs().then(function (d) {
+      return d.getFileHandle(m.file + ".part", { create: false }).then(function (h) { return h.getFile(); })
+        .then(function (f) { return f.size; }).catch(function () { return 0; });
+    }).catch(function () { return 0; });
+  }
+
+  /* Download with resume: keeps a .part file, asks the server only for the rest. */
+  function download(id, onProgress) {
+    var m = byId(id);
+    if (!m) return Promise.reject(new Error("unknown-model"));
+    return opfs().then(function (d) {
+      return partialSize(m).then(function (have) {
+        var headers = have > 0 ? { Range: "bytes=" + have + "-" } : {};
+        return fetch(m.url, { headers: headers }).then(function (res) {
+          if (!res.ok && res.status !== 206) throw new Error("http " + res.status);
+          var total = m.bytes;
+          var cr = res.headers.get("content-range");
+          if (cr) { var t = /\/(\d+)/.exec(cr); if (t) total = Number(t[1]); }
+          var reader = res.body.getReader();
+          var written = have;
+          return d.getFileHandle(m.file + ".part", { create: true }).then(function (fh) {
+            return fh.createWritable({ keepExistingData: have > 0 }).then(function (w) {
+              if (have > 0) return w.seek(have).then(loop);
+              return loop();
+              function loop() {
+                return reader.read().then(function (r) {
+                  if (r.done) return w.close().then(finish);
+                  return w.write(r.value).then(function () {
+                    written += r.value.length;
+                    if (onProgress) onProgress(written, total);
+                    return loop();
+                  });
+                });
+              }
+              function finish() {
+                return d.removeEntry(m.file).catch(function () {}).then(function () {
+                  return d.getFileHandle(m.file + ".part").then(function (ph) {
+                    return ph.getFile().then(function (f) {
+                      return d.getFileHandle(m.file, { create: true }).then(function (nh) {
+                        return nh.createWritable().then(function (nw) {
+                          return nw.write(f).then(function () { return nw.close(); });
+                        });
+                      });
+                    });
+                  });
+                }).then(function () {
+                  return d.removeEntry(m.file + ".part").catch(function () {});
+                }).then(function () {
+                  localStorage.setItem(KEY_ACTIVE, id);   /* auto-activate on completion */
+                  return { id: id, bytes: written };
+                });
+              }
+            });
+          });
+        });
+      });
+    });
+  }
+
+  function remove(id) {
+    var m = byId(id);
+    if (!m) return Promise.resolve(false);
+    return opfs().then(function (d) {
+      return d.removeEntry(m.file).catch(function () {}).then(function () {
+        return d.removeEntry(m.file + ".part").catch(function () {});
+      }).then(function () {
+        if (localStorage.getItem(KEY_ACTIVE) === id) localStorage.removeItem(KEY_ACTIVE);
+        return true;
+      });
+    }).catch(function () { return false; });
+  }
+
+  function active() { var a = localStorage.getItem(KEY_ACTIVE); return a && byId(a) ? a : ""; }
+
+  /* ---------- router ---------- */
+  var LIVE = /(aaj|today|abhi|right now|current|latest|news|weather|mausam|मौसम|तापमान|temperature|price|rate|bhav|भाव|कीमत|दाम|share|stock|nifty|sensex|score|match|election|result|gold rate|silver rate|petrol|diesel|dollar|rupee rate|kitna chal raha|kya chal raha)/i;
+  var MINE = /(mera|meri|mere|my |apna|हिसाब|hisaab|kharcha|खर्च|expense|budget|salary|duty|attendance|shift|task|reminder|calendar|schedule|contact|ka number|ka phone|phone number|event|appointment|meeting|note|diary|resume|vault|finance|worktime|kitna kharch|kitna bacha|kitni duty|kitne paise|मेरा|मेरी|मेरे|कैलेंडर|संपर्क|नंबर)/i;
+  var GENERAL = /(kya hai|what is|explain|samjhao|difference|kaise hota|history|itihas|science|formula|meaning|matlab)/i;
+
+  /* returns { where: "local" | "cloud", why: "..." } */
+  function isMine(q){ return MINE.test(String(q||"")); }
+
+  function route(q, opts) {
+    opts = opts || {};
+    var text = String(q || "");
+    var online = opts.online !== undefined ? opts.online : (navigator.onLine !== false);
+    var hasModel = !!active();
+    if (!hasModel) return { where: "cloud", why: "no model on the phone" };
+    if (!online) return { where: "local", why: "no internet" };
+    if (LIVE.test(text)) return { where: "cloud", why: "needs live information" };
+    if (MINE.test(text)) return { where: "local", why: "about his own records" };
+    if (GENERAL.test(text)) return { where: "cloud", why: "general knowledge" };
+    if (text.length <= 40) return { where: "local", why: "short exchange" };
+    return { where: "cloud", why: "longer question, cloud is stronger" };
+  }
+
+  /* ---------- inside the Android app: the model lives as a real file, run by llama.cpp ---------- */
+  function nativeOn(){ try{ return !!(window.YugLLM && window.YugLLM.nativeAvailable()); }catch(e){ return false; } }
+  var waiters = {};
+  window.YugNativeProgress = function(id, done, total, state){
+    var w = waiters[id]; if(!w) return;
+    if(state === "downloading"){ if(w.onProgress) w.onProgress(done, total); return; }
+    delete waiters[id];
+    if(state === "done"){ localStorage.setItem(KEY_ACTIVE, id); w.resolve({ id: id, bytes: done }); }
+    else w.reject(new Error(String(state||"download failed")));
+  };
+  function nativeDownload(id, onProgress){
+    var m = byId(id); if(!m) return Promise.reject(new Error("unknown-model"));
+    return new Promise(function(resolve, reject){
+      waiters[id] = { resolve: resolve, reject: reject, onProgress: onProgress };
+      try{ window.YugLLM.download(id, m.url, m.bytes); }
+      catch(e){ delete waiters[id]; reject(e); }
+    });
+  }
+  function nativeHas(id){ try{ return Promise.resolve(!!window.YugLLM.hasModel(id)); }catch(e){ return Promise.resolve(false); } }
+  function nativeRemove(id){ try{ var ok=window.YugLLM.deleteModel(id); if(localStorage.getItem(KEY_ACTIVE)===id) localStorage.removeItem(KEY_ACTIVE); return Promise.resolve(!!ok); }catch(e){ return Promise.resolve(false); } }
+
+  /* Ask the phone's model. Empty string when the engine is not there or gave nothing usable. */
+  function ask(prompt, maxTokens){
+    if(!nativeOn()) return Promise.resolve("");
+    try{
+      if(!window.YugLLM.ready() && !window.YugLLM.load(active(), 4)) return Promise.resolve("");
+      var out = window.YugLLM.generate(String(prompt||""), maxTokens||220);
+      return Promise.resolve(typeof out === "string" ? out.trim() : "");
+    }catch(e){ return Promise.resolve(""); }
+  }
+
+  window.YugModel = {
+    nativeOn: nativeOn, ask: ask,
+    MODELS: MODELS, gb: gb, has: has, download: download, remove: remove,
+    active: active, route: route, isMine: isMine, partialSize: partialSize, byId: byId,
+    setActive: function (id) { localStorage.setItem(KEY_ACTIVE, id); }
+  };
+})();
