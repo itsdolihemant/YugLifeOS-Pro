@@ -12,7 +12,7 @@
 set -uo pipefail
 
 PKG=in.yugtools.yuglifepro
-APK=out/yuglifeos-pro-2.0.3.apk
+APK=$(ls out/yuglifeos-pro-*.apk 2>/dev/null | head -1)
 PIN=735194
 mkdir -p out/shots
 REPORT=out/shots/00-report.txt
@@ -491,6 +491,30 @@ fi
 grep 'YugBio' /tmp/logcat.txt | tail -10 | tee -a "$REPORT" || true
 say "--- vault handshake markers ---"
 grep -o 'YGV[^"]*' /tmp/logcat.txt | tail -40 | tee -a "$REPORT" || true
+
+say "=== 9. does the on-device model actually answer? ==="
+# Open the YugMind page with #llmtest: it downloads Qwen3 0.6B through the app's own
+# native download, waits for it to activate, then asks it one short Hindi question.
+# Everything it reports goes to logcat through the shell's console bridge.
+adb logcat -c >/dev/null 2>&1
+adb shell am force-stop "$PKG" >/dev/null 2>&1
+adb shell am start -n "$PKG/.MainActivity" -e ygopen "site/yugmind-ai/index.html#llmtest" >/dev/null 2>&1
+llm=""
+for i in $(seq 1 40); do
+  sleep 15
+  llm=$(adb logcat -d -s YugWeb 2>/dev/null | grep -o 'LLMTEST:[^"]*' | tail -3)
+  case "$llm" in
+    *LLMTEST:result*|*LLMTEST:error*) break ;;
+  esac
+  say "llm test waiting ($i): $(echo "$llm" | tail -1)"
+done
+say "--- local model test ---"
+adb logcat -d -s YugWeb 2>/dev/null | grep 'LLMTEST:' | tail -8 | tee -a "$REPORT"
+case "$llm" in
+  *LLMTEST:result*) say "local model: spoke (see the text above)" ;;
+  *) say "local model: NO ANSWER from the engine on the emulator (reported, not counted as a pass)" ;;
+esac
+shot "09-local-model"
 
 say "=== version ==="
 adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1 | tee -a "$REPORT"
