@@ -112,6 +112,28 @@ public class MainActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
+        fileLauncher = registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    android.net.Uri[] uris = null;
+                    Intent data = result.getData();
+                    if (result.getResultCode() == RESULT_OK && data != null) {
+                        if (data.getClipData() != null) {
+                            int n = data.getClipData().getItemCount();
+                            uris = new android.net.Uri[n];
+                            for (int i = 0; i < n; i++) uris[i] = data.getClipData().getItemAt(i).getUri();
+                        } else if (data.getData() != null) {
+                            uris = new android.net.Uri[]{data.getData()};
+                        }
+                    }
+                    if (fileCb != null) {
+                        fileCb.onReceiveValue(uris);
+                        fileCb = null;
+                    }
+                });
+
+        ensurePreUpdateBackup();
+
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -142,6 +164,21 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, android.webkit.ValueCallback<android.net.Uri[]> cb,
+                                             FileChooserParams params) {
+                // The photo picker in Settings: hand the page's own chooser to Android and give
+                // the answer straight back, so the picture never leaves the phone.
+                fileCb = cb;
+                try {
+                    fileLauncher.launch(params.createIntent());
+                    return true;
+                } catch (Exception e) {
+                    fileCb = null;
+                    return false;
+                }
+            }
+
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
                 // The page's own geolocation (the weather card) is allowed exactly when the
@@ -345,6 +382,9 @@ public class MainActivity extends AppCompatActivity {
         return o.toString();
     }
 
+    private ActivityResultLauncher<Intent> fileLauncher;
+    private android.webkit.ValueCallback<android.net.Uri[]> fileCb;
+
     private class Bridge {
         @JavascriptInterface
         public String call(String method, String arg) {
@@ -449,6 +489,14 @@ public class MainActivity extends AppCompatActivity {
                 }
                 if ("notify".equals(method)) {
                     return postNotification(arg);
+                }
+                if ("scheduleNotify".equals(method)) {
+                    int n = ReminderScheduler.apply(MainActivity.this, arg);
+                    return "{\"scheduled\":" + n + "}";
+                }
+                if ("cancelNotify".equals(method)) {
+                    ReminderScheduler.cancelAll(MainActivity.this);
+                    return "{\"cancelled\":true}";
                 }
                 if ("openAppSettings".equals(method)) {
                     Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -561,6 +609,53 @@ public class MainActivity extends AppCompatActivity {
             }
             cb.done(locJson(lastKnown()));
         }, 12000);
+    }
+
+    /**
+     * Keep a copy of what is already on the phone before this build touches anything.
+     *
+     * The web app keeps its records in the WebView's own storage. Copying that folder once, on
+     * the first run after an update, means a bad update can never cost him his data: the copy
+     * stays in the app's folder and is never deleted. A first install has nothing to copy.
+     */
+    private void ensurePreUpdateBackup() {
+        try {
+            java.io.File dataDir = getFilesDir().getParentFile();
+            if (dataDir == null) return;
+            java.io.File dir = new java.io.File(getFilesDir(), "pre-update-backup");
+            java.io.File marker = new java.io.File(dir, "taken.txt");
+            if (marker.exists()) return;
+            java.io.File webview = new java.io.File(dataDir, "app_webview");
+            java.io.File prefs = new java.io.File(dataDir, "shared_prefs");
+            if (!webview.exists() && !prefs.exists()) return;
+            if (!dir.exists() && !dir.mkdirs()) return;
+            copyTree(webview, new java.io.File(dir, "app_webview"));
+            copyTree(prefs, new java.io.File(dir, "shared_prefs"));
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(marker);
+            fos.write(("Backup of the data that was already on this phone, taken before this "
+                    + "version first opened. Kept on purpose.\n" + new java.util.Date() + "\n").getBytes());
+            fos.close();
+            Log.i(TAG, "pre-update backup taken in " + dir);
+        } catch (Exception e) {
+            Log.w(TAG, "pre-update backup failed: " + e);
+        }
+    }
+
+    private void copyTree(java.io.File from, java.io.File to) {
+        if (from == null || !from.exists()) return;
+        if (from.isDirectory()) {
+            if (!to.exists() && !to.mkdirs()) return;
+            java.io.File[] kids = from.listFiles();
+            if (kids == null) return;
+            for (java.io.File k : kids) copyTree(k, new java.io.File(to, k.getName()));
+        } else {
+            try (java.io.FileInputStream in = new java.io.FileInputStream(from);
+                 java.io.FileOutputStream out = new java.io.FileOutputStream(to)) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            } catch (Exception ignored) {}
+        }
     }
 
     /** "title|body" as the bridge sends it. One channel, so nothing piles up in Settings. */
