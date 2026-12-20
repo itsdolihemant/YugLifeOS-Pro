@@ -191,6 +191,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "YugNative");
+        web.addJavascriptInterface(new LlmBridge(this, web), "YugLLM");
 
         buildPrompt();
 
