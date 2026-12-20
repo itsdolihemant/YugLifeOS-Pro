@@ -225,7 +225,7 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1
 adb shell am force-stop "$PKG" >/dev/null 2>&1
 sleep 2
 # the app is opened the way the walk opens every page: through its own splash activity
-adb shell am start -n "$PKG/.SplashActivity" -e ygopen "site/yugmind-ai/index.html#llmtest" >/dev/null 2>&1
+adb shell am start -n "$PKG/.SplashActivity" -e ygopen "site/yugmind-ai/index.html?llmtest=1" >/dev/null 2>&1
 sleep 10
 llm=""
 for i in $(seq 1 40); do
