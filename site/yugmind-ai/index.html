@@ -67,6 +67,13 @@ header{position:sticky;top:0}
 #infobox .mnote{margin:6px 0 0;font-size:11.5px;color:var(--muted)}
 .note{font-size:12px;color:var(--muted);text-align:center;padding:6px 12px 2px}
 .warn{border-left:4px solid #f59e0b}
+.cfm{display:flex;flex-direction:column;gap:10px}
+.cfm-q{font-weight:600}
+.cfm-b{display:flex;gap:8px}
+.cfm-b button,.cfm-u{border:0;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:650;cursor:pointer}
+.cfm-y{background:#2563eb;color:#fff}
+.cfm-n{background:#eef2f7;color:#334155}
+.cfm-u{background:#eef2f7;color:#334155;margin-left:6px;padding:4px 10px;font-size:13px}
 </style>
 </head>
 <body>
@@ -75,10 +82,11 @@ header{position:sticky;top:0}
   <a href="../" class="lg" data-al="ahome"><img class="logo" src="../../assets/yugmind-mark-128.jpg" alt="YugMind AI" width="38" height="38" style="border-radius:10px"></a>
   <div class="ttl"><h1>YugMind AI</h1><small data-i="sub"></small></div>
   <span class="sp"></span>
-  <a class="bk" href="../yuglifeos/" title="Back to YugLife OS" aria-label="Back to YugLife OS">&#8592; YugLife OS</a>
+  
   <div id="infobox" hidden>
     <div class="mi"><span data-i="webs"></span><button id="webtog" type="button"></button></div>
     <div class="mi"><span data-i="cloud"></span><button id="aitog" type="button"></button></div>
+    <div class="mi"><span id="modellabel">Model</span><button id="modbtn" type="button">Manage</button></div>
     <div class="mi"><span data-i="dark"></span><button id="theme" type="button"></button></div>
     <div class="mi"><span data-i="alang"></span><select id="lang"></select></div>
     <div class="mi wrap"><button id="bkdl" type="button" data-i="bkdl"></button><button id="bkrs" type="button" data-i="bkrs"></button><input type="file" id="bkfile" accept=".json,application/json" hidden></div>
@@ -98,7 +106,17 @@ header{position:sticky;top:0}
 
 </main>
 
-<script src="yuglocal.20261217a.js"></script>
+<script src="yuglocal.20261221a.js"></script>
+<script src="yugwriter.20261220a.js"></script>
+<script src="yugmodel.20261220a.js"></script>
+
+<div id="modalscrim" hidden></div>
+<div id="modelbox" hidden role="dialog" aria-modal="true" aria-labelledby="modelh">
+  <h3 id="modelh">Model</h3>
+  <p class="mnote" id="modelnote"></p>
+  <div id="modellist"></div>
+  <div class="mi wrap"><button id="modelclose" type="button">Close</button></div>
+</div>
 
 <script>
 "use strict";
@@ -594,9 +612,39 @@ async function webAnswer(text){
   const links=srcs.map(s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.host)+'</a>').join(", ");
   return {html:true,text:esc(r.text)+"\n\n🌐 "+(wiki?t("fromwiki")+". ":t("fromweb")+". ")+t("source")+": "+links+"\n"+t("caveat")};
 }
+/* ---------- what he has told me ----------
+   A few facts he states stay on this phone and are used in the next answer, so a question like
+   "mera naam kya hai" does not need the internet and does not forget what he said a minute ago. */
+const MEM_KEY="ylp_aimemory";
+function memGet(){ try{ return JSON.parse(localStorage.getItem(MEM_KEY)||"{}")||{}; }catch(e){ return {}; } }
+function memSet(o){ try{ localStorage.setItem(MEM_KEY,JSON.stringify(o)); }catch(e){} }
+const NAME_Q=/(?:mera|meri|my|apna)\s*(?:naam|name)\s*(?:kya|what|kaun|kon)|\bwhat.{0,10}my name\b|\bmera naam kya\b/i;
+const NAME_S=/(?:mera|meri|my|apna)\s*(?:naam|name)\s*(?:hai|is|=|:)?\s*([A-Za-z\u0900-\u097F][\w\u0900-\u097F .]{0,28})/i;
+function memoryAnswer(text){
+  const l=String(text||"").trim();
+  const m=memGet();
+  const hinglish=/(mera|meri|naam|kya|hai|hain|aapka|batao|bata)/i.test(l);
+  const deva=/[\u0900-\u097F]/.test(l);
+  if(NAME_Q.test(l)){
+    if(m.name) return deva ? ("आपका नाम "+m.name+" है।") : hinglish ? ("Aapka naam "+m.name+" hai.") : ("Your name is "+m.name+".");
+    return deva ? "अभी तक आपने मुझे अपना नाम नहीं बताया। आप लिखिए - \"मेरा नाम हेमंत है\" - मैं याद रखूँगा।"
+      : hinglish ? "Abhi tak aapne mujhe apna naam nahi bataya. Aap likhiye - \"mera naam Hemant hai\" - main yaad rakhunga."
+      : "You have not told me your name yet. Write \"my name is Hemant\" and I will keep it.";
+  }
+  const s=NAME_S.exec(l);
+  if(s && s[1]){
+    let name=s[1].replace(/\b(hai|is|hoon|hu|hun)\b.*$/i,"").trim().replace(/[.!,]+$/,"");
+    if(name && name.length>=2 && name.length<=28){
+      m.name=name; memSet(m);
+      return "Theek hai, "+name+" - main yaad rakhunga.";
+    }
+  }
+  return null;
+}
+
 async function plainAI(text,hist){
   const msgs=[{role:"system",content:sysP()}];
-  hist.slice(0,-1).filter(m=>m.route==="cloud"&&!SENSITIVE.test(m.text)).slice(-8).forEach(m=>msgs.push({role:m.who==="me"?"user":"assistant",content:m.text.slice(0,400)}));
+  hist.slice(0,-1).filter(m=>!SENSITIVE.test(m.text)).slice(-8).forEach(m=>msgs.push({role:m.who==="me"?"user":"assistant",content:m.text.slice(0,400)}));
   msgs.push({role:"user",content:text.slice(0,600)});
   return callLLM(msgs);
 }
@@ -627,12 +675,126 @@ const AI_MODE={
 const BRAINS_L=[brainMath,brainPercent];
 const BRAINS=[brainName,brainGreet,brainHelp,brainTime,brainUnits,brainFinance,brainPercent,brainMath,brainFaq];
 
+/* ---------- saving something he asked for ----------
+   Nothing is written until he taps Save, and the entry can be taken back straight after. */
+let PENDING=null, LASTINTENT=null, LASTRESULT=null;
+function isHindi(){ try{ return typeof LANG!=="undefined" && LANG!=="en"; }catch(e){ return false; } }
+function cfmHtml(it){
+  const hi=isHindi();
+  return '<div class="cfm"><div class="cfm-q">'+esc(window.YugWriter.preview(it,hi))+'</div>'+
+    '<div class="cfm-b"><button type="button" class="cfm-y" data-cfm="yes">'+(hi?'Save karo':'Save')+'</button>'+
+    '<button type="button" class="cfm-n" data-cfm="no">'+(hi?'Cancel':'Cancel')+'</button></div></div>';
+}
+document.addEventListener("click", function(e){
+  const b=e.target.closest?e.target.closest("[data-cfm]"):null;
+  if(!b) return;
+  const act=b.getAttribute("data-cfm");
+  const hi=isHindi();
+  const card=b.closest(".cfm");
+  if(card && card.querySelector(".cfm-b")){
+    const note=document.createElement("div");
+    note.className="cfm-done";
+    note.textContent = act==="yes" ? (hi?"Save kiya":"Saved") : act==="no" ? (hi?"Cancel kiya":"Cancelled") : (hi?"Undo kiya":"Undone");
+    card.querySelector(".cfm-b").replaceWith(note);
+  }
+  if(act==="yes"){
+    const r=window.YugWriter.commit(PENDING);
+    LASTRESULT=r;
+    if(r.ok){
+      const where=r.kind==="worktime" ? (hi?"WorkTime Pro mein kholein to dikhega.":"Open WorkTime Pro and it is there.")
+                                      : (hi?"Finance Manager mein kholein to dikhega.":"Open Finance Manager and it is there.");
+      add("bot", {html:true,text:esc(hi?"Save ho gaya. "+where:"Saved. "+where)+' <button type="button" class="cfm-u" data-cfm="undo">Undo</button>'}, true, "local");
+    } else {
+      add("bot", (hi?"Save nahi hua. Wajah: ":"It could not be saved. Reason: ")+(r.why||""), true, "local");
+    }
+    PENDING=null;
+  } else if(act==="no"){
+    PENDING=null;
+    add("bot", hi?"Theek hai, save nahi kiya.":"Okay, nothing saved.", true, "local");
+  } else if(act==="undo"){
+    const u=window.YugWriter.undo(LASTINTENT, LASTRESULT);
+    add("bot", u.ok?(hi?"Undo ho gaya.":"Undone."):(hi?"Undo nahi ho paya.":"Could not undo that."), true, "local");
+  }
+});
+
+/* A money figure never comes from a model. It comes from the records, through the rules.
+   If the rules cannot read it, the answer says so plainly instead of guessing. */
+const MONEY_Q=/(kitna|kitne|kitni|balance|bache|bacha|kharch|kharcha|expense|income|salary|budget|total|sum|jod|hisab|hisaab|kamaya|kharcha hua|बैलेंस|खर्च|कितना|कितने|आमदनी|बजट|तनख्वाह)/i;
+function isMoneyQuestion(text){ return MONEY_Q.test(String(text||"")); }
+/* One try at the cloud. Returns text, or null when it failed, so the phone can answer instead. */
+async function cloudTry(text){
+  const g=gate(text); if(g) return g;
+  if(!savedAIKey()) return null;
+  if(webOn() && wantsWeb(text)){
+    try{ const w=await webAnswer(text); if(w){ LAST_ROUTE="cloud"; return w; } }catch(e){}
+  }
+  try{
+    const r=await plainAI(text,history);
+    if(r && r.text && !r.err && !r.nokey){ LAST_ROUTE="cloud"; return r.text; }
+  }catch(e){}
+  return null;
+}
+/* Tasks live in the encrypted store, so reading them is asynchronous. */
+async function tasksAnswer(text){
+  if(!window.YugCore || !window.YugCore.store) return null;
+  if(!/(task|tasks|kaam|todo|to do|reminder|pending|bacha kaam|kaam kya)/i.test(text)) return null;
+  let recs=null;
+  try{ recs=await window.YugCore.store.all("utilities"); }catch(e){ return null; }
+  const tasks=(recs||[]).filter(r=>r && r.data && r.data.title).map(r=>r.data);
+  if(!tasks.length) return isHindi() ? "अभी कोई काम सेव नहीं है।" : "No tasks are saved yet.";
+  const today=new Date().toISOString().slice(0,10);
+  const open=tasks.filter(x=>!x.done);
+  const dueToday=open.filter(x=>String(x.due||"").slice(0,10)===today);
+  const late=open.filter(x=>x.due && String(x.due).slice(0,10)<today);
+  const hi=isHindi();
+  const head = hi ? ("काम: "+open.length+" बाकी, "+tasks.length+" कुल सेव।")
+                  : ("Tasks: "+open.length+" open, "+tasks.length+" saved in all.");
+  const lines=[head];
+  if(dueToday.length) lines.push((hi?"आज: ":"Today: ")+dueToday.map(x=>String(x.title).slice(0,40)).join(", "));
+  if(late.length) lines.push((hi?"देर से: ":"Overdue: ")+late.map(x=>String(x.title).slice(0,40)).join(", "));
+  const next=open.filter(x=>x.due && String(x.due).slice(0,10)>today).sort((a,b)=>String(a.due).localeCompare(String(b.due)))[0];
+  if(next) lines.push((hi?"अगला: ":"Next: ")+String(next.title).slice(0,40)+" ("+String(next.due).slice(0,10)+")");
+  return lines.join("\n");
+}
+
+function localChain(text){
+  if(window.YugLocal){ let lr=null; try{ lr=window.YugLocal.answer(text); }catch(e){ lr=null; } if(lr) return lr; }
+  for(const b of (LANG==="en"?BRAINS:BRAINS_L)){ const r=b(text); if(r) return r; }
+  return null;
+}
 async function answer(text){
   LAST_ROUTE="local";
   /* his own records first: one read-only reader, exact arithmetic, Vault never read */
-  if(window.YugLocal){ let lr=null; try{ lr=window.YugLocal.answer(text); }catch(e){ lr=null; } if(lr){ return lr; } }
-  for(const b of (LANG==="en"?BRAINS:BRAINS_L)){ const r=b(text); if(r) return r; }
-  if(AI_MODE.enabled && aiOn()){ const r=await AI_MODE.reply(text,history); if(r) return r; }
+  let mem=null; try{ mem=memoryAnswer(text); }catch(e){ mem=null; }
+  if(mem){ LAST_ROUTE="local"; return mem; }
+  let intent=null; try{ intent=window.YugWriter?window.YugWriter.parse(text):null; }catch(e){ intent=null; }
+  if(intent){ PENDING=intent; LASTINTENT=intent; return {html:true,text:cfmHtml(intent)}; }
+  const money=isMoneyQuestion(text);
+  let route={where:"local",why:"rules first"};
+  if(!money && window.YugModel && typeof window.YugModel.route==="function"){
+    route=window.YugModel.route(text,{online:navigator.onLine!==false});
+    /* a question about his own records is never sent to the cloud */
+    if(typeof window.YugModel.isMine==="function" && window.YugModel.isMine(text)) route={where:"local",why:"his own records"};
+  }
+  /* asked for something live or general: cloud first, then the phone, so he never gets nothing */
+  if(route.where==="cloud" && AI_MODE.enabled){
+    const r=await cloudTry(text);
+    if(r){ return r; }
+  }
+  const local=localChain(text);
+  if(local){ LAST_ROUTE="local"; return local; }
+  const taskLine=await tasksAnswer(text);
+  if(taskLine){ LAST_ROUTE="local"; return taskLine; }
+  /* the phone's own model, when one is on the device and the engine can run it */
+  if(window.YugModel && typeof window.YugModel.ask==="function"){
+    let lm=""; try{ lm=await window.YugModel.ask(text, 220); }catch(e){ lm=""; }
+    if(lm){ LAST_ROUTE="local"; return lm; }
+  }
+  /* local had nothing: one try at the cloud, unless this is a money figure */
+  if(!money && route.where!=="cloud" && AI_MODE.enabled){
+    const r2=await cloudTry(text);
+    if(r2){ return r2; }
+  }
   const q=encodeURIComponent(text);
   return {html:true,text:esc(t("sorry")).replace("{g}","<a href=\"https://www.google.com/search?q="+q+"\" target=\"_blank\" rel=\"noopener\">"+esc(t("g"))+"</a>")};
 }
@@ -783,6 +945,73 @@ $("#menubtn").onclick=()=>menuSet($("#infobox").hidden);
 document.addEventListener("click",e=>{ if(!$("#infobox").hidden && !e.target.closest("#infobox") && !e.target.closest("#menubtn")) menuSet(false); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); });
 
+</script>
+<style>
+#modalscrim{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60}
+#modelbox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,420px);max-height:86vh;overflow:auto;background:#fff;border-radius:16px;padding:16px 16px 12px;z-index:61;box-shadow:0 18px 50px rgba(15,23,42,.28)}
+#modelbox h3{margin:0 0 6px;font-size:16px}
+#modelbox .mrow{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;gap:10px;align-items:center;justify-content:space-between}
+#modelbox .mrow b{font-size:14px;display:block}
+#modelbox .mrow small{color:#64748b;font-size:12px;display:block}
+#modelbox .mrow button{border:0;border-radius:10px;padding:8px 12px;font-size:13px;background:#2563eb;color:#fff;font-weight:600}
+#modelbox .mrow button.gray{background:#e2e8f0;color:#334155}
+#modelbox .bar{height:6px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin-top:6px}
+#modelbox .bar i{display:block;height:100%;background:#2563eb;width:0}
+@media (prefers-color-scheme:dark){#modelbox{background:#0f172a;color:#e2e8f0}#modelbox .mrow{border-color:#1e293b}#modelbox .mrow small{color:#94a3b8}#modelbox .mrow button.gray{background:#1e293b;color:#cbd5e1}#modelbox .bar{background:#1e293b}}
+</style>
+<script>
+(function(){
+  "use strict";
+  var L = {
+    en:{ model:"Model", manage:"Manage", close:"Close", note:"A model on this phone answers without the internet. Download once; it stays on this device. The bigger the model, the better the answers and the slower it runs.", dl:"Download", del:"Delete", use:"Use", active:"In use", starting:"Starting", resumed:"Resuming", keep:"Keep the phone on this screen while it downloads.", fail:"The download stopped. Tap Download again to resume." },
+    hi:{ model:"मॉडल", manage:"प्रबंधित करें", close:"बंद करें", note:"फ़ोन पर रखा मॉडल बिना इंटरनेट जवाब देता है। एक बार डाउनलोड करें; यह इसी डिवाइस पर रहता है। मॉडल जितना बड़ा, जवाब उतने बेहतर और चलने में उतना धीमा।", dl:"डाउनलोड", del:"हटाएँ", use:"इस्तेमाल करें", active:"उपयोग में", starting:"शुरू हो रहा है", resumed:"फिर से शुरू", keep:"डाउनलोड के दौरान फ़ोन को इसी स्क्रीन पर रखें।", fail:"डाउनलोड रुक गया। फिर से शुरू करने के लिए डाउनलोड दबाएँ।" },
+    mr:{ model:"मॉडेल", manage:"व्यवस्थापित करा", close:"बंद करा", note:"फोनवरचे मॉडेल इंटरनेटशिवाय उत्तर देते. एकदा डाउनलोड करा; ते याच डिव्हाइसवर राहते. मॉडेल जितके मोठे, उत्तरे तितकी चांगली आणि चालणे तितके हळू.", dl:"डाउनलोड", del:"हटवा", use:"वापरा", active:"वापरात", starting:"सुरू होत आहे", resumed:"पुन्हा सुरू", keep:"डाउनलोड होईपर्यंत फोन याच स्क्रीनवर ठेवा.", fail:"डाउनलोड थांबला. पुन्हा सुरू करण्यासाठी डाउनलोड दाबा." }
+  };
+  function lang(){ try{ var l=document.documentElement.lang||"en"; return L[l]||L.en; }catch(e){ return L.en; } }
+  var M = window.YugModel; if(!M) return;
+  var $ = function(s){ return document.querySelector(s); };
+  function label(){ var t=lang(); $("#modellabel").textContent=t.model; $("#modbtn").textContent=t.manage; $("#modelh").textContent=t.model; $("#modelnote").textContent=t.note; $("#modelclose").textContent=t.close; }
+  label();
+  document.addEventListener("change", function(e){ if(e.target && e.target.id==="lang") label(); }, true);
+
+  function open(){ $("#modalscrim").hidden=false; $("#modelbox").hidden=false; render(); }
+  function close(){ $("#modalscrim").hidden=true; $("#modelbox").hidden=true; }
+  $("#modbtn").onclick=function(){ open(); };
+  $("#modelclose").onclick=close;
+  $("#modalscrim").onclick=close;
+
+  function render(){
+    var t=lang(), box=$("#modellist"); box.innerHTML="";
+    M.MODELS.forEach(function(m){
+      var row=document.createElement("div"); row.className="mrow";
+      var left=document.createElement("div");
+      var name=document.createElement("b"); name.textContent=m.name+" - "+M.gb(m.bytes); left.appendChild(name);
+      var note=document.createElement("small");
+      note.textContent = m.note==="recommended"?"recommended":(m.note==="heaviest"?"heaviest and slowest":(m.note==="light"?"lighter than the 1.7B":(m.note==="smallest"?"smallest and fastest":m.note)));
+      left.appendChild(note);
+      var bar=document.createElement("div"); bar.className="bar"; var fill=document.createElement("i"); bar.appendChild(fill); bar.hidden=true; left.appendChild(bar);
+      row.appendChild(left);
+      var btn=document.createElement("button"); btn.type="button"; btn.textContent=t.dl;
+      M.has(m.id).then(function(ok){
+        if(ok){
+          btn.textContent = m.id===M.active()? t.active : t.use;
+          if(m.id===M.active()) btn.className="gray";
+          btn.onclick=function(){ if(m.id!==M.active()){ M.setActive(m.id); render(); } };
+          var del=document.createElement("button"); del.type="button"; del.className="gray"; del.textContent=t.del;
+          del.onclick=function(){ M.remove(m.id).then(render); };
+          row.appendChild(del);
+        }
+      });
+      btn.onclick=function(){
+        btn.disabled=true; btn.textContent=t.starting; bar.hidden=false;
+        M.partialSize(m).then(function(have){ if(have>0) btn.textContent=t.resumed; });
+        M.download(m.id, function(done,total){ fill.style.width=Math.min(100,(done/total)*100).toFixed(1)+"%"; note.textContent=M.gb(done)+" / "+M.gb(total); }).then(function(){ render(); }).catch(function(){ btn.disabled=false; btn.textContent=t.dl; note.textContent=t.fail; });
+      };
+      row.appendChild(btn);
+      box.appendChild(row);
+    });
+  }
+})();
 </script>
 </body>
 </html>
