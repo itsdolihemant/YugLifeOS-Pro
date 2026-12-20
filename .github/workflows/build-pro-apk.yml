@@ -32,6 +32,15 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Fetch llama.cpp for the on-device model
+        run: |
+          set -e
+          cd android/app/src/main/cpp
+          rm -rf llama.cpp
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git
+          test -f llama.cpp/CMakeLists.txt || { echo 'FAIL: llama.cpp sources are missing'; exit 1; }
+          echo "llama.cpp at $(git -C llama.cpp rev-parse --short HEAD)"
+
       - name: Sync the web app into assets/www
         run: |
           python3 android/tools/sync_web.py
@@ -74,22 +83,22 @@ jobs:
       - name: Collect the APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk out/yuglifeos-pro-2.0.3.apk
+          cp android/app/build/outputs/apk/release/app-release.apk out/yuglifeos-pro-2.0.4.apk
           ls -l out
-          sha256sum out/yuglifeos-pro-2.0.3.apk
+          sha256sum out/yuglifeos-pro-2.0.4.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: yuglifeos-pro-apk
-          path: out/yuglifeos-pro-2.0.3.apk
+          path: out/yuglifeos-pro-2.0.4.apk
 
       - name: Publish the APK as a release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view yuglifeos-pro-v2.0.3 >/dev/null 2>&1 ||             gh release create yuglifeos-pro-v2.0.3 --prerelease               --title "YugLife OS Pro 2.0.3 (test build)"               --notes "Signed test build, installed and opened on an Android 14 emulator before publishing."
-          gh release upload yuglifeos-pro-v2.0.3 out/yuglifeos-pro-2.0.3.apk --clobber
-          echo "asset url: https://github.com/itsdolihemant/YugLifeOS-Pro/releases/download/yuglifeos-pro-v2.0.3/yuglifeos-pro-2.0.3.apk"
+          gh release view yuglifeos-pro-v2.0.4 >/dev/null 2>&1 ||             gh release create yuglifeos-pro-v2.0.4 --prerelease               --title "YugLife OS Pro 2.0.4 (test build)"               --notes "Signed test build, installed and opened on an Android 14 emulator before publishing."
+          gh release upload yuglifeos-pro-v2.0.4 out/yuglifeos-pro-2.0.4.apk --clobber
+          echo "asset url: https://github.com/itsdolihemant/YugLifeOS-Pro/releases/download/yuglifeos-pro-v2.0.4/yuglifeos-pro-2.0.4.apk"
           ls -l out
 
   open-on-a-phone:
@@ -134,5 +143,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -l out/shots || true
-          gh release upload yuglifeos-pro-v2.0.3 out/shots/* --clobber && echo 'screenshots attached'
-          gh release view yuglifeos-pro-v2.0.3 --json assets --jq '.assets[].name'
+          gh release upload yuglifeos-pro-v2.0.4 out/shots/* --clobber && echo 'screenshots attached'
+          gh release view yuglifeos-pro-v2.0.4 --json assets --jq '.assets[].name'
