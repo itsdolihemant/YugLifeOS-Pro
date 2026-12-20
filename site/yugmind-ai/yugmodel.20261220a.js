@@ -124,8 +124,9 @@
     var text = String(q || "");
     var online = opts.online !== undefined ? opts.online : (navigator.onLine !== false);
     var hasModel = !!active();
-    if (!hasModel) return { where: "cloud", why: "no model on the phone" };
+    /* no internet: the phone answers, model or not, rather than failing */
     if (!online) return { where: "local", why: "no internet" };
+    if (!hasModel) return { where: "cloud", why: "no model on the phone" };
     if (LIVE.test(text)) return { where: "cloud", why: "needs live information" };
     if (MINE.test(text)) return { where: "local", why: "about his own records" };
     if (GENERAL.test(text)) return { where: "cloud", why: "general knowledge" };
