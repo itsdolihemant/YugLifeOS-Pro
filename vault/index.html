@@ -561,42 +561,7 @@
                         </label>
                     </div>
 
-<!-- Backup Export -->
-                    <div class="setting-card">
-                        <div class="setting-info">
-                            <span class="ic setting-icon">⬇️</span>
-                            <div>
-                                <h4>Export Backup</h4>
-                                <p>Download .ygvault secure backup file</p>
-                            </div>
-                        </div>
-                        <button class="setting-action-btn" onclick="executeDirectExport()">Export</button>
-                    </div>
 
-                    <!-- Restore Backup -->
-                    <div class="setting-card">
-                        <div class="setting-info">
-                            <span class="ic setting-icon">⬆️</span>
-                            <div>
-                                <h4>Restore Backup</h4>
-                                <p>Import from .ygvault file</p>
-                            </div>
-                        </div>
-                        <button class="setting-action-btn" onclick="document.getElementById('importFile').click()">Restore</button>
-                        <input type="file" id="importFile" style="display: none;" accept=".ygvault,.json" onchange="importEncryptedBackup(event)">
-                    </div>
-
-                    <!-- Offline Text / Raw JSON Backup Section -->
-                    <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color);">
-                        <h4 style="font-size: 0.9rem; font-weight: 600; color: var(--text-main); margin-bottom: 4px;"><span class="ic">🧾</span> Offline Text Backup (JSON)</h4>
-                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">Copy or paste raw JSON text data for offline storage.</p>
-                        <textarea id="rawJsonBox" style="width: 100%; height: 110px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-family: monospace; font-size: 0.75rem; padding: 8px; outline: none; resize: vertical; margin-bottom: 8px;"></textarea>
-                        <div style="display: flex; gap: 8px;">
-                            <button class="setting-action-btn" style="flex:1;" onclick="copyRawJsonText()"><span class="ic">📋</span> Copy</button>
-                            <button class="setting-action-btn" style="flex:1;" onclick="loadRawJsonIntoBox()"><span class="ic">↻</span> Edit / Load</button>
-                            <button class="setting-action-btn" style="flex:1; background: var(--success-color);" onclick="saveRawJsonText()"><span class="ic">💾</span> Save</button>
-                        </div>
-                    </div>
 
                     <!-- Wipe Vault -->
                     <div class="setting-card" style="border-color: rgba(239,68,68,0.3); margin-top: 14px;">
@@ -735,7 +700,7 @@
                 </p>
                 <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
                     <strong>Q: How do I backup my vault?</strong><br>
-                    A: Go to Settings → Export Backup and download your .ygvault file securely. You can restore from it anytime.
+                    A: Use the app own Backup and Restore (More -> Backup and Restore). One encrypted file covers every tool, the Vault included, and restoring it puts everything back.
                 </p>
                 <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
                     <strong>Q: Is my data secure?</strong><br>
