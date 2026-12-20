@@ -1,5 +1,7 @@
 // JNI bridge: runs a GGUF model on the phone with llama.cpp.
 // Kept deliberately small: load one model, generate text, free it.
+// Written against the current llama.cpp API (batch_ext + llama_process), not the
+// deprecated llama_decode / llama_batch_get_one helpers.
 #include <jni.h>
 #include <android/log.h>
 #include <string>
@@ -15,7 +17,6 @@ static llama_model   *g_model = nullptr;
 static llama_context *g_ctx   = nullptr;
 static const llama_vocab *g_vocab = nullptr;
 static std::mutex     g_lock;
-static int            g_loaded_threads = 0;
 
 extern "C" {
 
@@ -30,7 +31,6 @@ Java_in_yugtools_yuglifepro_LlmBridge_nativeLoad(JNIEnv *env, jobject, jstring j
 
     llama_model_params mp = llama_model_default_params();
     mp.n_gpu_layers = 0;           // CPU only on the phone
-    mp.use_mmap     = true;
 
     g_model = llama_model_load_from_file(path, mp);
     env->ReleaseStringUTFChars(jpath, path);
@@ -41,11 +41,10 @@ Java_in_yugtools_yuglifepro_LlmBridge_nativeLoad(JNIEnv *env, jobject, jstring j
     cp.n_ctx     = 2048;
     cp.n_batch   = 256;
     cp.n_threads = threads > 0 ? threads : 4;
-    g_loaded_threads = cp.n_threads;
 
     g_ctx = llama_init_from_model(g_model, cp);
     if (!g_ctx) { LOGE("context failed"); llama_model_free(g_model); g_model = nullptr; return JNI_FALSE; }
-    LOGI("model loaded, threads=%d", g_loaded_threads);
+    LOGI("model loaded, threads=%d", cp.n_threads);
     return JNI_TRUE;
 }
 
@@ -71,8 +70,21 @@ Java_in_yugtools_yuglifepro_LlmBridge_nativeGenerate(JNIEnv *env, jobject, jstri
     if (llama_tokenize(g_vocab, p.c_str(), (int)p.size(), toks.data(), n_prompt, add_bos, true) < 0)
         return env->NewStringUTF("");
 
-    llama_batch batch = llama_batch_get_one(toks.data(), (int)toks.size());
-    if (llama_decode(g_ctx, batch) != 0) { LOGE("prompt decode failed"); return env->NewStringUTF(""); }
+    struct llama_batch_ext *batch = llama_batch_ext_init(g_ctx);
+    if (!batch) { LOGE("batch init failed"); return env->NewStringUTF(""); }
+
+    for (int i = 0; i < n_prompt; i++) {
+        if (llama_batch_ext_add_token(batch, 0, toks[i]) < 0) {
+            llama_batch_ext_free(batch);
+            return env->NewStringUTF("");
+        }
+    }
+    if (llama_process(g_ctx, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) {
+        LOGE("prompt decode failed");
+        llama_batch_ext_free(batch);
+        return env->NewStringUTF("");
+    }
+    llama_batch_ext_clear(batch);
 
     auto sparams = llama_sampler_chain_default_params();
     llama_sampler *smpl = llama_sampler_chain_init(sparams);
@@ -89,10 +101,12 @@ Java_in_yugtools_yuglifepro_LlmBridge_nativeGenerate(JNIEnv *env, jobject, jstri
         char buf[256];
         int n = llama_token_to_piece(g_vocab, id, buf, sizeof(buf), 0, true);
         if (n > 0) out.append(buf, n);
-        llama_batch nb = llama_batch_get_one(&id, 1);
-        if (llama_decode(g_ctx, nb) != 0) break;
+        if (llama_batch_ext_add_token(batch, 0, id) < 0) break;
+        if (llama_process(g_ctx, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) break;
+        llama_batch_ext_clear(batch);
     }
     llama_sampler_free(smpl);
+    llama_batch_ext_free(batch);
     return env->NewStringUTF(out.c_str());
 }
 
