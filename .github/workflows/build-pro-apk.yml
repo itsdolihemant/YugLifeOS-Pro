@@ -84,10 +84,16 @@ jobs:
       - name: Show the build errors
         if: failure()
         run: |
-          echo '=== first compiler errors ==='
-          grep -n -B2 -A8 -m3 'error:' /tmp/build.log || echo 'no compiler error line found'
-          echo '=== end of the build log ==='
-          tail -70 /tmp/build.log || true
+          {
+            echo '## Compiler errors'
+            echo '```'
+            grep -n -B2 -A8 -m3 'error:' /tmp/build.log || echo 'no compiler error line found'
+            echo '```'
+            echo '## End of the build log'
+            echo '```'
+            tail -70 /tmp/build.log || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Collect the APK
         run: |
