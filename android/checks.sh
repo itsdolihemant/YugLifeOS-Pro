@@ -497,8 +497,13 @@ say "=== 9. does the on-device model actually answer? ==="
 # native download, waits for it to activate, then asks it one short Hindi question.
 # Everything it reports goes to logcat through the shell's console bridge.
 adb logcat -c >/dev/null 2>&1
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+adb shell wm dismiss-keyguard >/dev/null 2>&1
 adb shell am force-stop "$PKG" >/dev/null 2>&1
-adb shell am start -n "$PKG/.MainActivity" -e ygopen "site/yugmind-ai/index.html#llmtest" >/dev/null 2>&1
+sleep 2
+# the app is opened the way the walk opens every page: through its own splash activity
+adb shell am start -n "$PKG/.SplashActivity" -e ygopen "site/yugmind-ai/index.html#llmtest" >/dev/null 2>&1
+sleep 10
 llm=""
 for i in $(seq 1 40); do
   sleep 15
