@@ -165,6 +165,25 @@
     }catch(e){ return Promise.resolve(""); }
   }
 
+  /* A test the emulator can trigger: open this page with #llmtest and it downloads the
+     smallest model, waits for it to activate, and asks it one short Hindi question.
+     The result goes to the page console, which the Android shell writes to logcat. */
+  function selfTest(){
+    setTimeout(async function(){
+      try{
+        console.log("LLMTEST:start native=" + nativeOn());
+        await window.YugModel.download("qwen3-0.6b", function(done,total){
+          var pct = total ? Math.round(done*100/total) : 0;
+          if (pct % 25 === 0) console.log("LLMTEST:progress " + pct);
+        });
+        console.log("LLMTEST:downloaded active=" + window.YugModel.active());
+        var out = await window.YugModel.ask("नमस्ते! तुम कौन हो? एक छोटा वाक्य में बताओ।", 80);
+        console.log("LLMTEST:result " + JSON.stringify({ len:(out||"").length, text:(out||"").slice(0,240) }));
+      }catch(e){ console.log("LLMTEST:error " + (e && e.message ? e.message : String(e))); }
+    }, 2500);
+  }
+  if (typeof location !== "undefined" && String(location.hash).indexOf("llmtest") >= 0) selfTest();
+
   window.YugModel = {
     nativeOn: nativeOn, ask: ask,
     MODELS: MODELS, gb: gb, has: has, download: download, remove: remove,
