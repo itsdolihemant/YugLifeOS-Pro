@@ -78,7 +78,16 @@ jobs:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
           cd android
-          gradle --no-daemon assembleRelease
+          set -o pipefail
+          gradle --no-daemon assembleRelease 2>&1 | tee /tmp/build.log
+
+      - name: Show the build errors
+        if: failure()
+        run: |
+          echo '=== first compiler errors ==='
+          grep -n -B2 -A8 -m3 'error:' /tmp/build.log || echo 'no compiler error line found'
+          echo '=== end of the build log ==='
+          tail -70 /tmp/build.log || true
 
       - name: Collect the APK
         run: |
