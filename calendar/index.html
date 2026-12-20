@@ -16,7 +16,7 @@
   <section id="view-calendar" class="view active"><div class="view-wrap">
     <h2>YugCalendar</h2>
     <section class="panel"><div class="calhead"><button class="ghost" type="button" onclick="calMonth(-1)" aria-label="Previous month">&lsaquo;</button><b id="calMonthLbl"></b><button class="ghost" type="button" onclick="calMonth(1)" aria-label="Next month">&rsaquo;</button></div><div id="calGrid" class="calgrid"></div><p id="calDayInfo" class="muted"></p></section>
-    <section class="panel"><label>Date <input id="calDate" type="date"></label><label>Time (optional) <input id="calTime" type="time"></label><label>Reminder <input id="calText" placeholder="Dentist, bill due..."></label><label><input type="checkbox" id="calOut"> I have to go out or travel (tell me before I leave)</label><button class="primary" onclick="addCal()">Add Reminder</button><p class="muted" id="calMsg"></p><p class="muted">Events are saved on this device and listed below. Notifications are not built yet in this version, so nothing will ring.</p></section>
+    <section class="panel"><label>Date <input id="calDate" type="date"></label><label>Time (optional) <input id="calTime" type="time"></label><label>Reminder <input id="calText" placeholder="Dentist, bill due..."></label><label><input type="checkbox" id="calOut"> I have to go out or travel (tell me before I leave)</label><button class="primary" onclick="addCal()">Add Reminder</button><p class="muted" id="calMsg"></p><p class="muted">Reminders are saved on this device and listed below. A reminder rings 15 minutes before its time, and keeps nudging every 5 minutes until then.</p></section>
     <section class="panel"><div id="calList"></div></section>
   </div></section>
 </main>
@@ -124,11 +124,9 @@ function addCal(){ try{
   try{ if(window.YRem) YRem.sync(true); }catch(e){}
 }catch(e){ alert(t(e.message)); } }
 
-/* ---- the old app's English and Hindi strings for these lines, plus the one honest change:
-   nothing rings yet, so the two lines that promised a notification say what actually happens. ---- */
-var EN_FIX = {
-  "Reminder saved. It will notify you even if the app is closed.": "Saved on this device. Notifications are not built yet, so nothing will ring."
-};
+/* ---- the old app's English and Hindi strings for these lines. Reminders do ring now, so the
+   saved-message is left as it was written. ---- */
+var EN_FIX = {};
 var HI = {
   "Jan": "जन", "Feb": "फ़र", "Mar": "मार्च", "Apr": "अप्रै", "May": "मई", "Jun": "जून",
   "Jul": "जुल", "Aug": "अग", "Sep": "सित", "Oct": "अक्तू", "Nov": "नव", "Dec": "दिस",
@@ -148,7 +146,7 @@ var HI = {
   "I have to go out or travel (tell me before I leave)": "मुझे बाहर जाना है या सफ़र करना है (निकलने से पहले बताएँ)",
   "Add Reminder": "रिमाइंडर जोड़ें",
   "Dentist, bill due...": "डेंटिस्ट, बिल की अंतिम तारीख...",
-  "Events are saved on this device and listed below. Notifications are not built yet in this version, so nothing will ring.": "इवेंट इस डिवाइस पर सेव होते हैं और नीचे दिखते हैं। इस वर्ज़न में सूचनाएँ अभी नहीं बनीं, इसलिए कुछ नहीं बजेगा।"
+  "Reminders are saved on this device and listed below. A reminder rings 15 minutes before its time, and keeps nudging every 5 minutes until then.": "रिमाइंडर इस डिवाइस पर सेव होते हैं और नीचे दिखते हैं। हर रिमाइंडर अपने समय से 15 मिनट पहले बजता है, और तब तक हर 5 मिनट में याद दिलाता रहता है।"
 };
 function t(s){
   s = String(s==null?"":s);
