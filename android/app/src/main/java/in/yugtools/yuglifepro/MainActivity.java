@@ -227,7 +227,13 @@ public class MainActivity extends AppCompatActivity {
             // adb-only: open one bundled page directly, so the build can prove a tool loads
             // inside the installed app instead of relying on a tap landing on the right tile.
             String open = getIntent() == null ? null : getIntent().getStringExtra("ygopen");
-            if (open != null && OPENABLE_PAGES.contains(open)) {
+            // adb-only: the on-device model self-test. It is a real page of the app, opened
+            // with a flag the page reads, so the build can prove the engine answers.
+            String test = getIntent() == null ? null : getIntent().getStringExtra("ygtest");
+            if (test != null) {
+                Log.i("YugOpen", "opening the model self-test");
+                web.loadUrl("file:///android_asset/www/site/yugmind-ai/index.html?llmtest=1");
+            } else if (open != null && OPENABLE_PAGES.contains(open)) {
                 Log.i("YugOpen", "opening " + open);
                 web.loadUrl("file:///android_asset/www/" + open);
             } else {
