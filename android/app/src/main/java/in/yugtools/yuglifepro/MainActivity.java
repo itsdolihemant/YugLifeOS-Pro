@@ -165,6 +165,14 @@ public class MainActivity extends AppCompatActivity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
+            public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+                // Page messages reach logcat, so a check on the emulator can read a result
+                // the page produced instead of guessing from a screenshot.
+                Log.i("YugWeb", m.message() + " (" + m.sourceId() + ":" + m.lineNumber() + ")");
+                return true;
+            }
+
+            @Override
             public boolean onShowFileChooser(WebView view, android.webkit.ValueCallback<android.net.Uri[]> cb,
                                              FileChooserParams params) {
                 // The photo picker in Settings: hand the page's own chooser to Android and give
