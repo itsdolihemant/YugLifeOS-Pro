@@ -182,7 +182,8 @@
       }catch(e){ console.log("LLMTEST:error " + (e && e.message ? e.message : String(e))); }
     }, 2500);
   }
-  if (typeof location !== "undefined" && String(location.hash).indexOf("llmtest") >= 0) selfTest();
+  if (typeof location !== "undefined" &&
+      (String(location.hash).indexOf("llmtest") >= 0 || String(location.search).indexOf("llmtest") >= 0)) selfTest();
 
   window.YugModel = {
     nativeOn: nativeOn, ask: ask,
