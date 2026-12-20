@@ -160,3 +160,5 @@ jobs:
           ls -l out/shots || true
           gh release upload yuglifeos-pro-v2.0.5 out/shots/* --clobber && echo 'screenshots attached'
           gh release view yuglifeos-pro-v2.0.5 --json assets --jq '.assets[].name'
+
+# 2.0.5: built after the Pages site was verified byte for byte.
