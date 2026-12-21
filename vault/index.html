@@ -827,7 +827,53 @@
             return matches ? new Uint8Array(matches.map(byte => parseInt(byte, 16))) : new Uint8Array();
         }
 
-        async function loadVault() {
+        /* ---- entries YugMind prepared, waiting for the Vault itself to keep them ----
+   The chat page never holds this Vault's key: it only leaves a note here, and nothing is
+   written until he taps Save in this screen. */
+async function yugmindQueue() {
+    const yqEsc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    if (typeof persistVault !== 'function') return;
+    let q = [];
+    try { q = JSON.parse(localStorage.getItem('ylp_vault_pending') || '[]'); } catch (e) { q = []; }
+    if (!Array.isArray(q) || !q.length) return;
+    const old = document.getElementById('ygmQ');
+    if (old) old.remove();
+    const it = q[0] || {};
+    const box = document.createElement('div');
+    box.id = 'ygmQ';
+    box.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:99999;background:#fff;border:1px solid #bfdbfe;border-radius:14px;padding:12px;box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:14px;line-height:1.45;color:#0f172a';
+    box.innerHTML = '<b>YugMind ne ye entry tayyar ki hai</b>' +
+        '<div style="margin:6px 0">' + yqEsc(it.site || 'Entry') + (it.user ? ' &middot; ' + yqEsc(it.user) : '') + (it.password ? ' &middot; password set' : ' &middot; password khali hai') + '</div>' +
+        '<div style="display:flex;gap:8px"><button id="ygmYes" style="flex:1;padding:9px;border-radius:10px;border:0;background:#2563eb;color:#fff;font-weight:700">Vault mein save karo</button>' +
+        '<button id="ygmNo" style="flex:1;padding:9px;border-radius:10px;border:1px solid #cbd5e1;background:#fff">Rehne do</button></div>';
+    document.body.appendChild(box);
+    document.getElementById('ygmYes').onclick = async function () {
+        try {
+            vaultState.items.push({
+                id: Date.now().toString(), type: 'login', title: it.site || 'Entry', category: 'Personal',
+                username: it.user || '', password: it.password || '', note: it.note || '',
+                favorite: false, createdAt: new Date().toISOString()
+            });
+            await persistVault();
+            renderAll();
+            q = q.filter(function (x) { return !x || x.at !== it.at; });
+            localStorage.setItem('ylp_vault_pending', JSON.stringify(q));
+            box.remove();
+            try { showToast('Vault mein save ho gaya'); } catch (e) {}
+            yugmindQueue();
+        } catch (e) { try { showToast('Save nahi hua'); } catch (x) {} }
+    };
+    document.getElementById('ygmNo').onclick = function () {
+        q = q.filter(function (x) { return !x || x.at !== it.at; });
+        localStorage.setItem('ylp_vault_pending', JSON.stringify(q));
+        box.remove();
+        yugmindQueue();
+    };
+}
+/* whenever the Vault is open and something is waiting, show it once */
+setInterval(function () { try { if (vaultKey && !document.getElementById('ygmQ')) yugmindQueue(); } catch (e) {} }, 3000);
+
+async function loadVault() {
             if (!vaultKey) return;
             const rawStored = localStorage.getItem(PAYLOAD_KEY);
             let payload = null;
@@ -836,6 +882,7 @@
                 vaultState = { version: 1, items: [] };
                 await persistVault();
                 renderAll();
+                try { yugmindQueue(); } catch (e) {}
                 return;
             }
             try {
@@ -853,6 +900,7 @@
                 try { localStorage.removeItem(OLD_DEVICE_KEY); } catch (e) {}
             }
             renderAll();
+            try { yugmindQueue(); } catch (e) {}
         }
 
         async function persistVault() {
