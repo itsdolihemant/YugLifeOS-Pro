@@ -963,9 +963,9 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); })
 (function(){
   "use strict";
   var L = {
-    en:{ model:"Model", manage:"Manage", close:"Close", note:"A model on this phone answers without the internet. Download once; it stays on this device. The bigger the model, the better the answers and the slower it runs.", dl:"Download", del:"Delete", use:"Use", active:"In use", starting:"Starting", resumed:"Resuming", keep:"Keep the phone on this screen while it downloads.", fail:"The download stopped. Tap Download again to resume." },
-    hi:{ model:"मॉडल", manage:"प्रबंधित करें", close:"बंद करें", note:"फ़ोन पर रखा मॉडल बिना इंटरनेट जवाब देता है। एक बार डाउनलोड करें; यह इसी डिवाइस पर रहता है। मॉडल जितना बड़ा, जवाब उतने बेहतर और चलने में उतना धीमा।", dl:"डाउनलोड", del:"हटाएँ", use:"इस्तेमाल करें", active:"उपयोग में", starting:"शुरू हो रहा है", resumed:"फिर से शुरू", keep:"डाउनलोड के दौरान फ़ोन को इसी स्क्रीन पर रखें।", fail:"डाउनलोड रुक गया। फिर से शुरू करने के लिए डाउनलोड दबाएँ।" },
-    mr:{ model:"मॉडेल", manage:"व्यवस्थापित करा", close:"बंद करा", note:"फोनवरचे मॉडेल इंटरनेटशिवाय उत्तर देते. एकदा डाउनलोड करा; ते याच डिव्हाइसवर राहते. मॉडेल जितके मोठे, उत्तरे तितकी चांगली आणि चालणे तितके हळू.", dl:"डाउनलोड", del:"हटवा", use:"वापरा", active:"वापरात", starting:"सुरू होत आहे", resumed:"पुन्हा सुरू", keep:"डाउनलोड होईपर्यंत फोन याच स्क्रीनवर ठेवा.", fail:"डाउनलोड थांबला. पुन्हा सुरू करण्यासाठी डाउनलोड दाबा." }
+    en:{ model:"Model", manage:"Manage", close:"Close", trying:"Asking the model...", cantStart:"The model could not start. Close some other apps and try again.", note:"A model on this phone answers without the internet. Download once; it stays on this device. The bigger the model, the better the answers and the slower it runs.", dl:"Download", del:"Delete", use:"Use", active:"In use", starting:"Starting", resumed:"Resuming", keep:"Keep the phone on this screen while it downloads.", fail:"The download stopped. Tap Download again to resume." },
+    hi:{ model:"मॉडल", manage:"प्रबंधित करें", close:"बंद करें", trying:"मॉडल से पूछ रहा हूँ...", cantStart:"मॉडल शुरू नहीं हो सका। कुछ और ऐप बंद करके फिर कोशिश करें।", note:"फ़ोन पर रखा मॉडल बिना इंटरनेट जवाब देता है। एक बार डाउनलोड करें; यह इसी डिवाइस पर रहता है। मॉडल जितना बड़ा, जवाब उतने बेहतर और चलने में उतना धीमा।", dl:"डाउनलोड", del:"हटाएँ", use:"इस्तेमाल करें", active:"उपयोग में", starting:"शुरू हो रहा है", resumed:"फिर से शुरू", keep:"डाउनलोड के दौरान फ़ोन को इसी स्क्रीन पर रखें।", fail:"डाउनलोड रुक गया। फिर से शुरू करने के लिए डाउनलोड दबाएँ।" },
+    mr:{ model:"मॉडेल", manage:"व्यवस्थापित करा", close:"बंद करा", trying:"मॉडेलला विचारत आहे...", cantStart:"मॉडेल सुरू होऊ शकले नाही. इतर काही ॲप बंद करून पुन्हा प्रयत्न करा.", note:"फोनवरचे मॉडेल इंटरनेटशिवाय उत्तर देते. एकदा डाउनलोड करा; ते याच डिव्हाइसवर राहते. मॉडेल जितके मोठे, उत्तरे तितकी चांगली आणि चालणे तितके हळू.", dl:"डाउनलोड", del:"हटवा", use:"वापरा", active:"वापरात", starting:"सुरू होत आहे", resumed:"पुन्हा सुरू", keep:"डाउनलोड होईपर्यंत फोन याच स्क्रीनवर ठेवा.", fail:"डाउनलोड थांबला. पुन्हा सुरू करण्यासाठी डाउनलोड दाबा." }
   };
   function lang(){ try{ var l=document.documentElement.lang||"en"; return L[l]||L.en; }catch(e){ return L.en; } }
   var M = window.YugModel; if(!M) return;
@@ -996,7 +996,13 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); })
         if(ok){
           btn.textContent = m.id===M.active()? t.active : t.use;
           if(m.id===M.active()) btn.className="gray";
-          btn.onclick=function(){ if(m.id!==M.active()){ M.setActive(m.id); render(); } };
+          btn.onclick=function(){
+            if(m.id!==M.active()){ M.setActive(m.id); render(); return; }
+            note.textContent = t.trying;
+            M.ask("नमस्ते! तुम कौन हो? एक छोटा वाक्य में बताओ।", 32).then(function(out){
+              note.textContent = out ? out : t.cantStart;
+            });
+          };
           var del=document.createElement("button"); del.type="button"; del.className="gray"; del.textContent=t.del;
           del.onclick=function(){ M.remove(m.id).then(render); };
           row.appendChild(del);
