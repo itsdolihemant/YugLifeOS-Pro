@@ -1,51 +1,95 @@
 package in.yugtools.yuglifepro;
 
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.Message;
+import android.os.Messenger;
+import android.os.RemoteException;
+import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
- * Bridge for the on-device model: downloads the GGUF file into the app's own folder
- * (with resume), then runs it through llama.cpp.
+ * The page's way in to the on-device model.
  *
- * The model file never leaves the phone. Nothing here talks to a server except the
- * one download the user asked for.
+ * Downloads run here, in the app's own process, and are proven. The engine itself runs
+ * in :llm (LlmService), so the model's memory cannot take the app down with it.
  */
 public class LlmBridge {
 
+    private static final String TAG = "YugLLM";
     private final Context ctx;
     private final WebView web;
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean cancelDownload = false;
     private android.os.PowerManager.WakeLock wake;
 
-    static {
-        try {
-            System.loadLibrary("yugllm");
-        } catch (Throwable t) {
-            // No native library in this build: the JS side falls back to its own storage.
-        }
-    }
+    private Messenger service;
+    private final CountDownLatch bound = new CountDownLatch(1);
 
     public LlmBridge(Context ctx, WebView web) {
         this.ctx = ctx.getApplicationContext();
         this.web = web;
+        bindEngine();
     }
 
-    private native boolean nativeLoad(String path, int threads);
-    private native String nativeGenerate(String prompt, int maxTokens);
-    private native void nativeFree();
-    private native boolean nativeReady();
+    private void bindEngine() {
+        try {
+            Intent i = new Intent(ctx, LlmService.class);
+            ctx.bindService(i, new ServiceConnection() {
+                @Override public void onServiceConnected(ComponentName n, IBinder b) {
+                    service = new Messenger(b);
+                    bound.countDown();
+                }
+                @Override public void onServiceDisconnected(ComponentName n) {
+                    service = null;
+                    Log.w(TAG, "the engine process went away");
+                }
+            }, Context.BIND_AUTO_CREATE);
+        } catch (Throwable t) {
+            Log.e(TAG, "could not bind the engine: " + t);
+        }
+    }
+
+    /** One round trip to the engine process. Returns null when it could not answer. */
+    private Bundle ask(int what, Bundle payload, long waitMs) {
+        if (service == null) {
+            try { bound.await(3, TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+        }
+        if (service == null) return null;
+        final CountDownLatch done = new CountDownLatch(1);
+        final Bundle[] out = new Bundle[1];
+        Handler h = new Handler(Looper.getMainLooper()) {
+            @Override public void handleMessage(Message msg) {
+                out[0] = msg.getData();
+                done.countDown();
+            }
+        };
+        Message m = Message.obtain(null, what);
+        if (payload != null) m.setData(payload);
+        m.replyTo = new Messenger(h);
+        try { service.send(m); } catch (RemoteException e) { return null; }
+        try { done.await(waitMs, TimeUnit.MILLISECONDS); } catch (InterruptedException ignored) {}
+        return out[0];
+    }
 
     private File modelsDir() {
         File d = new File(ctx.getFilesDir(), "models");
@@ -59,11 +103,7 @@ public class LlmBridge {
 
     @JavascriptInterface
     public boolean nativeAvailable() {
-        try {
-            return nativeReady() || true; // class loaded, so the library is there
-        } catch (Throwable t) {
-            return false;
-        }
+        return true;   // the shell ships with the engine; ready() says whether a model is loaded
     }
 
     @JavascriptInterface
@@ -86,9 +126,6 @@ public class LlmBridge {
         return a && b;
     }
 
-    /** Downloads (or resumes) the model. Progress comes back to JS as window.YugNativeProgress. */
-    /* Keep the phone awake for the length of the download, so a long one is not killed
-       when the screen sleeps. Released in the finally block, whatever happens. */
     private void holdAwake() {
         try {
             android.os.PowerManager pm = (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
@@ -98,11 +135,13 @@ public class LlmBridge {
             wake.acquire(60 * 60 * 1000L);
         } catch (Throwable t) { wake = null; }
     }
+
     private void releaseAwake() {
         try { if (wake != null && wake.isHeld()) wake.release(); } catch (Throwable t) {}
         wake = null;
     }
 
+    /** Downloads (or resumes) the model. Progress comes back to JS as window.YugNativeProgress. */
     @JavascriptInterface
     public void download(String id, String url, long expectedBytes) {
         cancelDownload = false;
@@ -120,7 +159,7 @@ public class LlmBridge {
                 c.connect();
                 int code = c.getResponseCode();
                 if (code != 200 && code != 206) throw new IOException("http " + code);
-                if (code == 200 && have > 0) have = 0; // server ignored the range: start over
+                if (code == 200 && have > 0) have = 0;
                 long total = expectedBytes > 0 ? expectedBytes : c.getContentLength();
                 try (InputStream in = c.getInputStream();
                      RandomAccessFile out = new RandomAccessFile(part, "rw")) {
@@ -133,7 +172,7 @@ public class LlmBridge {
                         if (cancelDownload) throw new IOException("cancelled");
                         out.write(buf, 0, n);
                         written += n;
-                        if (written - lastReport > 1048576) { // report about once a MB
+                        if (written - lastReport > 1048576) {
                             lastReport = written;
                             report(id, written, total, "downloading");
                         }
@@ -177,40 +216,38 @@ public class LlmBridge {
         cancelDownload = true;
     }
 
+    /** Loads a model in the engine process. Small context and few threads on purpose. */
     @JavascriptInterface
     public boolean load(String id, int threads) {
         File f = modelFile(id);
         if (!f.exists()) return false;
-        try {
-            return nativeLoad(f.getAbsolutePath(), threads);
-        } catch (Throwable t) {
-            return false;
-        }
+        Bundle p = new Bundle();
+        p.putString("path", f.getAbsolutePath());
+        p.putInt("threads", threads > 0 ? threads : 2);
+        p.putInt("ctx", 1024);
+        Bundle r = ask(LlmService.MSG_LOAD, p, 120000);
+        return r != null && r.getBoolean("ok", false);
     }
 
     @JavascriptInterface
     public boolean ready() {
-        try {
-            return nativeReady();
-        } catch (Throwable t) {
-            return false;
-        }
+        Bundle r = ask(LlmService.MSG_READY, null, 5000);
+        return r != null && r.getBoolean("ok", false);
     }
 
     @JavascriptInterface
     public String generate(String prompt, int maxTokens) {
-        try {
-            return nativeGenerate(prompt, maxTokens);
-        } catch (Throwable t) {
-            return "";
-        }
+        Bundle p = new Bundle();
+        p.putString("prompt", prompt);
+        p.putInt("max", maxTokens > 0 ? maxTokens : 32);
+        Bundle r = ask(LlmService.MSG_GENERATE, p, 180000);
+        if (r == null) return "";
+        String s = r.getString("text", "");
+        return s == null ? "" : s;
     }
 
     @JavascriptInterface
     public void free() {
-        try {
-            nativeFree();
-        } catch (Throwable t) {
-        }
+        ask(LlmService.MSG_FREE, null, 10000);
     }
 }
