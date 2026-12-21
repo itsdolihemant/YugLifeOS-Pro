@@ -43,7 +43,8 @@ public class LlmBridge {
     private android.os.PowerManager.WakeLock wake;
 
     private Messenger service;
-    private final CountDownLatch bound = new CountDownLatch(1);
+    private volatile CountDownLatch bound = new CountDownLatch(1);
+    private volatile boolean binding = false;
 
     public LlmBridge(Context ctx, WebView web) {
         this.ctx = ctx.getApplicationContext();
@@ -51,16 +52,22 @@ public class LlmBridge {
         bindEngine();
     }
 
+    /** Bind, or bind again after the engine process went away. */
     private void bindEngine() {
+        if (binding) return;
+        binding = true;
+        bound = new CountDownLatch(1);
         try {
             Intent i = new Intent(ctx, LlmService.class);
             ctx.bindService(i, new ServiceConnection() {
                 @Override public void onServiceConnected(ComponentName n, IBinder b) {
                     service = new Messenger(b);
+                    binding = false;
                     bound.countDown();
                 }
                 @Override public void onServiceDisconnected(ComponentName n) {
                     service = null;
+                    binding = false;
                     Log.w(TAG, "the engine process went away");
                 }
             }, Context.BIND_AUTO_CREATE);
@@ -72,7 +79,8 @@ public class LlmBridge {
     /** One round trip to the engine process. Returns null when it could not answer. */
     private Bundle ask(int what, Bundle payload, long waitMs) {
         if (service == null) {
-            try { bound.await(3, TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+            bindEngine();
+            try { bound.await(5, TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
         }
         if (service == null) return null;
         final CountDownLatch done = new CountDownLatch(1);
