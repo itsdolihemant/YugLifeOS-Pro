@@ -66,6 +66,7 @@ header{position:sticky;top:0}
 #mstat{margin:6px 0 0;font-weight:600;color:var(--accent)}
 #infobox .mnote{margin:6px 0 0;font-size:11.5px;color:var(--muted)}
 .note{font-size:12px;color:var(--muted);text-align:center;padding:6px 12px 2px}
+.lmsrc{font-size:11px;color:var(--muted);margin-top:6px}
 .warn{border-left:4px solid #f59e0b}
 .cfm{display:flex;flex-direction:column;gap:10px}
 .cfm-q{font-weight:600}
@@ -457,7 +458,7 @@ en:{fu:"Before you start: for general questions, your message goes to Google Gem
  sens:"This message looks like it has private information (OTP, password, PIN or a long number), so I will not send it to the cloud AI or web search. Please do not type private details here. 🔒",
  webfail:"(Web search failed [{why}]. This answer is from the AI's older knowledge and may be out of date.)",blocked:" Your browser or Brave Shields may have blocked r.jina.ai, try turning Shields off for this site.",
  fromweb:"From the web",fromwiki:"Web search failed, answer is from Wikipedia",source:"Source",caveat:"(Web content can be wrong or outdated. Please open the source to check.)",
- sorry:"Sorry, I do not have a reliable answer to this, and I would rather not guess. 🙏\nFor this question you can {g}.",g:"search on Google",err:"Something went wrong. Please try again.",},
+ sorry:"Sorry, I do not have a reliable answer to this, and I would rather not guess. 🙏\nFor this question you can {g}.",g:"search on Google",phoneModel:"Phone model",lmWeak:"The phone's model could not answer this one. That needs Gemini, and Gemini needs the internet.",err:"Something went wrong. Please try again.",},
 hi:{fu:"शुरू करने से पहले: सामान्य सवालों में आपका संदेश इस डिवाइस पर सेव Gemini चाबी से Google Gemini को जाता है, साथ में सिर्फ़ संदर्भ के लिए वो पिछले सवाल भी जाते हैं जिनका जवाब खुद Gemini ने दिया था। चाबी सेव न हो तो सामान्य सवालों का इंटरनेट जवाब नहीं आता और आपके डिवाइस से कुछ बाहर नहीं जाता। कैलकुलेटर और बाकी फोन पर बने जवाब कभी नहीं भेजे जाते। खबर और रेट के सवाल Jina Reader और DuckDuckGo तक भी जाते हैं। निजी लगने वाले संदेश (OTP, पासवर्ड, PIN, लंबे नंबर) कभी नहीं भेजे जाते और संदर्भ में भी नहीं जुड़ते। कृपया निजी जानकारी न लिखें।",fuok:"समझ गया",
  sub:"आपका AI सहायक",ph:"यहाँ लिखिए, जैसे 25*4+10",send:"भेजें",think:"सोच रहा हूँ...",greet:"नमस्ते, मैं YugMind AI हूँ। आपकी सेवा में उपस्थित हूँ, कृपया बताइए मैं आपकी क्या सेवा कर सकता हूँ?",
  priv:"सामान्य सवाल इस डिवाइस पर सेव Gemini चाबी से Google Gemini को जाते हैं। चाबी सेव न हो तो उनका इंटरनेट जवाब नहीं आता। खबर और रेट वाले सवाल वेब सर्च (Jina Reader और DuckDuckGo) से भी गुज़रते हैं। गणित की मदद आपके फ़ोन पर ही चलती है। कृपया निजी जानकारी न लिखें।",
@@ -466,7 +467,7 @@ hi:{fu:"शुरू करने से पहले: सामान्य स
  sens:"इस संदेश में OTP, पासवर्ड, PIN या लंबे नंबर जैसी निजी जानकारी लग रही है, इसलिए मैं इसे क्लाउड AI या वेब सर्च को नहीं भेजूँगा। कृपया यहाँ निजी जानकारी न लिखें। 🔒",
  webfail:"(वेब सर्च नहीं चला [{why}]। यह जवाब AI की पुरानी जानकारी से है और पुराना हो सकता है।)",blocked:" हो सकता है आपके ब्राउज़र या Brave Shields ने r.jina.ai को रोका हो, इस साइट के लिए Shields बंद करके देखिए।",
  fromweb:"वेब से",fromwiki:"वेब सर्च नहीं चला, जवाब Wikipedia से है",source:"स्रोत",caveat:"(वेब की जानकारी गलत या पुरानी हो सकती है। कृपया स्रोत खोलकर जाँच लें।)",
- sorry:"क्षमा कीजिए, इसका भरोसेमंद जवाब मेरे पास नहीं है और मैं अंदाज़ा नहीं लगाना चाहता। 🙏\nइस सवाल के लिए आप {g} सकते हैं।",g:"Google पर खोज",err:"कुछ गड़बड़ हो गई। कृपया फिर कोशिश कीजिए।",},
+ sorry:"क्षमा कीजिए, इसका भरोसेमंद जवाब मेरे पास नहीं है और मैं अंदाज़ा नहीं लगाना चाहता। 🙏\nइस सवाल के लिए आप {g} सकते हैं।",g:"Google पर खोज",phoneModel:"फ़ोन का मॉडल",lmWeak:"यह सवाल फ़ोन का मॉडल ठीक से जवाब नहीं दे सका। इसके लिए Gemini चाहिए, और Gemini के लिए इंटरनेट चाहिए।",err:"कुछ गड़बड़ हो गई। कृपया फिर कोशिश कीजिए।",},
 bn:{fu:"শুরুর আগে: সাধারণ প্রশ্নে আপনার বার্তা এই ডিভাইসে সেভ করা Gemini চাবি দিয়ে Google Gemini-তে যায়, সঙ্গে শুধু প্রসঙ্গের জন্য আগের সেই প্রশ্নগুলোও যায় যেগুলোর উত্তর Gemini নিজেই দিয়েছিল। চাবি সেভ না থাকলে সাধারণ প্রশ্নের ইন্টারনেট উত্তর আসে না এবং আপনার ডিভাইস থেকে কিছুই বাইরে যায় না। ক্যালকুলেটর ও ডিভাইসে তৈরি বাকি উত্তর কখনও পাঠানো হয় না। খবর ও দামের প্রশ্ন Jina Reader এবং DuckDuckGo-তেও যায়। ব্যক্তিগত মনে হওয়া বার্তা (OTP, পাসওয়ার্ড, PIN, লম্বা নম্বর) কখনও পাঠানো হয় না এবং প্রসঙ্গেও যোগ হয় না। অনুগ্রহ করে ব্যক্তিগত তথ্য লিখবেন না।",fuok:"বুঝেছি",
  sub:"আপনার AI সহকারী",ph:"এখানে লিখুন, যেমন 25*4+10",send:"পাঠান",think:"ভাবছি...",greet:"নমস্কার, আমি YugMind AI। আপনার সেবায় উপস্থিত, বলুন আমি আপনাকে কীভাবে সাহায্য করতে পারি?",
  priv:"সাধারণ প্রশ্ন এই ডিভাইসে সেভ করা Gemini চাবি দিয়ে Google Gemini-তে যায়। চাবি সেভ না থাকলে সেগুলোর ইন্টারনেট উত্তর আসে না। খবর ও দামের প্রশ্ন ওয়েব সার্চ (Jina Reader এবং DuckDuckGo) দিয়েও যায়। অঙ্কের সাহায্য শুধু আপনার ফোনেই চলে। অনুগ্রহ করে ব্যক্তিগত তথ্য লিখবেন না।",
@@ -482,7 +483,7 @@ mr:{fu:"सुरू करण्यापूर्वी: सामान्य
  sens:"या संदेशात OTP, पासवर्ड, PIN किंवा लांब नंबर यांसारखी खाजगी माहिती दिसत आहे, म्हणून मी तो क्लाउड AI किंवा वेब सर्चला पाठवणार नाही. कृपया इथे खाजगी माहिती लिहू नका. 🔒",
  webfail:"(वेब सर्च चालला नाही [{why}]. हे उत्तर AI च्या जुन्या माहितीवर आधारित आहे आणि जुने असू शकते.)",blocked:" तुमच्या ब्राउझरने किंवा Brave Shields ने r.jina.ai अडवले असेल, या साइटसाठी Shields बंद करून पाहा.",
  fromweb:"वेबवरून",fromwiki:"वेब सर्च चालला नाही, उत्तर Wikipedia वरून",source:"स्रोत",caveat:"(वेबवरील माहिती चुकीची किंवा जुनी असू शकते. कृपया स्रोत उघडून तपासा.)",
- sorry:"क्षमा करा, याचे विश्वासार्ह उत्तर माझ्याकडे नाही आणि मला अंदाज लावायचा नाही. 🙏\nया प्रश्नासाठी तुम्ही {g} शकता.",g:"Google वर शोधू",err:"काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.",},
+ sorry:"क्षमा करा, याचे विश्वासार्ह उत्तर माझ्याकडे नाही आणि मला अंदाज लावायचा नाही. 🙏\nया प्रश्नासाठी तुम्ही {g} शकता.",g:"Google वर शोधू",phoneModel:"फोनचा मॉडेल",lmWeak:"हा प्रश्न फोनचा मॉडेल नीट उत्तर देऊ शकला नाही. यासाठी Gemini लागते, आणि Gemini साठी इंटरनेट लागते.",err:"काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.",},
 ta:{fu:"தொடங்கும் முன்: பொதுவான கேள்விகளுக்கு உங்கள் செய்தி, இந்தச் சாதனத்தில் சேமித்த Gemini சாவியை வைத்து Google Gemini-க்குப் போகும். சூழலுக்காக முன்பு Geminiயே பதில் சொன்ன கேள்விகளும் மட்டும் போகும். சாவி சேமிக்கவில்லை என்றால் பொதுவான கேள்விகளுக்கு இணையப் பதில் வராது, உங்கள் சாதனத்திலிருந்து எதுவும் வெளியே போகாது. கால்குலேட்டர், சாதனத்திலேயே கிடைக்கும் மற்ற பதில்கள் எப்போதும் அனுப்பப்படுவதில்லை. செய்தி, விலை கேள்விகள் Jina Reader, DuckDuckGo-க்கும் போகும். தனிப்பட்டதாகத் தோன்றும் செய்திகள் (OTP, கடவுச்சொல், PIN, நீண்ட எண்கள்) எப்போதும் அனுப்பப்படுவதில்லை, சூழலிலும் சேர்க்கப்படுவதில்லை. தனிப்பட்ட விவரங்களை இங்கே டைப் செய்யாதீங்க.",fuok:"புரிந்தது",
  sub:"உங்கள் AI உதவியாளர்",ph:"இங்கே தட்டச்சு செய்யுங்கள், எ.கா. 25*4+10",send:"அனுப்பு",think:"யோசிக்கிறேன்...",greet:"வணக்கம், நான் YugMind AI. உங்கள் சேவையில் இருக்கிறேன், நான் உங்களுக்கு எப்படி உதவ முடியும் என்று சொல்லுங்கள்.",
  priv:"பொதுவான கேள்விகள், இந்தச் சாதனத்தில் சேமித்த Gemini சாவியை வைத்து Google Gemini-க்குப் போகும். சாவி சேமிக்கவில்லை என்றால் அவற்றுக்கு இணையப் பதில் வராது. செய்தி, விலை கேள்விகள் வலைத் தேடல் (Jina Reader, DuckDuckGo) வழியாகவும் போகும். கணித உதவி உங்கள் ஃபோனிலேயே இயங்கும். தனிப்பட்ட விவரங்களை இங்கே டைப் செய்யாதீங்க.",
@@ -762,6 +763,29 @@ function localChain(text){
   for(const b of (LANG==="en"?BRAINS:BRAINS_L)){ const r=b(text); if(r) return r; }
   return null;
 }
+/* An answer from the phone's model is shown only when it looks like an answer at all.
+   A small model will happily reply "पेड़ बंद करो" to a question about waking up early,
+   and a confident wrong sentence is worse than an honest "I could not". */
+/* the two lines about the phone's model, with an English fallback for a language
+   that does not have them yet, so a missing key can never show a raw key name */
+function lmLine(key, fallback){
+  try { const v=t(key); if(v && v!==key) return v; } catch(e){}
+  return fallback;
+}
+
+function usableLocal(s, q){
+  const x=String(s||"").trim();
+  if(x.length<2) return false;
+  if(x.split(/\s+/).length<3) return false;
+  /* a real sentence ends; a fragment like "पेड़ बंद करो" does not, and is short */
+  const ends=/[।.!?\u2026]$/.test(x);
+  if(x.length<20 && !ends) return false;
+  const norm=v=>String(v||"").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,"").replace(/\s+/g," ").trim();
+  const a=norm(x), b=norm(q);
+  if(b && (a===b || (a.indexOf(b)===0 && a.length<b.length+8))) return false;
+  return true;
+}
+
 async function answer(text){
   LAST_ROUTE="local";
   /* his own records first: one read-only reader, exact arithmetic, Vault never read */
@@ -786,15 +810,22 @@ async function answer(text){
   const taskLine=await tasksAnswer(text);
   if(taskLine){ LAST_ROUTE="local"; return taskLine; }
   /* the phone's own model, when one is on the device and the engine can run it */
+  let lmBad=false;
   if(window.YugModel && typeof window.YugModel.ask==="function"){
     let lm=""; try{ lm=await window.YugModel.ask(text, 96); }catch(e){ lm=""; }
-    if(lm){ LAST_ROUTE="local"; return lm; }
+    if(lm && usableLocal(lm,text)){
+      LAST_ROUTE="local";
+      /* marked plainly, so a weak answer is read as the phone's model, not as the app */
+      return {html:true,text:esc(lm)+'<div class="lmsrc">'+esc(lmLine("phoneModel","Phone model"))+'</div>'};
+    }
+    if(lm) lmBad=true;
   }
   /* local had nothing: one try at the cloud, unless this is a money figure */
   if(!money && route.where!=="cloud" && AI_MODE.enabled){
     const r2=await cloudTry(text);
     if(r2){ return r2; }
   }
+  if(lmBad) return {html:true,text:esc(lmLine("lmWeak","The phone's model could not answer this one. That needs Gemini, and Gemini needs the internet."))};
   const q=encodeURIComponent(text);
   return {html:true,text:esc(t("sorry")).replace("{g}","<a href=\"https://www.google.com/search?q="+q+"\" target=\"_blank\" rel=\"noopener\">"+esc(t("g"))+"</a>")};
 }
@@ -963,9 +994,9 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); })
 (function(){
   "use strict";
   var L = {
-    en:{ model:"Model", manage:"Manage", close:"Close", trying:"Asking the model...", cantStart:"The model could not start. Close some other apps and try again.", note:"A model on this phone answers without the internet. Download once; it stays on this device. The bigger the model, the better the answers and the slower it runs.", dl:"Download", del:"Delete", use:"Use", active:"In use", starting:"Starting", resumed:"Resuming", keep:"Keep the phone on this screen while it downloads.", fail:"The download stopped. Tap Download again to resume." },
-    hi:{ model:"मॉडल", manage:"प्रबंधित करें", close:"बंद करें", trying:"मॉडल से पूछ रहा हूँ...", cantStart:"मॉडल शुरू नहीं हो सका। कुछ और ऐप बंद करके फिर कोशिश करें।", note:"फ़ोन पर रखा मॉडल बिना इंटरनेट जवाब देता है। एक बार डाउनलोड करें; यह इसी डिवाइस पर रहता है। मॉडल जितना बड़ा, जवाब उतने बेहतर और चलने में उतना धीमा।", dl:"डाउनलोड", del:"हटाएँ", use:"इस्तेमाल करें", active:"उपयोग में", starting:"शुरू हो रहा है", resumed:"फिर से शुरू", keep:"डाउनलोड के दौरान फ़ोन को इसी स्क्रीन पर रखें।", fail:"डाउनलोड रुक गया। फिर से शुरू करने के लिए डाउनलोड दबाएँ।" },
-    mr:{ model:"मॉडेल", manage:"व्यवस्थापित करा", close:"बंद करा", trying:"मॉडेलला विचारत आहे...", cantStart:"मॉडेल सुरू होऊ शकले नाही. इतर काही ॲप बंद करून पुन्हा प्रयत्न करा.", note:"फोनवरचे मॉडेल इंटरनेटशिवाय उत्तर देते. एकदा डाउनलोड करा; ते याच डिव्हाइसवर राहते. मॉडेल जितके मोठे, उत्तरे तितकी चांगली आणि चालणे तितके हळू.", dl:"डाउनलोड", del:"हटवा", use:"वापरा", active:"वापरात", starting:"सुरू होत आहे", resumed:"पुन्हा सुरू", keep:"डाउनलोड होईपर्यंत फोन याच स्क्रीनवर ठेवा.", fail:"डाउनलोड थांबला. पुन्हा सुरू करण्यासाठी डाउनलोड दाबा." }
+    en:{ model:"Model", manage:"Manage", close:"Close", mSmall:"only for small phones", mMin:"minimum for real use", mBest:"best answers, needs the space", mLight:"small, different style", phoneModel:"Phone model", lmWeak:"The phone's model could not answer this one. That needs Gemini, and Gemini needs the internet.", trying:"Asking the model...", cantStart:"The model could not start. Close some other apps and try again.", note:"A model on this phone answers without the internet. Download once; it stays on this device. The bigger the model, the better the answers and the slower it runs.", dl:"Download", del:"Delete", use:"Use", active:"In use", starting:"Starting", resumed:"Resuming", keep:"Keep the phone on this screen while it downloads.", fail:"The download stopped. Tap Download again to resume." },
+    hi:{ model:"मॉडल", manage:"प्रबंधित करें", close:"बंद करें", mSmall:"सिर्फ़ छोटे फ़ोन के लिए", mMin:"असली इस्तेमाल के लिए कम से कम", mBest:"सबसे अच्छे जवाब, जगह चाहिए", mLight:"छोटा, अलग अंदाज़", phoneModel:"फ़ोन का मॉडल", lmWeak:"यह सवाल फ़ोन का मॉडल ठीक से जवाब नहीं दे सका। इसके लिए Gemini चाहिए, और Gemini के लिए इंटरनेट चाहिए।", trying:"मॉडल से पूछ रहा हूँ...", cantStart:"मॉडल शुरू नहीं हो सका। कुछ और ऐप बंद करके फिर कोशिश करें।", note:"फ़ोन पर रखा मॉडल बिना इंटरनेट जवाब देता है। एक बार डाउनलोड करें; यह इसी डिवाइस पर रहता है। मॉडल जितना बड़ा, जवाब उतने बेहतर और चलने में उतना धीमा।", dl:"डाउनलोड", del:"हटाएँ", use:"इस्तेमाल करें", active:"उपयोग में", starting:"शुरू हो रहा है", resumed:"फिर से शुरू", keep:"डाउनलोड के दौरान फ़ोन को इसी स्क्रीन पर रखें।", fail:"डाउनलोड रुक गया। फिर से शुरू करने के लिए डाउनलोड दबाएँ।" },
+    mr:{ model:"मॉडेल", manage:"व्यवस्थापित करा", close:"बंद करा", mSmall:"फक्त लहान फोनसाठी", mMin:"खऱ्या वापरासाठी किमान", mBest:"सर्वोत्तम उत्तरे, जागा लागते", mLight:"लहान, वेगळी शैली", phoneModel:"फोनचा मॉडेल", lmWeak:"हा प्रश्न फोनचा मॉडेल नीट उत्तर देऊ शकला नाही. यासाठी Gemini लागते, आणि Gemini साठी इंटरनेट लागते.", trying:"मॉडेलला विचारत आहे...", cantStart:"मॉडेल सुरू होऊ शकले नाही. इतर काही ॲप बंद करून पुन्हा प्रयत्न करा.", note:"फोनवरचे मॉडेल इंटरनेटशिवाय उत्तर देते. एकदा डाउनलोड करा; ते याच डिव्हाइसवर राहते. मॉडेल जितके मोठे, उत्तरे तितकी चांगली आणि चालणे तितके हळू.", dl:"डाउनलोड", del:"हटवा", use:"वापरा", active:"वापरात", starting:"सुरू होत आहे", resumed:"पुन्हा सुरू", keep:"डाउनलोड होईपर्यंत फोन याच स्क्रीनवर ठेवा.", fail:"डाउनलोड थांबला. पुन्हा सुरू करण्यासाठी डाउनलोड दाबा." }
   };
   function lang(){ try{ var l=document.documentElement.lang||"en"; return L[l]||L.en; }catch(e){ return L.en; } }
   var M = window.YugModel; if(!M) return;
@@ -987,7 +1018,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); })
       var left=document.createElement("div");
       var name=document.createElement("b"); name.textContent=m.name+" - "+M.gb(m.bytes); left.appendChild(name);
       var note=document.createElement("small");
-      note.textContent = m.note==="recommended"?"recommended":(m.note==="heaviest"?"heaviest and slowest":(m.note==="light"?"lighter than the 1.7B":(m.note==="smallest"?"smallest and fastest":m.note)));
+      note.textContent = m.note==="recommended"?t.mMin:(m.note==="heaviest"?t.mBest:(m.note==="light"?t.mLight:(m.note==="smallest"?t.mSmall:m.note)));
       left.appendChild(note);
       var bar=document.createElement("div"); bar.className="bar"; var fill=document.createElement("i"); bar.appendChild(fill); bar.hidden=true; left.appendChild(bar);
       row.appendChild(left);
