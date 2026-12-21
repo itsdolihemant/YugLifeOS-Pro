@@ -382,12 +382,13 @@ tap_nav() {  # $1 = which bar item: centre or tools
   local wh W H
   wh=$(screen_wh); W=${wh%x*}; H=${wh#*x}
   [ -n "$W" ] && [ -n "$H" ] || { W=1080; H=2400; }
-  if [ "$1" = "centre" ]; then adb shell input tap $((W/2)) $((H*91/100));
-  else adb shell input tap $((W*385/1000)) $((H*91/100)); fi
+  if [ "$1" = "centre" ]; then adb shell input tap $((W*5/10)) $((H*913/1000));
+  elif [ "$1" = "tools" ]; then adb shell input tap $((W*296/1000)) $((H*913/1000));
+  else adb shell input tap $((W*97/1000)) $((H*913/1000)); fi
 }
 
 open_tool() {  # $1 = an anchored regex that only that tile's own text matches
-  tap_any '^Tools$' >/dev/null 2>&1 || true
+  tap_nav tools
   sleep 3
   if ! has_text 'Every department in one app|Smart Utilities|YugResume'; then
     tap_nav tools
@@ -423,7 +424,7 @@ ask_yugmind() {  # $1 = what to type, with %s for spaces
     local wh W H
     wh=$(screen_wh); W=${wh%x*}; H=${wh#*x}
     [ -n "$W" ] && [ -n "$H" ] || { W=1080; H=2400; }
-    adb shell input tap $((W/2)) $((H*88/100)) >/dev/null 2>&1
+    adb shell input tap $((W*35/100)) $((H*94/100)) >/dev/null 2>&1
   fi
   sleep 2
   adb shell input text "$1" >/dev/null 2>&1
