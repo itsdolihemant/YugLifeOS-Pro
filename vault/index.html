@@ -842,9 +842,9 @@ async function yugmindQueue() {
     const box = document.createElement('div');
     box.id = 'ygmQ';
     box.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:99999;background:#fff;border:1px solid #bfdbfe;border-radius:14px;padding:12px;box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:14px;line-height:1.45;color:#0f172a';
-    box.innerHTML = '<b>YugMind ne ye entry tayyar ki hai</b>' +
-        '<div style="margin:6px 0">' + yqEsc(it.site || 'Entry') + (it.user ? ' &middot; ' + yqEsc(it.user) : '') + (it.password ? ' &middot; password set' : ' &middot; password khali hai') + '</div>' +
-        '<div style="display:flex;gap:8px"><button id="ygmYes" style="flex:1;padding:9px;border-radius:10px;border:0;background:#2563eb;color:#fff;font-weight:700">Vault mein save karo</button>' +
+    box.innerHTML = '<b>YugMind entry</b>' +
+        '<div style="margin:6px 0">' + yqEsc(it.site || 'Entry') + (it.user ? ' &middot; ' + yqEsc(it.user) : '') + (it.password ? ' &middot; password set' : ' &middot; no password') + '</div>' +
+        '<div style="display:flex;gap:8px"><button id="ygmYes" style="flex:1;padding:9px;border-radius:10px;border:0;background:#2563eb;color:#fff;font-weight:700">Vault mein rakho</button>' +
         '<button id="ygmNo" style="flex:1;padding:9px;border-radius:10px;border:1px solid #cbd5e1;background:#fff">Rehne do</button></div>';
     document.body.appendChild(box);
     document.getElementById('ygmYes').onclick = async function () {
