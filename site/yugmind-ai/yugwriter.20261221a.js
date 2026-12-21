@@ -311,8 +311,8 @@
           : 'Vault (' + what + ') — I could not read the password clearly. Open the Vault and fill its own form; I will send it there.';
       }
       return hindi
-        ? 'Vault (' + what + ') — password mil gaya, save karun? Password is card par nahi likha, aur Vault hi ise rakhega, koi cloud nahi.'
-        : 'Vault (' + what + ') — I have the password, save it? It is not shown on this card, and the Vault itself keeps it. Nothing goes to a cloud.';
+        ? 'Vault (' + what + ') — save karun? Password yahan nahi dikhega, phone se bahar nahi jayega.'
+        : 'Vault (' + what + ') — save it? The password is not shown here and never leaves this phone.';
     }
     return hindi
       ? 'Duty ' + d + ': in ' + it.in1 + ', out ' + it.out1 + ' — save karun?'
@@ -557,11 +557,11 @@
     if (hi) {
       lines.push(p.label + ': kharcha ' + rupees(expense) + ', aay ' + rupees(income) + ', bacha ' + rupees(income - expense) + '.');
       if (cats.length) lines.push('Sabse zyada: ' + cats.map(function (c) { return c + ' ' + rupees(byCat[c]); }).join(', ') + '.');
-      lines.push('Ye ' + rows.length + ' entry se nikala hai, Finance Manager ke apne record se.');
+      lines.push('Finance Manager ki ' + rows.length + ' entry se.');
     } else {
       lines.push(p.label + ': spent ' + rupees(expense) + ', received ' + rupees(income) + ', left ' + rupees(income - expense) + '.');
       if (cats.length) lines.push('Biggest: ' + cats.map(function (c) { return c + ' ' + rupees(byCat[c]); }).join(', ') + '.');
-      lines.push('Worked out from ' + rows.length + ' entries in Finance Manager itself.');
+      lines.push('From ' + rows.length + ' entries in Finance Manager.');
     }
     return lines.join('\n');
   }
@@ -601,14 +601,14 @@
       if (half) s += ', ' + half + ' aadha din';
       if (leave) s += ', ' + leave + ' chhutti';
       if (absent) s += ', ' + absent + ' absent';
-      return s + '. Ye WorkTime Pro ke apne attendance se nikala hai.';
+      return s + '. WorkTime Pro ke attendance se.';
     }
     var e = p.label + ': ' + days + ' present, ' + total + ' hours worked';
     if (ot) e += ', overtime ' + ot + ' h';
     if (half) e += ', ' + half + ' half day';
     if (leave) e += ', ' + leave + ' leave';
     if (absent) e += ', ' + absent + ' absent';
-    return e + '. Worked out from WorkTime Pro\'s own attendance.';
+    return e + '. From WorkTime Pro attendance.';
   }
 
   /* ---- notes, contacts, calendar ---- */
