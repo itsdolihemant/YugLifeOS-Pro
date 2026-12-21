@@ -228,23 +228,6 @@
           var o2 = await M.ask("नमस्ते, तुम कौन हो?", 96);
           console.log("LLMTEST:bigresult " + JSON.stringify({ len:(o2||"").length, text:(o2||"").slice(0,300) }));
         } catch (e) { console.log("LLMTEST:bigerror " + (e && e.message ? e.message : String(e))); }
-        /* the heaviest model, same question, so the choice can be made on words, not on sizes */
-        try {
-          var huge = M.byId("qwen3-4b");
-          if (!window.YugLLM.hasModel("qwen3-4b")) {
-            window.YugLLM.download("qwen3-4b", huge.url, huge.bytes);
-            console.log("LLMTEST:huge download asked " + huge.bytes);
-            var t3 = 0;
-            while (!window.YugLLM.hasModel("qwen3-4b") && t3 < 450) {
-              await new Promise(function(r){ setTimeout(r, 2000); });
-              t3++;
-            }
-          }
-          console.log("LLMTEST:huge on device bytes=" + window.YugLLM.modelBytes("qwen3-4b"));
-          console.log("LLMTEST:huge load " + window.YugLLM.load("qwen3-4b", 2));
-          var o3 = await M.ask("नमस्ते, तुम कौन हो?", 96);
-          console.log("LLMTEST:hugeresult " + JSON.stringify({ len:(o3||"").length, text:(o3||"").slice(0,300) }));
-        } catch (e) { console.log("LLMTEST:hugeerror " + (e && e.message ? e.message : String(e))); }
         console.log("LLMTEST:done");
       }catch(e){ console.log("LLMTEST:error " + (e && e.message ? e.message : String(e))); }
     }, 2500);
