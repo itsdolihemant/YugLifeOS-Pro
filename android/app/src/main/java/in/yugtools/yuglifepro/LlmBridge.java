@@ -244,10 +244,11 @@ public class LlmBridge {
     }
 
     @JavascriptInterface
-    public String generate(String prompt, int maxTokens) {
+    public String generate(String system, String prompt, int maxTokens) {
         Bundle p = new Bundle();
+        p.putString("system", system == null ? "" : system);
         p.putString("prompt", prompt);
-        p.putInt("max", maxTokens > 0 ? maxTokens : 32);
+        p.putInt("max", maxTokens > 0 ? maxTokens : 96);
         Bundle r = ask(LlmService.MSG_GENERATE, p, 180000);
         if (r == null) return "";
         String s = r.getString("text", "");
