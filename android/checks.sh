@@ -219,40 +219,55 @@ fi
 shot 30-setup-done
 
 say "=== 1a. Health & Fitness and Health Connect ==="
-# the Tools tab: tap it by name, and if the grid does not appear, tap the tab position
-tap_any '^Tools$' || true
-sleep 3
-if ! has_text 'Health & Fitness|Smart Utilities|Vault'; then
-  adb shell input tap 310 1800 >/dev/null 2>&1
+# close the side menu first: it sits over the grid and swallows taps
+if has_text 'Close menu'; then tap_any 'Close menu' || adb shell input keyevent 4; sleep 2; fi
+open_tools() {
+  tap_any '^Tools$' || true
   sleep 3
-fi
-if has_text 'Health & Fitness|Smart Utilities|Vault'; then
-  say "the Tools grid is on screen"
+  i=1
+  while [ $i -le 4 ]; do
+    if has_text 'Health & Fitness'; then return 0; fi
+    if [ $i = 1 ]; then adb shell input tap 310 1800 >/dev/null 2>&1; sleep 3;
+    else adb shell input swipe 540 1500 540 900 >/dev/null 2>&1; sleep 2; fi
+    if has_text 'Close menu'; then tap_any 'Close menu' || true; sleep 1; fi
+    i=$((i+1))
+  done
+  has_text 'Health & Fitness'
+}
+if open_tools; then
+  say "the Tools grid is on screen and the Health & Fitness tile is there"
 else
   say "NOTE: the Tools grid did not open; the health check cannot run"
 fi
-tap_any 'Health & Fitness' || say "NOTE: the Health tile was not on the Tools grid"
+tap_any 'Health & Fitness' || say "NOTE: the Health & Fitness tile could not be tapped"
 sleep 4
 if has_text 'Close menu'; then tap_any 'Close menu' || adb shell input keyevent 4; sleep 2; fi
 shot 40-health-page
 ui
 say "--- health page, top of the screen ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -22 | tee -a "$REPORT"
-say "--- every line on this screen about the phone or Health Connect ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'phone|connect|watch|steps|sleep|heart|sync' | head -20 | tee -a "$REPORT"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -24 | tee -a "$REPORT"
 found=0
-for i in 1 2 3 4 5 6 7 8; do
+i=0
+while [ $i -lt 8 ]; do
   if tap_any 'From your phone'; then found=1; break; fi
   adb shell input swipe 540 1500 540 800 >/dev/null 2>&1
   sleep 2
   if has_text 'Close menu'; then tap_any 'Close menu' || true; sleep 1; fi
+  i=$((i+1))
 done
 [ "$found" = 1 ] && say "the From your phone tile was tapped after $i scrolls" || say "NOTE: no 'From your phone' tile was found after scrolling"
 sleep 8
 shot 41-health-connect
 ui
-say "--- what the Health Connect part says ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -30 | tee -a "$REPORT"
+say "--- every line on this screen about the phone or Health Connect ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'phone|connect|watch|steps|sleep|heart|sync|allow|install|arrived' | head -24 | tee -a "$REPORT"
+say "--- which Health Connect state shows ---"
+if has_text 'Install Health Connect'; then say "STATE: Health Connect is not installed on this phone (says: Install Health Connect)"
+elif has_text 'You have not allowed this app to read health data'; then say "STATE: permission not given (says: You have not allowed this app to read health data.)"
+elif has_text 'Nothing has arrived from your watch yet'; then say "STATE: allowed but no data yet (says: Nothing has arrived from your watch yet.)"
+elif has_text 'Reading from Health Connect|Heart rate|Calories burned'; then say "STATE: reading numbers from Health Connect"
+elif has_text 'Health Connect did not answer'; then say "STATE: Health Connect did not answer. Try again."
+else say "STATE: none of the four Health Connect sentences is on screen"; fi
 adb logcat -d 2>/dev/null | grep -iE 'health' | tail -10 | tee -a "$REPORT"
 
 
