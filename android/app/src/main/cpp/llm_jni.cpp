@@ -51,16 +51,44 @@ Java_in_yugtools_yuglifepro_LlmService_nativeLoad(JNIEnv *env, jobject, jstring 
     return JNI_TRUE;
 }
 
+// The model's own chat format, with a system turn and a user turn. Without it these
+// small models carry on the text instead of answering it.
+static std::string chat_prompt(const std::string & sys, const std::string & user) {
+    const char * tmpl = g_model ? llama_model_chat_template(g_model, nullptr) : nullptr;
+    llama_chat_message msgs[2];
+    msgs[0].role = "system"; msgs[0].content = sys.c_str();
+    msgs[1].role = "user";   msgs[1].content = user.c_str();
+    std::vector<char> buf(8192);
+    int n = llama_chat_apply_template(tmpl, msgs, 2, true, buf.data(), (int) buf.size());
+    if (n > (int) buf.size()) {
+        buf.resize(n);
+        n = llama_chat_apply_template(tmpl, msgs, 2, true, buf.data(), n);
+    }
+    if (n <= 0) {
+        LOGI("no chat template in the file, using the Qwen turn format");
+        return "<|im_start|>system\n" + sys + "<|im_end|>\n<|im_start|>user\n" + user +
+               "<|im_end|>\n<|im_start|>assistant\n";
+    }
+    return std::string(buf.data(), n);
+}
+
 // Returns the generated text, or an empty string when nothing usable came out.
 JNIEXPORT jstring JNICALL
-Java_in_yugtools_yuglifepro_LlmService_nativeGenerate(JNIEnv *env, jobject, jstring jprompt, jint maxTokens) {
+Java_in_yugtools_yuglifepro_LlmService_nativeGenerate(JNIEnv *env, jobject, jstring jsystem, jstring juser, jint maxTokens) {
     std::lock_guard<std::mutex> guard(g_lock);
     if (!g_ctx || !g_model) return env->NewStringUTF("");
 
-    const char *prompt = env->GetStringUTFChars(jprompt, nullptr);
-    if (!prompt) return env->NewStringUTF("");
-    std::string p(prompt);
-    env->ReleaseStringUTFChars(jprompt, prompt);
+    const char *sys_raw = env->GetStringUTFChars(jsystem, nullptr);
+    const char *user_raw = env->GetStringUTFChars(juser, nullptr);
+    if (!sys_raw || !user_raw) {
+        if (sys_raw) env->ReleaseStringUTFChars(jsystem, sys_raw);
+        if (user_raw) env->ReleaseStringUTFChars(juser, user_raw);
+        return env->NewStringUTF("");
+    }
+    std::string sys(sys_raw), user(user_raw);
+    env->ReleaseStringUTFChars(jsystem, sys_raw);
+    env->ReleaseStringUTFChars(juser, user_raw);
+    std::string p = chat_prompt(sys, user);
 
     // fresh state for every question
     llama_memory_t mem = llama_get_memory(g_ctx);
@@ -100,9 +128,11 @@ Java_in_yugtools_yuglifepro_LlmService_nativeGenerate(JNIEnv *env, jobject, jstr
 
     auto sparams = llama_sampler_chain_default_params();
     llama_sampler *smpl = llama_sampler_chain_init(sparams);
+    llama_sampler_chain_add(smpl, llama_sampler_init_penalties(
+        llama_vocab_n_tokens(g_vocab), 64, 1.1f, 0.0f, 0.0f));
     llama_sampler_chain_add(smpl, llama_sampler_init_top_k(40));
     llama_sampler_chain_add(smpl, llama_sampler_init_top_p(0.9f, 1));
-    llama_sampler_chain_add(smpl, llama_sampler_init_temp(0.7f));
+    llama_sampler_chain_add(smpl, llama_sampler_init_temp(0.6f));
     llama_sampler_chain_add(smpl, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
 
     std::string out;
@@ -115,7 +145,13 @@ Java_in_yugtools_yuglifepro_LlmService_nativeGenerate(JNIEnv *env, jobject, jstr
         if (llama_vocab_is_eog(g_vocab, id)) break;
         char buf[256];
         int n = llama_token_to_piece(g_vocab, id, buf, sizeof(buf), 0, true);
-        if (n > 0) out.append(buf, n);
+        if (n > 0) {
+            std::string piece(buf, n);
+            if (piece.find("<|im_end|>") != std::string::npos ||
+                piece.find("<|endoftext|>") != std::string::npos ||
+                piece.find("<end_of_turn>") != std::string::npos) break;
+            out.append(piece);
+        }
         if (i == 0) {
             auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::steady_clock::now() - t_start).count();
