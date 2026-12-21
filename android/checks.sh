@@ -388,8 +388,13 @@ open_tool() {  # $1 = an anchored regex that only that tile's own text matches
   if ! has_text 'Every department in one app|Smart Utilities|YugResume'; then
     say "NOTE: the Tools grid did not open"; return 1
   fi
+  # start from the top of the grid, then look down for the tile
+  adb shell input swipe 540 900 540 1500 >/dev/null 2>&1
+  sleep 1
+  adb shell input swipe 540 900 540 1500 >/dev/null 2>&1
+  sleep 1
   k=1
-  while [ $k -le 3 ]; do
+  while [ $k -le 4 ]; do
     if tap_any "$1" >/dev/null 2>&1; then sleep 5; return 0; fi
     adb shell input swipe 540 1400 540 900 >/dev/null 2>&1
     sleep 2
@@ -400,7 +405,7 @@ open_tool() {  # $1 = an anchored regex that only that tile's own text matches
 }
 
 ask_yugmind() {  # $1 = what to type, with %s for spaces
-  open_tool '^YugMind AI' || say "NOTE: the YugMind tile could not be opened"
+  open_tool '^YugMind' || say "NOTE: the YugMind tile could not be opened"
   if ! wait_text 'I understand|Type here|YugMind AI' 25; then say "NOTE: the YugMind page did not open"; return 1; fi
   sleep 2
   tap_any '^I understand$' >/dev/null 2>&1 || true
@@ -508,7 +513,7 @@ say "=== 1f. Back from a tool lands on the OS Home page ==="
 start_app
 if has_text 'Enter your password'; then unlock_app; sleep 2; fi
 wait_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance' 15 || say "NOTE: the home page did not appear"
-open_tool '^YugTools Vault' || say "NOTE: the Vault tile could not be opened"
+open_tool '^Vault' || say "NOTE: the Vault tile could not be opened"
 sleep 4
 if has_text 'Total Secured Items|Enter your password|YugLife Vault'; then
   say "the Vault page is open"
