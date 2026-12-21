@@ -159,7 +159,7 @@
   function ask(prompt, maxTokens){
     if(!nativeOn()) return Promise.resolve("");
     try{
-      if(!window.YugLLM.ready() && !window.YugLLM.load(active(), 4)) return Promise.resolve("");
+      if(!window.YugLLM.ready() && !window.YugLLM.load(active(), 2)) return Promise.resolve("");
       var out = window.YugLLM.generate(String(prompt||""), maxTokens||220);
       return Promise.resolve(typeof out === "string" ? out.trim() : "");
     }catch(e){ return Promise.resolve(""); }
@@ -198,9 +198,9 @@
           if (tries % 15 === 0) console.log("LLMTEST:waiting bytes=" + window.YugLLM.modelBytes("qwen3-0.6b"));
         }
         console.log("LLMTEST:on device bytes=" + window.YugLLM.modelBytes("qwen3-0.6b"));
-        var loaded = window.YugLLM.load("qwen3-0.6b", 4);
+        var loaded = window.YugLLM.load("qwen3-0.6b", 2);
         console.log("LLMTEST:load " + loaded);
-        var out = window.YugLLM.generate("नमस्ते! तुम कौन हो? एक छोटा वाक्य में बताओ।", 80);
+        var out = window.YugLLM.generate("नमस्ते! तुम कौन हो? एक छोटा वाक्य में बताओ।", 32);
         console.log("LLMTEST:result " + JSON.stringify({ len:(out||"").length, text:(out||"").slice(0,240) }));
       }catch(e){ console.log("LLMTEST:error " + (e && e.message ? e.message : String(e))); }
     }, 2500);
