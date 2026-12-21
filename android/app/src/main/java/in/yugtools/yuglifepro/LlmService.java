@@ -30,7 +30,7 @@ public class LlmService extends Service {
     private static boolean loaded = false;
 
     private native boolean nativeLoad(String path, int threads, int ctx);
-    private native String nativeGenerate(String prompt, int maxTokens);
+    private native String nativeGenerate(String system, String user, int maxTokens);
     private native void nativeFree();
     private native boolean nativeReady();
 
@@ -76,9 +76,11 @@ public class LlmService extends Service {
                 }
                 case MSG_GENERATE: {
                     String prompt = msg.getData().getString("prompt");
-                    int max = msg.getData().getInt("max", 32);
+                    String system = msg.getData().getString("system");
+                    int max = msg.getData().getInt("max", 96);
+                    if (system == null) system = "";
                     String out = "";
-                    try { out = nativeGenerate(prompt, max); } catch (Throwable t) { Log.e(TAG, "generate threw: " + t); }
+                    try { out = nativeGenerate(system, prompt, max); } catch (Throwable t) { Log.e(TAG, "generate threw: " + t); }
                     Log.i(TAG, memoryLine("after generate") + " chars=" + out.length());
                     b.putString("text", out);
                     break;
