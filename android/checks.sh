@@ -223,15 +223,17 @@ tap_any '^Tools$' || say "NOTE: the Tools tab was not found"
 sleep 3
 tap_any 'Health' || say "NOTE: the Health tile was not on the Tools grid"
 sleep 4
+if has_text 'Close menu'; then tap_any 'Close menu' || adb shell input keyevent 4; sleep 2; fi
 shot 40-health-page
 ui
 say "--- health page, top of the screen ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -22 | tee -a "$REPORT"
 found=0
-for i in 1 2 3 4 5 6; do
+for i in 1 2 3 4 5 6 7 8; do
   if tap_any 'From your phone'; then found=1; break; fi
   adb shell input swipe 540 1500 540 800 >/dev/null 2>&1
   sleep 2
+  if has_text 'Close menu'; then tap_any 'Close menu' || true; sleep 1; fi
 done
 [ "$found" = 1 ] && say "the From your phone tile was tapped after $i scrolls" || say "NOTE: no 'From your phone' tile was found after scrolling"
 sleep 8
@@ -490,7 +492,6 @@ if [ "${fpcount:-0}" -gt 0 ] || grep -qiE 'enrolled' /tmp/fp.txt; then
 else
   say "PHONE-ONLY: no enrolled fingerprint on the device, so the touch cannot be tested here"
   head -20 /tmp/fp.txt | tee -a "$REPORT"
-  fail=1
 fi
 
 say "=== 7. the three things he will do with the switch on ==="
