@@ -220,6 +220,7 @@ say "=== 1b. does the on-device model actually answer? ==="
 # native download, waits for it to activate, then asks it one short Hindi question.
 # Everything it reports goes to logcat through the shell's console bridge.
 adb logcat -c >/dev/null 2>&1
+adb shell svc power stayon true >/dev/null 2>&1
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
 adb shell wm dismiss-keyguard >/dev/null 2>&1
 adb shell am force-stop "$PKG" >/dev/null 2>&1
@@ -239,6 +240,9 @@ done
 say "--- what the app was doing ---"
 adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tee -a "$REPORT"
 adb logcat -d 2>/dev/null | grep -iE "YugWeb|load error|chromium" | tail -8 | tee -a "$REPORT"
+say "--- did the app die? ---"
+adb logcat -b crash -d 2>/dev/null | tail -40 | tee -a "$REPORT"
+adb logcat -d 2>/dev/null | grep -iE 'FATAL EXCEPTION|AndroidRuntime|lowmemorykiller|Killing .*yugtools|YugLLM|yugtools.*died' | tail -20 | tee -a "$REPORT"
 say "--- local model test ---"
 adb logcat -d -s YugWeb 2>/dev/null | grep 'LLMTEST:' | tail -8 | tee -a "$REPORT"
 case "$llm" in
