@@ -1096,8 +1096,8 @@ async function takeFile(f){
   add("me", (isPdf?"\uD83D\uDCC4 ":"\uD83D\uDDBC\uFE0F ")+f.name+" ("+mb+" MB)");
   if(!savedAIKey()){
     attachNote(isHindi()
-      ? "File mil gayi, par padhne ke liye Gemini ki chaabi chahiye. Settings \u2192 Gemini API key mein chaabi daaliye, phir dobara bhejiye. Bina chaabi main ise khol kar samjha nahi sakta, aur main anuman nahi lagaunga."
-      : "I have the file, but reading it needs a Gemini key. Add one in Settings \u2192 Gemini API key and send it again. Without a key I cannot open and explain it, and I will not guess.");
+      ? "File padhne ke liye Gemini ki chaabi chahiye. Settings \u2192 Gemini API key mein daaliye, phir dobara bhejiye."
+      : "Reading a file needs a Gemini key. Add one in Settings \u2192 Gemini API key, then send it again.");
     return;
   }
   if(isPdf){
@@ -1105,8 +1105,8 @@ async function takeFile(f){
     try{ text=await pdfText(await f.arrayBuffer()); }catch(e){ text=""; }
     if(!text || text.length<20){
       attachNote(isHindi()
-        ? "Is PDF mein padhne layak text nahi mila - scan ki hui copy lagti hai. Text wali PDF bhejiye, ya us page ka photo bhejiye."
-        : "This PDF has no readable text in it - it looks like a scan. Send a text PDF, or a photo of the page.");
+        ? "Is PDF mein text nahi hai (scan lagti hai). Text wali PDF ya us page ka photo bhejiye."
+        : "No text in this PDF (a scan). Send a text PDF, or a photo of the page.");
       return;
     }
     const cut=text.slice(0,6000);
@@ -1114,7 +1114,6 @@ async function takeFile(f){
       ? "Is PDF ka text ("+cut.length+" akshar) Google Gemini ko bhej kar samjhau?"
       : "Send this PDF's text ("+cut.length+" characters) to Google Gemini so I can explain it?");
     if(!ok){ attachNote(isHindi()?"Theek hai, kuch nahi bheja.":"Okay, nothing was sent."); return; }
-    attachNote(isHindi()?"PDF se text padh liya. Samjha raha hoon...":"I read the text out of the PDF. Explaining it now...");
     const r=await callLLM([{role:"system",content:sysP()},{role:"user",content:(isHindi()?"Is document ko chhote seedhe points mein samjhao:\n\n":"Explain this document in short, simple points:\n\n")+cut}]);
     if(r&&r.text){ LAST_ROUTE="cloud"; add("bot", r.text); }
     else attachNote(geminiNote(r));
@@ -1127,7 +1126,6 @@ async function takeFile(f){
     ? "Is tasveer ko Google Gemini ko bhej kar samjhau? Tasveer phone se bahar jayegi."
     : "Send this picture to Google Gemini so I can explain it? The picture will leave this phone.");
   if(!ok){ attachNote(isHindi()?"Theek hai, tasveer nahi bheji.":"Okay, the picture was not sent."); return; }
-  attachNote(isHindi()?"Tasveer bhej raha hoon...":"Sending the picture...");
   const mm=dataUrl.match(/^data:([^;]+);base64,(.*)$/);
   if(!mm){ attachNote(t("err")); return; }
   const r=await gemVision(savedAIKey(), (isHindi()?"Is tasveer mein kya hai, seedhe shabdon mein batao. Jo dikh raha hai wahi likho, anuman mat lagao.":"Tell me what is in this picture, in plain words. Say what you can see, do not guess."), mm[2], mm[1]);
