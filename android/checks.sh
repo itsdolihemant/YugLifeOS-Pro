@@ -219,17 +219,21 @@ fi
 shot 30-setup-done
 
 say "=== 1a. Health & Fitness and Health Connect ==="
-# close the side menu first: it sits over the grid and swallows taps
-if has_text 'Close menu'; then tap_any 'Close menu' || adb shell input keyevent 4; sleep 2; fi
+# bring the app to the front first: it may have been left on the launcher
+start_app
+if has_text 'Enter your password'; then unlock_app; sleep 2; fi
+sleep 3
+# the side menu may sit over the grid: close it only if its button can really be tapped
+if has_text 'Close menu'; then tap_any 'Close menu' >/dev/null 2>&1 || true; sleep 1; fi
 open_tools() {
-  tap_any '^Tools$' || true
+  tap_any '^Tools$' >/dev/null 2>&1 || true
   sleep 3
   i=1
-  while [ $i -le 4 ]; do
+  while [ $i -le 5 ]; do
     if has_text 'Health & Fitness'; then return 0; fi
     if [ $i = 1 ]; then adb shell input tap 310 1800 >/dev/null 2>&1; sleep 3;
     else adb shell input swipe 540 1500 540 900 >/dev/null 2>&1; sleep 2; fi
-    if has_text 'Close menu'; then tap_any 'Close menu' || true; sleep 1; fi
+    if has_text 'Close menu'; then tap_any 'Close menu' >/dev/null 2>&1 || true; sleep 1; fi
     i=$((i+1))
   done
   has_text 'Health & Fitness'
@@ -241,7 +245,7 @@ else
 fi
 tap_any 'Health & Fitness' || say "NOTE: the Health & Fitness tile could not be tapped"
 sleep 4
-if has_text 'Close menu'; then tap_any 'Close menu' || adb shell input keyevent 4; sleep 2; fi
+if has_text 'Close menu'; then tap_any 'Close menu' >/dev/null 2>&1 || true; sleep 2; fi
 shot 40-health-page
 ui
 say "--- health page, top of the screen ---"
@@ -252,7 +256,7 @@ while [ $i -lt 8 ]; do
   if tap_any 'From your phone'; then found=1; break; fi
   adb shell input swipe 540 1500 540 800 >/dev/null 2>&1
   sleep 2
-  if has_text 'Close menu'; then tap_any 'Close menu' || true; sleep 1; fi
+  if has_text 'Close menu'; then tap_any 'Close menu' >/dev/null 2>&1 || true; sleep 1; fi
   i=$((i+1))
 done
 [ "$found" = 1 ] && say "the From your phone tile was tapped after $i scrolls" || say "NOTE: no 'From your phone' tile was found after scrolling"
