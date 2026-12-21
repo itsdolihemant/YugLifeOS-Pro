@@ -248,10 +248,12 @@ adb logcat -b crash -d 2>/dev/null | tail -40 | tee -a "$REPORT"
 adb logcat -d 2>/dev/null | grep -iE 'FATAL EXCEPTION|AndroidRuntime|lowmemorykiller|Killing .*yugtools|YugLLM|yugtools.*died' | tail -20 | tee -a "$REPORT"
 say "--- local model test ---"
 adb logcat -d -s YugWeb 2>/dev/null | grep 'LLMTEST:' | tail -8 | tee -a "$REPORT"
-case "$llm" in
-  *LLMTEST:result*) say "local model: spoke (see the answers above)" ;;
-  *) say "local model: NO ANSWER from the engine on the emulator (reported, not counted as a pass)" ;;
-esac
+# "spoke" only when an answer actually has words in it - an empty string is not a pass
+if adb logcat -d -s YugWeb 2>/dev/null | grep -qE 'LLMTEST:result[12]? .*"len":[1-9]'; then
+  say "local model: spoke (see the answers above)"
+else
+  say "local model: NO ANSWER from the engine on the emulator (reported, not counted as a pass)"
+fi
 adb logcat -d -s YugWeb 2>/dev/null | grep 'LLMTEST:result' | tee -a "$REPORT"
 shot "09-local-model"
 
