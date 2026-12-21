@@ -979,13 +979,17 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); })
 </script>
 <style>
 #modalscrim{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60}
-#modelbox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,420px);max-height:86vh;overflow:auto;background:#fff;border-radius:16px;padding:16px 16px 12px;z-index:61;box-shadow:0 18px 50px rgba(15,23,42,.28)}
+#modelbox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,420px);max-height:86vh;overflow:auto;background:#fff;border-radius:16px;padding:16px 16px 22px;z-index:61;box-shadow:0 18px 50px rgba(15,23,42,.28)}
 #modelbox h3{margin:0 0 6px;font-size:16px}
 #modelbox .mrow{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;gap:10px;align-items:center;justify-content:space-between}
 #modelbox .mrow b{font-size:14px;display:block}
 #modelbox .mrow small{color:#64748b;font-size:12px;display:block}
 #modelbox .mrow button{border:0;border-radius:10px;padding:8px 12px;font-size:13px;background:#2563eb;color:#fff;font-weight:600}
 #modelbox .mrow button.gray{background:#e2e8f0;color:#334155}
+#modelbox .mrow.on{border-color:#2563eb;background:#f5f8ff}
+#modelbox .mrow button.on{background:#eef2ff;color:#1d4ed8}
+#modelbox .mi.wrap{margin-top:10px}
+#modelclose{width:100%;border:1px solid #dbe3ee;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;background:#f8fafc;color:#1d4ed8}
 #modelbox .bar{height:6px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin-top:6px}
 #modelbox .bar i{display:block;height:100%;background:#2563eb;width:0}
 @media (prefers-color-scheme:dark){#modelbox{background:#0f172a;color:#e2e8f0}#modelbox .mrow{border-color:#1e293b}#modelbox .mrow small{color:#94a3b8}#modelbox .mrow button.gray{background:#1e293b;color:#cbd5e1}#modelbox .bar{background:#1e293b}}
@@ -1026,7 +1030,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); })
       M.has(m.id).then(function(ok){
         if(ok){
           btn.textContent = m.id===M.active()? t.active : t.use;
-          if(m.id===M.active()) btn.className="gray";
+          if(m.id===M.active()){ btn.className="on"; row.className="mrow on"; }
           btn.onclick=function(){
             if(m.id!==M.active()){ M.setActive(m.id); render(); return; }
             note.textContent = t.trying;
