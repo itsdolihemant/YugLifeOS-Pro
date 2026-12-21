@@ -233,7 +233,7 @@ for i in $(seq 1 40); do
   sleep 15
   llm=$(adb logcat -d -s YugWeb 2>/dev/null | grep -o 'LLMTEST:[^"]*' | tail -3)
   case "$llm" in
-    *LLMTEST:result*|*LLMTEST:error*) break ;;
+    *LLMTEST:done*|*LLMTEST:error*) break ;;
   esac
   say "llm test waiting ($i): $(echo "$llm" | tail -1)"
 done
@@ -246,10 +246,41 @@ adb logcat -d 2>/dev/null | grep -iE 'FATAL EXCEPTION|AndroidRuntime|lowmemoryki
 say "--- local model test ---"
 adb logcat -d -s YugWeb 2>/dev/null | grep 'LLMTEST:' | tail -8 | tee -a "$REPORT"
 case "$llm" in
-  *LLMTEST:result*) say "local model: spoke (see the text above)" ;;
+  *LLMTEST:result*) say "local model: spoke (see the answers above)" ;;
   *) say "local model: NO ANSWER from the engine on the emulator (reported, not counted as a pass)" ;;
 esac
+adb logcat -d -s YugWeb 2>/dev/null | grep 'LLMTEST:result' | tee -a "$REPORT"
 shot "09-local-model"
+
+say "=== 1c. the app on screen: ask it a question and photograph the answer ==="
+adb shell am force-stop "$PKG" >/dev/null 2>&1
+adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
+sleep 8
+tap_any '^I understand$' || true
+sleep 1
+tap_any 'Type here' || true
+sleep 1
+adb shell input text "Who%sare%syou" >/dev/null 2>&1
+sleep 1
+tap_any '^Send$' || true
+sleep 50
+shot "09b-chat-answer"
+ui
+say "--- what the chat screen says ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -12 | tee -a "$REPORT"
+
+say "=== 1d. the Model screen, and the answer it shows when the model is tapped ==="
+tap_any '^Open menu$' || tap_any 'Menu' || true
+sleep 1
+tap_any '^Model$' || true
+sleep 2
+shot "09c-model-screen"
+tap_any 'Qwen3 0\.6B' || true
+sleep 45
+shot "09d-model-try"
+ui
+say "--- what the Model screen says ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -14 | tee -a "$REPORT"
 
 say "=== 2. every bundled page opened directly ==="
 open_page() {
