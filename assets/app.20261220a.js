@@ -2745,7 +2745,14 @@
         var i = u("#centreBtn");
         if (i && (i.onclick = function() {
             w("/tool/yugmind");
-        }), window.addEventListener("hashchange", function() {
+        }), window.ylpPrevRoute = k(), window.addEventListener("hashchange", function() {
+            var ylpNow = k(), ylpWas = window.ylpPrevRoute;
+            window.ylpPrevRoute = ylpNow;
+            if ("/tools" === ylpNow && ylpWas && !/^\/(home|tools|insights|more)$/.test(ylpWas)) {
+                try { history.replaceState(null, "", "#/home"); } catch (ylpErr) {}
+                window.ylpPrevRoute = "/home";
+                return ge();
+            }
             ge();
         }), document.addEventListener("visibilitychange", function() {
             if ("hidden" !== document.visibilityState) {
