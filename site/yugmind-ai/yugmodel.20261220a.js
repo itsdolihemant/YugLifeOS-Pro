@@ -155,12 +155,16 @@
   function nativeHas(id){ try{ return Promise.resolve(!!window.YugLLM.hasModel(id)); }catch(e){ return Promise.resolve(false); } }
   function nativeRemove(id){ try{ var ok=window.YugLLM.deleteModel(id); clearActive(id); return Promise.resolve(!!ok); }catch(e){ return Promise.resolve(false); } }
 
+  /* What the phone's model is told to do. It answers in the language it was asked in,
+     in one or two sentences, which is what these small models can actually manage. */
+  var SYSTEM = "You are Yug, a helpful assistant inside a phone app. Answer in the same language the user writes in. Keep the answer to one or two short sentences. Do not repeat the question.";
+
   /* Ask the phone's model. Empty string when the engine is not there or gave nothing usable. */
   function ask(prompt, maxTokens){
     if(!nativeOn()) return Promise.resolve("");
     try{
       if(!window.YugLLM.ready() && !window.YugLLM.load(active(), 2)) return Promise.resolve("");
-      var out = window.YugLLM.generate(String(prompt||""), maxTokens||220);
+      var out = window.YugLLM.generate(SYSTEM, String(prompt||""), maxTokens||96);
       return Promise.resolve(typeof out === "string" ? out.trim() : "");
     }catch(e){ return Promise.resolve(""); }
   }
@@ -200,8 +204,14 @@
         console.log("LLMTEST:on device bytes=" + window.YugLLM.modelBytes("qwen3-0.6b"));
         var loaded = window.YugLLM.load("qwen3-0.6b", 2);
         console.log("LLMTEST:load " + loaded);
-        var out = window.YugLLM.generate("नमस्ते! तुम कौन हो? एक छोटा वाक्य में बताओ।", 32);
-        console.log("LLMTEST:result " + JSON.stringify({ len:(out||"").length, text:(out||"").slice(0,240) }));
+        /* two questions a person would actually ask, through the same call the chat uses */
+        var qs = ["नमस्ते, तुम कौन हो?", "सुबह जल्दी उठने के लिए क्या करूँ?"];
+        for (var qi = 0; qi < qs.length; qi++) {
+          var out = await M.ask(qs[qi], 96);
+          console.log("LLMTEST:result" + (qi + 1) + " " + JSON.stringify({ q: qs[qi], len:(out||"").length, text:(out||"").slice(0,240) }));
+          if (qi === 0) console.log("LLMTEST:result " + JSON.stringify({ len:(out||"").length, text:(out||"").slice(0,240) }));
+        }
+        console.log("LLMTEST:done");
       }catch(e){ console.log("LLMTEST:error " + (e && e.message ? e.message : String(e))); }
     }, 2500);
   }
