@@ -218,6 +218,28 @@ if ! setup_app; then
 fi
 shot 30-setup-done
 
+say "=== 1a. Health & Fitness and Health Connect ==="
+tap_any 'Health' || say "NOTE: the Health tile was not on the Tools grid"
+sleep 4
+shot 40-health-page
+ui
+say "--- health page, top of the screen ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -22 | tee -a "$REPORT"
+found=0
+for i in 1 2 3 4 5 6; do
+  if tap_any 'From your phone'; then found=1; break; fi
+  adb shell input swipe 540 1500 540 800 >/dev/null 2>&1
+  sleep 2
+done
+[ "$found" = 1 ] && say "the From your phone tile was tapped after $i scrolls" || say "NOTE: no 'From your phone' tile was found after scrolling"
+sleep 8
+shot 41-health-connect
+ui
+say "--- what the Health Connect part says ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -30 | tee -a "$REPORT"
+adb logcat -d 2>/dev/null | grep -iE 'health' | tail -10 | tee -a "$REPORT"
+
+
 say "=== 1b. does the on-device model actually answer? ==="
 # Open the YugMind page with #llmtest: it downloads Qwen3 0.6B through the app's own
 # native download, waits for it to activate, then asks it one short Hindi question.
@@ -319,27 +341,6 @@ shot 30b-after-unlock
 tap_any '^Tools$' || say "NOTE: Tools tab not found"
 wait_text 'Vault|Finance|WorkTime' 8 || say "NOTE: the Tools grid did not list any tools"
 shot 30c-tools-grid
-
-say "=== 3b. Health & Fitness and Health Connect ==="
-tap_any 'Health' || say "NOTE: the Health tile was not on the Tools grid"
-sleep 4
-shot 40-health-page
-ui
-say "--- health page, top of the screen ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -22 | tee -a "$REPORT"
-found=0
-for i in 1 2 3 4 5 6; do
-  if tap_any 'From your phone'; then found=1; break; fi
-  adb shell input swipe 540 1500 540 800 >/dev/null 2>&1
-  sleep 2
-done
-[ "$found" = 1 ] && say "the From your phone tile was tapped after $i scrolls" || say "NOTE: no 'From your phone' tile was found after scrolling"
-sleep 8
-shot 41-health-connect
-ui
-say "--- what the Health Connect part says ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -30 | tee -a "$REPORT"
-adb logcat -d 2>/dev/null | grep -iE 'health' | tail -10 | tee -a "$REPORT"
 
 say "=== 4. the Vault through the app: one PIN, then it opens ==="
 tap_any 'Passwords, secure notes' '^Vault$' 'Vault' || say "NOTE: Vault tile not found on the Tools grid"
