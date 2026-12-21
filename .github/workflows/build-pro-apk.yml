@@ -168,3 +168,5 @@ jobs:
 # run with the ygtest hook in place: emulator self-test of the on-device model.
 
 # rebuild with the file-safe Model screen.
+
+# engine in its own process (:llm), memory logging, failure sentence.
