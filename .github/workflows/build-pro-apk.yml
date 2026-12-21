@@ -171,3 +171,5 @@ jobs:
 
 # engine in its own process (:llm), memory logging, failure sentence.
 # definitive run: fresh Pages + :llm process.
+
+# rebuild after the two unterminated script tags were closed: the health strings were never loading.
