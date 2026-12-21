@@ -25,8 +25,20 @@ say() { echo "$@" | tee -a "$REPORT"; }
 say "build commit: $(git rev-parse HEAD 2>/dev/null || echo unknown)"
 
 ui() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  local i=0 out
+  while [ $i -lt 3 ]; do
+    out=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1)
+    case "$out" in
+      *"dumped to"*)
+        adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+        [ -s /tmp/ui.xml ] && return 0
+        ;;
+    esac
+    sleep 1
+    i=$((i+1))
+  done
   adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+  return 0
 }
 
 shot() {
@@ -184,6 +196,7 @@ for p in $(adb shell dumpsys package "$PKG" 2>/dev/null | grep -oE 'android\.per
 done
 adb shell svc power stayon true >/dev/null 2>&1
 adb shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
+for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0 >/dev/null 2>&1; done
 say "permissions granted and the screen is kept awake"
 
 setup_app() {
@@ -219,32 +232,26 @@ fi
 shot 30-setup-done
 
 say "=== 1a. Health & Fitness and Health Connect ==="
-# bring the app to the front first: it may have been left on the launcher
 start_app
 if has_text 'Enter your password'; then unlock_app; sleep 2; fi
-sleep 3
-# the side menu may sit over the grid: close it only if its button can really be tapped
-if has_text 'Close menu'; then tap_any 'Close menu' >/dev/null 2>&1 || true; sleep 1; fi
-open_tools() {
-  tap_any '^Tools$' >/dev/null 2>&1 || true
-  sleep 3
-  i=1
-  while [ $i -le 5 ]; do
-    if has_text 'Health & Fitness'; then return 0; fi
-    if [ $i = 1 ]; then adb shell input tap 310 1800 >/dev/null 2>&1; sleep 3;
-    else adb shell input swipe 540 1500 540 900 >/dev/null 2>&1; sleep 2; fi
-    if has_text 'Close menu'; then tap_any 'Close menu' >/dev/null 2>&1 || true; sleep 1; fi
-    i=$((i+1))
-  done
-  has_text 'Health & Fitness'
-}
-if open_tools; then
-  say "the Tools grid is on screen and the Health & Fitness tile is there"
+wait_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance|Tools' 12 || say "NOTE: the app dashboard did not appear"
+sleep 2
+shot 39-health-before
+# the health page is reachable both from the dashboard card and from the Tools grid
+if tap_any 'Health & Fitness'; then
+  say "tapped the Health & Fitness entry that was on screen"
 else
-  say "NOTE: the Tools grid did not open; the health check cannot run"
+  tap_any '^Tools$' >/dev/null 2>&1 || adb shell input tap 310 1800 >/dev/null 2>&1
+  sleep 4
+  if tap_any 'Health & Fitness'; then say "tapped the Health & Fitness tile on the Tools grid"
+  else say "NOTE: the Health & Fitness tile could not be tapped"; fi
 fi
-tap_any 'Health & Fitness' || say "NOTE: the Health & Fitness tile could not be tapped"
-sleep 4
+sleep 5
+if wait_text 'From your phone|Health Connect|Steps|Water|Sleep' 8; then
+  say "the health page is open"
+else
+  say "NOTE: the health page did not open"
+fi
 if has_text 'Close menu'; then tap_any 'Close menu' >/dev/null 2>&1 || true; sleep 2; fi
 shot 40-health-page
 ui
@@ -256,7 +263,6 @@ while [ $i -lt 8 ]; do
   if tap_any 'From your phone'; then found=1; break; fi
   adb shell input swipe 540 1500 540 800 >/dev/null 2>&1
   sleep 2
-  if has_text 'Close menu'; then tap_any 'Close menu' >/dev/null 2>&1 || true; sleep 1; fi
   i=$((i+1))
 done
 [ "$found" = 1 ] && say "the From your phone tile was tapped after $i scrolls" || say "NOTE: no 'From your phone' tile was found after scrolling"
