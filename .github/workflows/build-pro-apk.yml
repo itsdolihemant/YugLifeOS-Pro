@@ -170,3 +170,4 @@ jobs:
 # rebuild with the file-safe Model screen.
 
 # engine in its own process (:llm), memory logging, failure sentence.
+# definitive run: fresh Pages + :llm process.
