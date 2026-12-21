@@ -21,6 +21,9 @@ fail=0
 
 say() { echo "$@" | tee -a "$REPORT"; }
 
+# which commit this run built, so a report can never be mistaken for another run's
+say "build commit: $(git rev-parse HEAD 2>/dev/null || echo unknown)"
+
 ui() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
