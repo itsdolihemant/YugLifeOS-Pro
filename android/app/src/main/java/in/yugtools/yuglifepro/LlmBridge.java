@@ -27,6 +27,7 @@ public class LlmBridge {
     private final WebView web;
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
     private volatile boolean cancelDownload = false;
+    private android.os.PowerManager.WakeLock wake;
 
     static {
         try {
@@ -86,9 +87,26 @@ public class LlmBridge {
     }
 
     /** Downloads (or resumes) the model. Progress comes back to JS as window.YugNativeProgress. */
+    /* Keep the phone awake for the length of the download, so a long one is not killed
+       when the screen sleeps. Released in the finally block, whatever happens. */
+    private void holdAwake() {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+            if (pm == null) return;
+            wake = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "YugLifeOS:model");
+            wake.setReferenceCounted(false);
+            wake.acquire(60 * 60 * 1000L);
+        } catch (Throwable t) { wake = null; }
+    }
+    private void releaseAwake() {
+        try { if (wake != null && wake.isHeld()) wake.release(); } catch (Throwable t) {}
+        wake = null;
+    }
+
     @JavascriptInterface
     public void download(String id, String url, long expectedBytes) {
         cancelDownload = false;
+        holdAwake();
         pool.execute(() -> {
             File part = new File(modelFile(id).getAbsolutePath() + ".part");
             File done = modelFile(id);
@@ -128,6 +146,7 @@ public class LlmBridge {
                 report(id, part.exists() ? part.length() : 0, expectedBytes, "error:" + t.getMessage());
             } finally {
                 if (c != null) c.disconnect();
+                releaseAwake();
             }
         });
     }
