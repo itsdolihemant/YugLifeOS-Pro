@@ -85,7 +85,7 @@
                 }).then(function () {
                   return d.removeEntry(m.file + ".part").catch(function () {});
                 }).then(function () {
-                  localStorage.setItem(KEY_ACTIVE, id);   /* auto-activate on completion */
+                  setActive(id);   /* auto-activate on completion */
                   return { id: id, bytes: written };
                 });
               }
@@ -109,7 +109,7 @@
     }).catch(function () { return false; });
   }
 
-  function active() { var a = localStorage.getItem(KEY_ACTIVE); return a && byId(a) ? a : ""; }
+  function active() { var a = getActive(); return a && byId(a) ? a : ""; }
 
   /* ---------- router ---------- */
   var LIVE = /(aaj|today|abhi|right now|current|latest|news|weather|mausam|मौसम|तापमान|temperature|price|rate|bhav|भाव|कीमत|दाम|share|stock|nifty|sensex|score|match|election|result|gold rate|silver rate|petrol|diesel|dollar|rupee rate|kitna chal raha|kya chal raha)/i;
@@ -141,7 +141,7 @@
     var w = waiters[id]; if(!w) return;
     if(state === "downloading"){ if(w.onProgress) w.onProgress(done, total); return; }
     delete waiters[id];
-    if(state === "done"){ localStorage.setItem(KEY_ACTIVE, id); w.resolve({ id: id, bytes: done }); }
+    if(state === "done"){ setActive(id); w.resolve({ id: id, bytes: done }); }
     else w.reject(new Error(String(state||"download failed")));
   };
   function nativeDownload(id, onProgress){
@@ -153,7 +153,7 @@
     });
   }
   function nativeHas(id){ try{ return Promise.resolve(!!window.YugLLM.hasModel(id)); }catch(e){ return Promise.resolve(false); } }
-  function nativeRemove(id){ try{ var ok=window.YugLLM.deleteModel(id); if(localStorage.getItem(KEY_ACTIVE)===id) localStorage.removeItem(KEY_ACTIVE); return Promise.resolve(!!ok); }catch(e){ return Promise.resolve(false); } }
+  function nativeRemove(id){ try{ var ok=window.YugLLM.deleteModel(id); clearActive(id); return Promise.resolve(!!ok); }catch(e){ return Promise.resolve(false); } }
 
   /* Ask the phone's model. Empty string when the engine is not there or gave nothing usable. */
   function ask(prompt, maxTokens){
@@ -168,16 +168,39 @@
   /* A test the emulator can trigger: open this page with #llmtest and it downloads the
      smallest model, waits for it to activate, and asks it one short Hindi question.
      The result goes to the page console, which the Android shell writes to logcat. */
+  /* Some pages cannot touch browser storage (a file:// page can refuse it). Keep the
+     chosen model in memory as well, so the Model screen still works when storage says no. */
+  var MEM_ACTIVE = "";
+  function getActive(){
+    try { return localStorage.getItem(KEY_ACTIVE) || MEM_ACTIVE; } catch(e){ return MEM_ACTIVE; }
+  }
+  function setActive(id){
+    MEM_ACTIVE = id;
+    try { localStorage.setItem(KEY_ACTIVE, id); } catch(e){}
+  }
+  function clearActive(id){
+    if (MEM_ACTIVE === id) MEM_ACTIVE = "";
+    try { if (localStorage.getItem(KEY_ACTIVE) === id) localStorage.removeItem(KEY_ACTIVE); } catch(e){}
+  }
+
   function selfTest(){
     setTimeout(async function(){
+      var M = window.YugModel;
       try{
         console.log("LLMTEST:start native=" + nativeOn());
-        await window.YugModel.download("qwen3-0.6b", function(done,total){
-          var pct = total ? Math.round(done*100/total) : 0;
-          if (pct % 25 === 0) console.log("LLMTEST:progress " + pct);
-        });
-        console.log("LLMTEST:downloaded active=" + window.YugModel.active());
-        var out = await window.YugModel.ask("नमस्ते! तुम कौन हो? एक छोटा वाक्य में बताओ।", 80);
+        var spec = M.byId("qwen3-0.6b");
+        window.YugLLM.download("qwen3-0.6b", spec.url, spec.bytes);
+        console.log("LLMTEST:download asked " + spec.bytes + " bytes");
+        var tries = 0;
+        while (!window.YugLLM.hasModel("qwen3-0.6b") && tries < 240) {
+          await new Promise(function(r){ setTimeout(r, 2000); });
+          tries++;
+          if (tries % 15 === 0) console.log("LLMTEST:waiting bytes=" + window.YugLLM.modelBytes("qwen3-0.6b"));
+        }
+        console.log("LLMTEST:on device bytes=" + window.YugLLM.modelBytes("qwen3-0.6b"));
+        var loaded = window.YugLLM.load("qwen3-0.6b", 4);
+        console.log("LLMTEST:load " + loaded);
+        var out = window.YugLLM.generate("नमस्ते! तुम कौन हो? एक छोटा वाक्य में बताओ।", 80);
         console.log("LLMTEST:result " + JSON.stringify({ len:(out||"").length, text:(out||"").slice(0,240) }));
       }catch(e){ console.log("LLMTEST:error " + (e && e.message ? e.message : String(e))); }
     }, 2500);
@@ -189,6 +212,6 @@
     nativeOn: nativeOn, ask: ask,
     MODELS: MODELS, gb: gb, has: has, download: download, remove: remove,
     active: active, route: route, isMine: isMine, partialSize: partialSize, byId: byId,
-    setActive: function (id) { localStorage.setItem(KEY_ACTIVE, id); }
+    setActive: setActive
   };
 })();
