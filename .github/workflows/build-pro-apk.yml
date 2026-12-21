@@ -164,3 +164,5 @@ jobs:
 # 2.0.5: built after the Pages site was verified byte for byte.
 
 # rebuilt after the router fix: offline means the phone answers.
+
+# run with the ygtest hook in place: emulator self-test of the on-device model.
