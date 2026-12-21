@@ -378,8 +378,22 @@ say "--- what the Model screen says ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -14 | tee -a "$REPORT"
 
 say "=== 1e. what he says to YugMind becomes an entry in the tool ==="
+open_tool() {  # $1 = a phrase that only that tile carries
+  tap_any '^Tools$' >/dev/null 2>&1 || adb shell input tap 310 1800 >/dev/null 2>&1
+  sleep 3
+  k=1
+  while [ $k -le 4 ]; do
+    if tap_any "$1" >/dev/null 2>&1; then sleep 4; return 0; fi
+    adb shell input swipe 540 1400 540 900 >/dev/null 2>&1
+    sleep 2
+    k=$((k+1))
+  done
+  say "NOTE: could not find a tile with the words: $1"
+  return 1
+}
+
 ask_yugmind() {  # $1 = what to type, with %s for spaces
-  tap_any 'YugMind' >/dev/null 2>&1 || tap_any 'Open YugMind AI' >/dev/null 2>&1 || say "NOTE: no YugMind entry on the home page"
+  open_tool 'On-device answers' || say "NOTE: the YugMind tile could not be opened"
   if ! wait_text 'I understand|Type here|YugMind AI' 25; then say "NOTE: the YugMind page did not open"; return 1; fi
   sleep 2
   tap_any '^I understand$' >/dev/null 2>&1 || true
@@ -418,7 +432,7 @@ say "--- after Save ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -4 | tee -a "$REPORT"
 shot 51-ai-saved-finance
 go_home
-tap_any 'Finance' || say "NOTE: no Finance Manager on the home page"
+open_tool 'Income, expenses' || say "NOTE: the Finance Manager tile could not be opened"
 sleep 12
 ui
 say "--- Finance Manager after the instruction ---"
@@ -437,7 +451,7 @@ say "--- after Undo ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -3 | tee -a "$REPORT"
 shot 53-ai-undone-finance
 go_home
-tap_any 'Finance' || say "NOTE: no Finance Manager on the home page"
+open_tool 'Income, expenses' || say "NOTE: the Finance Manager tile could not be opened"
 sleep 12
 ui
 say "--- Finance Manager after Undo ---"
@@ -456,7 +470,7 @@ shot 55-ai-card-worktime
 tap_any '^Save$' || say "NOTE: no Save button on the duty card"
 sleep 4
 go_home
-tap_any 'WorkTime' || say "NOTE: no WorkTime Pro on the home page"
+open_tool 'Attendance, overtime' || say "NOTE: the WorkTime Pro tile could not be opened"
 sleep 12
 ui
 say "--- WorkTime Pro after the duty instruction ---"
@@ -473,7 +487,7 @@ sleep 4
 tap_any '^Undo$' || say "NOTE: no Undo button after the second duty save"
 sleep 3
 go_home
-tap_any 'WorkTime' || say "NOTE: no WorkTime Pro on the home page"
+open_tool 'Attendance, overtime' || say "NOTE: the WorkTime Pro tile could not be opened"
 sleep 12
 ui
 say "--- WorkTime Pro after Undo ---"
@@ -487,22 +501,30 @@ say "=== 1f. Back from a tool lands on the OS Home page ==="
 start_app
 if has_text 'Enter your password'; then unlock_app; sleep 2; fi
 wait_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance' 15 || say "NOTE: the home page did not appear"
-tap_any '^Tools$' >/dev/null 2>&1 || adb shell input tap 310 1800 >/dev/null 2>&1
-sleep 3
-tap_any 'YugTools Vault' >/dev/null 2>&1 || tap_any 'Vault' >/dev/null 2>&1 || say "NOTE: no Vault tile on the grid"
-sleep 5
-adb shell input keyevent 4 >/dev/null 2>&1
-sleep 3
-ui
-if has_text 'Good (morning|afternoon|evening)|Welcome|Net Worth'; then say "PASS: Back from the Vault landed on the OS Home page"; else say "FAIL: Back from the Vault did not land on the OS Home page"; fail=1; fi
+open_tool 'Passwords, secure notes' || say "NOTE: the Vault tile could not be opened"
+sleep 4
+if has_text 'Total Secured Items|Enter your password|YugLife Vault'; then
+  say "the Vault page is open"
+  adb shell input keyevent 4 >/dev/null 2>&1
+  sleep 4
+  ui
+  if has_text 'Good (morning|afternoon|evening)|Welcome|Net Worth'; then say "PASS: Back from the Vault landed on the OS Home page"; else say "FAIL: Back from the Vault did not land on the OS Home page"; fail=1; fi
+else
+  say "FAIL: the Vault page never opened, so Back could not be tested from it"; fail=1
+fi
 shot 58-back-from-vault
 # and from a tool opened from the Home card
 tap_any 'Finance' >/dev/null 2>&1 || say "NOTE: no Finance card on the home page"
-sleep 6
-adb shell input keyevent 4 >/dev/null 2>&1
-sleep 3
-ui
-if has_text 'Good (morning|afternoon|evening)|Welcome|Net Worth'; then say "PASS: Back from Finance Manager landed on the OS Home page"; else say "FAIL: Back from Finance Manager did not land on the OS Home page"; fail=1; fi
+sleep 8
+if has_text 'TOTAL NET WORTH|Total Expense|Add Expense'; then
+  say "Finance Manager is open"
+  adb shell input keyevent 4 >/dev/null 2>&1
+  sleep 4
+  ui
+  if has_text 'Good (morning|afternoon|evening)|Welcome|Net Worth'; then say "PASS: Back from Finance Manager landed on the OS Home page"; else say "FAIL: Back from Finance Manager did not land on the OS Home page"; fail=1; fi
+else
+  say "FAIL: Finance Manager never opened, so Back could not be tested from it"; fail=1
+fi
 shot 59-back-from-finance
 
 say "=== 2. every bundled page opened directly ==="
