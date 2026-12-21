@@ -69,15 +69,23 @@
      The shell answers these later than the call, so each one returns a promise that the
      shell's own callback resolves. A method the shell does not have resolves null, and the
      screen then says so instead of showing a number. */
-  var hcWait = null;
+  var hcWait = {};    // one slot per kind of answer: granted, ask, read
+  var hcOrder = [];   // oldest first, for an answer that arrives without a kind
   var locWait = null;
 
   global.YugHealthResult = function (json) {
-    var fn = hcWait;
-    hcWait = null;
-    if (!fn) return;
     var out = null;
     try { out = (typeof json === 'string') ? JSON.parse(json) : json; } catch (e) { out = null; }
+    var kind = (out && out.kind) ? String(out.kind) : "";
+    var fn = hcWait[kind];
+    if (!fn) {
+      for (var i = 0; i < hcOrder.length; i++) {
+        if (hcWait[hcOrder[i]]) { kind = hcOrder[i]; fn = hcWait[kind]; break; }
+      }
+    }
+    if (!fn) return;
+    delete hcWait[kind];
+    hcOrder = hcOrder.filter(function (k) { return k !== kind; });
     fn(out);
   };
 
@@ -87,7 +95,7 @@
     if (fn) fn(obj || null);
   };
 
-  function later(method, arg, ms) {
+  function later(method, kind, arg, ms) {
     return new Promise(function (resolve) {
       var settled = false;
       function finish(v) {
@@ -95,11 +103,12 @@
         settled = true;
         resolve(v);
       }
-      hcWait = finish;
+      hcWait[kind] = finish;
+      if (hcOrder.indexOf(kind) < 0) hcOrder.push(kind);
       var r = null;
       try { r = call(method, arg == null ? '' : String(arg)); } catch (e) { r = null; }
-      if (!r) { hcWait = null; finish(null); return; }
-      setTimeout(function () { if (hcWait === finish) { hcWait = null; finish(null); } }, ms || 20000);
+      if (!r) { delete hcWait[kind]; finish(null); return; }
+      setTimeout(function () { if (hcWait[kind] === finish) { delete hcWait[kind]; finish(null); } }, ms || 20000);
     });
   }
 
@@ -117,9 +126,9 @@
 
   var health = {
     status: function () { return call('healthStatus', ''); },
-    granted: function () { return later('healthGranted', '', 20000); },
-    ask: function () { return later('healthAsk', '', 180000); },
-    read: function (days) { return later('healthRead', days || 7, 25000); },
+    granted: function () { return later('healthGranted', 'granted', '', 20000); },
+    ask: function () { return later('healthAsk', 'ask', '', 180000); },
+    read: function (days) { return later('healthRead', 'read', days || 7, 25000); },
     openStore: function () { return call('openHealthConnect', ''); }
   };
 
