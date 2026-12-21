@@ -1005,7 +1005,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); })
       btn.onclick=function(){
         btn.disabled=true; btn.textContent=t.starting; bar.hidden=false;
         M.partialSize(m).then(function(have){ if(have>0) btn.textContent=t.resumed; });
-        M.download(m.id, function(done,total){ fill.style.width=Math.min(100,(done/total)*100).toFixed(1)+"%"; note.textContent=M.gb(done)+" / "+M.gb(total); }).then(function(){ render(); }).catch(function(){ btn.disabled=false; btn.textContent=t.dl; note.textContent=t.fail; });
+        M.download(m.id, function(done,total){ fill.style.width=Math.min(100,(done/total)*100).toFixed(1)+"%"; note.textContent=M.gb(done)+" / "+M.gb(total); }).then(function(){ render(); }).catch(function(err){ btn.disabled=false; btn.textContent=t.dl; note.textContent=t.fail+(err&&err.message?" ("+err.message+")":""); });
       };
       row.appendChild(btn);
       box.appendChild(row);
