@@ -72,11 +72,11 @@ object HealthRead {
     fun granted(ctx: Context, cb: JsonCb) {
         val s = status(ctx)
         if (s != READY) {
-            cb.done(JSONObject().put("status", s).put("ready", false).toString())
+            cb.done(JSONObject().put("kind", "granted").put("status", s).put("ready", false).toString())
             return
         }
         scope.launch {
-            val o = JSONObject().put("status", s).put("ready", true)
+            val o = JSONObject().put("kind", "granted").put("status", s).put("ready", true)
             try {
                 val client = HealthConnectClient.getOrCreate(ctx)
                 val have = client.permissionController.getGrantedPermissions()
@@ -99,12 +99,12 @@ object HealthRead {
     fun read(ctx: Context, days: Int, cb: JsonCb) {
         val s = status(ctx)
         if (s != READY) {
-            cb.done(JSONObject().put("status", s).put("ready", false).put("ok", false).toString())
+            cb.done(JSONObject().put("kind", "read").put("status", s).put("ready", false).put("ok", false).toString())
             return
         }
         val span = if (days in 1..90) days else 7
         scope.launch {
-            val out = JSONObject().put("status", s).put("ready", true)
+            val out = JSONObject().put("kind", "read").put("status", s).put("ready", true)
             try {
                 val client = HealthConnectClient.getOrCreate(ctx)
                 val zone = ZoneId.systemDefault()
