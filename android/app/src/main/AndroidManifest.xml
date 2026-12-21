@@ -39,6 +39,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.YugLife">
 
+        <service
+            android:name=".LlmService"
+            android:process=":llm"
+            android:exported="false" />
+
         <activity
             android:name=".SplashActivity"
             android:exported="true"
