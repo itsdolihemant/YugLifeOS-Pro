@@ -211,6 +211,23 @@
           console.log("LLMTEST:result" + (qi + 1) + " " + JSON.stringify({ q: qs[qi], len:(out||"").length, text:(out||"").slice(0,240) }));
           if (qi === 0) console.log("LLMTEST:result " + JSON.stringify({ len:(out||"").length, text:(out||"").slice(0,240) }));
         }
+        /* the recommended model, one question, so the difference is visible in the same report */
+        try {
+          var big = M.byId("qwen3-1.7b");
+          if (!window.YugLLM.hasModel("qwen3-1.7b")) {
+            window.YugLLM.download("qwen3-1.7b", big.url, big.bytes);
+            console.log("LLMTEST:big download asked " + big.bytes);
+            var t2 = 0;
+            while (!window.YugLLM.hasModel("qwen3-1.7b") && t2 < 300) {
+              await new Promise(function(r){ setTimeout(r, 2000); });
+              t2++;
+            }
+          }
+          console.log("LLMTEST:big on device bytes=" + window.YugLLM.modelBytes("qwen3-1.7b"));
+          console.log("LLMTEST:big load " + window.YugLLM.load("qwen3-1.7b", 2));
+          var o2 = await M.ask("नमस्ते, तुम कौन हो?", 96);
+          console.log("LLMTEST:bigresult " + JSON.stringify({ len:(o2||"").length, text:(o2||"").slice(0,300) }));
+        } catch (e) { console.log("LLMTEST:bigerror " + (e && e.message ? e.message : String(e))); }
         console.log("LLMTEST:done");
       }catch(e){ console.log("LLMTEST:error " + (e && e.message ? e.message : String(e))); }
     }, 2500);
