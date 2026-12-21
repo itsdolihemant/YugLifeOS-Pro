@@ -189,6 +189,22 @@ unlock_app() {
   sleep 4
 }
 
+
+# the number shown just before a given label on screen (for "1 Present", "-₹250.00" and so on)
+num_before() {
+  python3 - "$1" <<'PY2'
+import re,sys
+try:
+    data=open('/tmp/ui.xml',encoding='utf-8',errors='replace').read()
+except Exception:
+    raise SystemExit
+texts=[m.group(1) for m in re.finditer(r'text="([^"]*)"',data)]
+for i,t in enumerate(texts):
+    if t.strip()==sys.argv[1] and i>0:
+        print(texts[i-1].strip()); break
+PY2
+}
+
 say "=== 1. install and set up ==="
 adb install -r -t "$APK" >/dev/null 2>&1 && say "PASS: installed" || { say "FAIL: install"; fail=1; }
 for p in $(adb shell dumpsys package "$PKG" 2>/dev/null | grep -oE 'android\.permission\.[A-Z_]+' | sort -u); do
@@ -349,6 +365,109 @@ shot "09d-model-try"
 ui
 say "--- what the Model screen says ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -14 | tee -a "$REPORT"
+
+say "=== 1e. what he says to YugMind becomes an entry in the tool ==="
+ask_yugmind() {  # $1 = what to type, with %s for spaces
+  tap_any 'YugMind' >/dev/null 2>&1 || say "NOTE: no YugMind entry on the home page"
+  sleep 6
+  tap_any '^I understand$' >/dev/null 2>&1 || true
+  sleep 1
+  tap_any 'Type here' >/dev/null 2>&1 || say "NOTE: no message box on the YugMind page"
+  sleep 1
+  adb shell input text "$1" >/dev/null 2>&1
+  sleep 1
+  tap_any '^Send$' >/dev/null 2>&1 || say "NOTE: no Send button on the YugMind page"
+  sleep 6
+}
+go_home() {
+  adb shell input keyevent 4 >/dev/null 2>&1
+  sleep 3
+  if ! has_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance'; then
+    adb shell input keyevent 4 >/dev/null 2>&1
+    sleep 3
+  fi
+}
+start_app
+if has_text 'Enter your password'; then unlock_app; sleep 2; fi
+wait_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance' 12 || say "NOTE: the home page did not appear"
+
+# --- Finance Manager ---
+ask_yugmind "aaj%skirana%spar%s250%skharch"
+ui
+say "--- what the chat said to the first instruction ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -6 | tee -a "$REPORT"
+shot 50-ai-card-finance
+tap_any '^Save$' || say "NOTE: no Save button on the card"
+sleep 4
+ui
+say "--- after Save ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -4 | tee -a "$REPORT"
+shot 51-ai-saved-finance
+go_home
+tap_any 'Finance' || say "NOTE: no Finance Manager on the home page"
+sleep 8
+ui
+say "--- Finance Manager after the instruction ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE '250|120|net worth|expense|income|kirana|household' | head -8 | tee -a "$REPORT"
+if grep -q '250' /tmp/ui.xml 2>/dev/null; then say "PASS: the 250 he told YugMind about is inside Finance Manager"; else say "FAIL: the 250 never reached Finance Manager"; fail=1; fi
+shot 52-finance-has-entry
+
+go_home
+ask_yugmind "aaj%spetrol%spar%s120%skharch"
+tap_any '^Save$' || say "NOTE: no Save button on the second card"
+sleep 4
+tap_any '^Undo$' || say "NOTE: no Undo button after the second save"
+sleep 3
+ui
+say "--- after Undo ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -3 | tee -a "$REPORT"
+shot 53-ai-undone-finance
+go_home
+tap_any 'Finance' || say "NOTE: no Finance Manager on the home page"
+sleep 8
+ui
+say "--- Finance Manager after Undo ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE '250|120|net worth|expense' | head -8 | tee -a "$REPORT"
+if grep -q '120' /tmp/ui.xml 2>/dev/null; then say "FAIL: the 120 is still in Finance Manager after Undo"; fail=1; else say "PASS: Undo took the 120 out of Finance Manager, and the 250 is still there"; fi
+if grep -q '250' /tmp/ui.xml 2>/dev/null; then say "PASS: the first entry survived the Undo of the second"; else say "FAIL: the first entry disappeared too"; fail=1; fi
+shot 54-finance-after-undo
+
+# --- WorkTime Pro ---
+go_home
+ask_yugmind "aaj%s9%sbaje%sin%saur%s6%sbaje%sout"
+ui
+say "--- what the chat said to the duty instruction ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -6 | tee -a "$REPORT"
+shot 55-ai-card-worktime
+tap_any '^Save$' || say "NOTE: no Save button on the duty card"
+sleep 4
+go_home
+tap_any 'WorkTime' || say "NOTE: no WorkTime Pro on the home page"
+sleep 8
+ui
+say "--- WorkTime Pro after the duty instruction ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'present|overtime|leaves|absent|^text="[0-9]+"$' | head -10 | tee -a "$REPORT"
+present=$(num_before Present)
+say "WorkTime Pro shows Present = ${present:-?}"
+if [ "${present:-0}" = "1" ]; then say "PASS: WorkTime Pro counts the duty day YugMind saved"; else say "FAIL: WorkTime Pro shows ${present:-nothing} present days after the duty was saved"; fail=1; fi
+shot 56-worktime-has-duty
+
+go_home
+ask_yugmind "kal%s10%sbaje%sin%saur%s7%sbaje%sout"
+tap_any '^Save$' || say "NOTE: no Save button on the second duty card"
+sleep 4
+tap_any '^Undo$' || say "NOTE: no Undo button after the second duty save"
+sleep 3
+go_home
+tap_any 'WorkTime' || say "NOTE: no WorkTime Pro on the home page"
+sleep 8
+ui
+say "--- WorkTime Pro after Undo ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'present|overtime' | head -6 | tee -a "$REPORT"
+present2=$(num_before Present)
+say "WorkTime Pro shows Present = ${present2:-?} after the Undo"
+if [ "${present2:-0}" = "1" ]; then say "PASS: Undo took the second duty out, the first one is still counted"; else say "FAIL: WorkTime Pro shows ${present2:-nothing} present days after the Undo"; fail=1; fi
+shot 57-worktime-after-undo
 
 say "=== 2. every bundled page opened directly ==="
 open_page() {
