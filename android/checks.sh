@@ -265,10 +265,10 @@ wait_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance|To
 sleep 2
 shot 39-health-before
 # open it the same way the other tools are opened: from the Tools grid, by its own name
-if tap_any '^Health & Fitness'; then
+if tap_any '^Health'; then
   say "tapped the Health & Fitness entry that was on screen"
 else
-  open_tool '^Health & Fitness' || say "NOTE: the Health & Fitness tile could not be opened"
+  open_tool '^Health' || say "NOTE: the Health & Fitness tile could not be opened"
 fi
 sleep 5
 if wait_text 'From your phone|Health Connect' 12; then
@@ -413,46 +413,33 @@ open_tool() {  # $1 = an anchored regex that only that tile's own text matches
 }
 
 ask_yugmind() {  # $1 = what to type, with %s for spaces
-  # the app's own home page first, so the centre button is the app's and not the chat's own bar
-  if ! has_text 'Good (morning|afternoon|evening)|Welcome'; then
-    adb shell input keyevent 4 >/dev/null 2>&1
-    sleep 3
-    if ! has_text 'Good (morning|afternoon|evening)|Welcome'; then
-      adb shell input keyevent 4 >/dev/null 2>&1
-      sleep 3
-    fi
-  fi
-  # YugMind is the centre button of the bottom bar, not a tile on the Tools grid
-  tap_nav centre
-  sleep 5
-  if ! has_text 'I understand|Type here'; then
-    tap_nav centre
-    sleep 5
-  fi
-  if ! wait_text 'I understand|Type here' 25; then say "NOTE: the YugMind page did not open"; return 1; fi
-  sleep 2
+  adb shell am force-stop "$PKG" >/dev/null 2>&1
+  adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
+  sleep 9
+  dismiss_dialogs
   tap_any '^I understand$' >/dev/null 2>&1 || true
   sleep 2
-  try=1
-  while [ $try -le 2 ]; do
-    if ! tap_any 'Type here' >/dev/null 2>&1; then adb shell input tap 200 1700 >/dev/null 2>&1; fi
-    sleep 2
-    adb shell input text "$1" >/dev/null 2>&1
-    sleep 2
-    if tap_any '^Send$' >/dev/null 2>&1 || adb shell input keyevent 66 >/dev/null 2>&1; then :; fi
-    if wait_text 'save it|save karun|Saved|Expense|Duty|Note|Task|Contact|Reminder|Vault' 20; then return 0; fi
-    say "NOTE: the chat did not answer yet, trying the message once more"
-    try=$((try+1))
-  done
+  if ! tap_any 'Type here' >/dev/null 2>&1; then
+    local wh W H
+    wh=$(screen_wh); W=${wh%x*}; H=${wh#*x}
+    [ -n "$W" ] && [ -n "$H" ] || { W=1080; H=2400; }
+    adb shell input tap $((W/2)) $((H*88/100)) >/dev/null 2>&1
+  fi
+  sleep 2
+  adb shell input text "$1" >/dev/null 2>&1
+  sleep 2
+  if ! tap_any '^Send$' >/dev/null 2>&1; then adb shell input keyevent 66 >/dev/null 2>&1; fi
+  if wait_text 'save it|save karun|Saved' 25; then return 0; fi
+  say "NOTE: the chat did not offer to save the instruction"
   return 1
 }
 
 go_home() {
-  adb shell input keyevent 4 >/dev/null 2>&1
-  sleep 3
-  if ! has_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance'; then
-    adb shell input keyevent 4 >/dev/null 2>&1
-    sleep 3
+  if ! has_text 'Good (morning|afternoon|evening)|Welcome|Net Worth|Dashboard'; then
+    adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
+    sleep 9
+    dismiss_dialogs
+    if has_text 'Enter your password'; then unlock_app; sleep 2; fi
   fi
 }
 start_app
