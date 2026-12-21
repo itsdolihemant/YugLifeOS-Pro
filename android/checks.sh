@@ -221,13 +221,15 @@ shot 30-setup-done
 say "=== 1a. Health & Fitness and Health Connect ==="
 tap_any '^Tools$' || say "NOTE: the Tools tab was not found"
 sleep 3
-tap_any 'Health' || say "NOTE: the Health tile was not on the Tools grid"
+tap_any 'Health & Fitness' '^Health$' || say "NOTE: the Health tile was not on the Tools grid"
 sleep 4
 if has_text 'Close menu'; then tap_any 'Close menu' || adb shell input keyevent 4; sleep 2; fi
 shot 40-health-page
 ui
 say "--- health page, top of the screen ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -22 | tee -a "$REPORT"
+say "--- every line on this screen about the phone or Health Connect ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'phone|connect|watch|steps|sleep|heart|sync' | head -20 | tee -a "$REPORT"
 found=0
 for i in 1 2 3 4 5 6 7 8; do
   if tap_any 'From your phone'; then found=1; break; fi
