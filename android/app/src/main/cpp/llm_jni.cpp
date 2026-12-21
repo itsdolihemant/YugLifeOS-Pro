@@ -64,12 +64,22 @@ static std::string chat_prompt(const std::string & sys, const std::string & user
         buf.resize(n);
         n = llama_chat_apply_template(tmpl, msgs, 2, true, buf.data(), n);
     }
+    std::string out;
     if (n <= 0) {
         LOGI("no chat template in the file, using the Qwen turn format");
-        return "<|im_start|>system\n" + sys + "<|im_end|>\n<|im_start|>user\n" + user +
-               "<|im_end|>\n<|im_start|>assistant\n";
+        out = "<|im_start|>system\n" + sys + "<|im_end|>\n<|im_start|>user\n" + user +
+              "<|im_end|>\n<|im_start|>assistant\n";
+    } else {
+        out.assign(buf.data(), n);
     }
-    return std::string(buf.data(), n);
+    // Qwen3 thinks out loud before answering unless the thinking turn is already closed.
+    // Open and close an empty one, so the first thing it writes is the answer.
+    const std::string assist = "<|im_start|>assistant\n";
+    if (out.size() >= assist.size() &&
+        out.compare(out.size() - assist.size(), assist.size(), assist) == 0) {
+        out += " thinking\n\n</think>\n\n";
+    }
+    return out;
 }
 
 // Returns the generated text, or an empty string when nothing usable came out.
@@ -165,6 +175,9 @@ Java_in_yugtools_yuglifepro_LlmService_nativeGenerate(JNIEnv *env, jobject, jstr
         if (llama_process(g_ctx, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) { LOGE("decode failed at %d", i); break; }
         llama_batch_ext_clear(batch);
     }
+    // a thinking trace that slipped through never reaches the person
+    size_t close = out.find("</think>");
+    if (close != std::string::npos) out = out.substr(close + 8);
     LOGI("generated %d chars", (int) out.size());
     llama_sampler_free(smpl);
     llama_batch_ext_free(batch);
