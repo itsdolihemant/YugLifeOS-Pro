@@ -379,16 +379,19 @@ grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -14 | tee -a "$REPORT"
 
 say "=== 1e. what he says to YugMind becomes an entry in the tool ==="
 ask_yugmind() {  # $1 = what to type, with %s for spaces
-  tap_any 'YugMind' >/dev/null 2>&1 || say "NOTE: no YugMind entry on the home page"
-  sleep 6
+  tap_any 'YugMind' >/dev/null 2>&1 || tap_any 'Open YugMind AI' >/dev/null 2>&1 || say "NOTE: no YugMind entry on the home page"
+  if ! wait_text 'I understand|Type here|YugMind AI' 25; then say "NOTE: the YugMind page did not open"; return 1; fi
+  sleep 2
   tap_any '^I understand$' >/dev/null 2>&1 || true
-  sleep 1
-  tap_any 'Type here' >/dev/null 2>&1 || say "NOTE: no message box on the YugMind page"
-  sleep 1
+  sleep 2
+  if ! tap_any 'Type here' >/dev/null 2>&1; then adb shell input tap 200 1740 >/dev/null 2>&1; fi
+  sleep 2
   adb shell input text "$1" >/dev/null 2>&1
-  sleep 1
-  tap_any '^Send$' >/dev/null 2>&1 || say "NOTE: no Send button on the YugMind page"
-  sleep 6
+  sleep 2
+  tap_any '^Send$' >/dev/null 2>&1 || adb shell input keyevent 66 >/dev/null 2>&1
+  if ! wait_text 'save it|Saved|Expense|Duty|Note|Task|Contact|Vault|Reminder|karo' 25; then say "NOTE: the chat did not answer the instruction"; return 1; fi
+  sleep 2
+  return 0
 }
 go_home() {
   adb shell input keyevent 4 >/dev/null 2>&1
@@ -416,7 +419,7 @@ grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -4 | tee -a "$REPORT"
 shot 51-ai-saved-finance
 go_home
 tap_any 'Finance' || say "NOTE: no Finance Manager on the home page"
-sleep 8
+sleep 12
 ui
 say "--- Finance Manager after the instruction ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE '250|120|net worth|expense|income|kirana|household' | head -8 | tee -a "$REPORT"
@@ -435,7 +438,7 @@ grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -3 | tee -a "$REPORT"
 shot 53-ai-undone-finance
 go_home
 tap_any 'Finance' || say "NOTE: no Finance Manager on the home page"
-sleep 8
+sleep 12
 ui
 say "--- Finance Manager after Undo ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE '250|120|net worth|expense' | head -8 | tee -a "$REPORT"
@@ -454,7 +457,7 @@ tap_any '^Save$' || say "NOTE: no Save button on the duty card"
 sleep 4
 go_home
 tap_any 'WorkTime' || say "NOTE: no WorkTime Pro on the home page"
-sleep 8
+sleep 12
 ui
 say "--- WorkTime Pro after the duty instruction ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'present|overtime|leaves|absent|^text="[0-9]+"$' | head -10 | tee -a "$REPORT"
@@ -471,7 +474,7 @@ tap_any '^Undo$' || say "NOTE: no Undo button after the second duty save"
 sleep 3
 go_home
 tap_any 'WorkTime' || say "NOTE: no WorkTime Pro on the home page"
-sleep 8
+sleep 12
 ui
 say "--- WorkTime Pro after Undo ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'present|overtime' | head -6 | tee -a "$REPORT"
