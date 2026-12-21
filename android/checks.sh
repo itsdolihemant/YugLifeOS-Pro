@@ -320,6 +320,21 @@ tap_any '^Tools$' || say "NOTE: Tools tab not found"
 wait_text 'Vault|Finance|WorkTime' 8 || say "NOTE: the Tools grid did not list any tools"
 shot 30c-tools-grid
 
+say "=== 3b. Health & Fitness and Health Connect ==="
+tap_any 'Health' || say "NOTE: the Health tile was not on the Tools grid"
+sleep 4
+shot 40-health-page
+ui
+say "--- health page, top of the screen ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -22 | tee -a "$REPORT"
+tap_any 'From your phone' || say "NOTE: no 'From your phone' tile was found"
+sleep 8
+shot 41-health-connect
+ui
+say "--- what the Health Connect part says ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -30 | tee -a "$REPORT"
+adb logcat -d 2>/dev/null | grep -iE 'health' | tail -10 | tee -a "$REPORT"
+
 say "=== 4. the Vault through the app: one PIN, then it opens ==="
 tap_any 'Passwords, secure notes' '^Vault$' 'Vault' || say "NOTE: Vault tile not found on the Tools grid"
 wait_text 'Enter your password|Total Secured Items|Open the Vault' 10 || say "NOTE: neither a password box nor the Vault appeared"
