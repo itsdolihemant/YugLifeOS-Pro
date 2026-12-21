@@ -405,7 +405,13 @@ open_tool() {  # $1 = an anchored regex that only that tile's own text matches
 }
 
 ask_yugmind() {  # $1 = what to type, with %s for spaces
-  open_tool '^YugMind' || say "NOTE: the YugMind tile could not be opened"
+  # YugMind is the centre button of the bottom bar, not a tile on the grid
+  adb shell input tap 540 1750 >/dev/null 2>&1
+  sleep 4
+  if ! has_text 'I understand|Type here|YugMind'; then
+    adb shell input tap 540 1750 >/dev/null 2>&1
+    sleep 4
+  fi
   if ! wait_text 'I understand|Type here|YugMind AI' 25; then say "NOTE: the YugMind page did not open"; return 1; fi
   sleep 2
   tap_any '^I understand$' >/dev/null 2>&1 || true
@@ -517,6 +523,9 @@ open_tool '^Vault' || say "NOTE: the Vault tile could not be opened"
 sleep 4
 if has_text 'Total Secured Items|Enter your password|YugLife Vault'; then
   say "the Vault page is open"
+  # the Vault asks for the PIN before it hands anything over; close that first, then Back
+  tap_any '^Cancel$' >/dev/null 2>&1 || true
+  sleep 2
   adb shell input keyevent 4 >/dev/null 2>&1
   sleep 4
   ui
