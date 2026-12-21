@@ -176,7 +176,18 @@ device_unlock() {
   sleep 2
 }
 
-start_app() { adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/.SplashActivity" "$@" >/dev/null; sleep 7; dismiss_dialogs; }
+start_app() {
+  adb shell am force-stop "$PKG"
+  adb shell am start -n "$PKG/.SplashActivity" "$@" >/dev/null
+  sleep 10
+  dismiss_dialogs
+  # a cold WebView start on the emulator can take longer: give it one more try
+  if ! has_text 'Enter your password|Good (morning|afternoon|evening)|Net Worth|Dashboard'; then
+    adb shell am start -n "$PKG/.SplashActivity" "$@" >/dev/null
+    sleep 10
+    dismiss_dialogs
+  fi
+}
 
 unlock_app() {
   if ! wait_text 'Enter your password|Password|Type it again' 8; then
@@ -468,6 +479,28 @@ present2=$(num_before Present)
 say "WorkTime Pro shows Present = ${present2:-?} after the Undo"
 if [ "${present2:-0}" = "1" ]; then say "PASS: Undo took the second duty out, the first one is still counted"; else say "FAIL: WorkTime Pro shows ${present2:-nothing} present days after the Undo"; fail=1; fi
 shot 57-worktime-after-undo
+
+say "=== 1f. Back from a tool lands on the OS Home page ==="
+start_app
+if has_text 'Enter your password'; then unlock_app; sleep 2; fi
+wait_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance' 15 || say "NOTE: the home page did not appear"
+tap_any '^Tools$' >/dev/null 2>&1 || adb shell input tap 310 1800 >/dev/null 2>&1
+sleep 3
+tap_any 'YugTools Vault' >/dev/null 2>&1 || tap_any 'Vault' >/dev/null 2>&1 || say "NOTE: no Vault tile on the grid"
+sleep 5
+adb shell input keyevent 4 >/dev/null 2>&1
+sleep 3
+ui
+if has_text 'Good (morning|afternoon|evening)|Welcome|Net Worth'; then say "PASS: Back from the Vault landed on the OS Home page"; else say "FAIL: Back from the Vault did not land on the OS Home page"; fail=1; fi
+shot 58-back-from-vault
+# and from a tool opened from the Home card
+tap_any 'Finance' >/dev/null 2>&1 || say "NOTE: no Finance card on the home page"
+sleep 6
+adb shell input keyevent 4 >/dev/null 2>&1
+sleep 3
+ui
+if has_text 'Good (morning|afternoon|evening)|Welcome|Net Worth'; then say "PASS: Back from Finance Manager landed on the OS Home page"; else say "FAIL: Back from Finance Manager did not land on the OS Home page"; fail=1; fi
+shot 59-back-from-finance
 
 say "=== 2. every bundled page opened directly ==="
 open_page() {
