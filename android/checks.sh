@@ -271,7 +271,7 @@ else
   open_tool '^Health & Fitness' || say "NOTE: the Health & Fitness tile could not be opened"
 fi
 sleep 5
-if wait_text 'From your phone|Health Connect|Add weight|Today' 10; then
+if wait_text 'From your phone|Health Connect' 12; then
   say "the health page is open"
 else
   say "NOTE: the health page did not open"
@@ -375,11 +375,22 @@ say "--- what the Model screen says ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -14 | tee -a "$REPORT"
 
 say "=== 1e. what he says to YugMind becomes an entry in the tool ==="
+screen_wh() {
+  adb shell wm size 2>/dev/null | grep -oE '[0-9]+x[0-9]+' | head -1
+}
+tap_nav() {  # $1 = which bar item: centre or tools
+  local wh W H
+  wh=$(screen_wh); W=${wh%x*}; H=${wh#*x}
+  [ -n "$W" ] && [ -n "$H" ] || { W=1080; H=2400; }
+  if [ "$1" = "centre" ]; then adb shell input tap $((W/2)) $((H*91/100));
+  else adb shell input tap $((W*385/1000)) $((H*91/100)); fi
+}
+
 open_tool() {  # $1 = an anchored regex that only that tile's own text matches
   tap_any '^Tools$' >/dev/null 2>&1 || true
   sleep 3
   if ! has_text 'Every department in one app|Smart Utilities|YugResume'; then
-    adb shell input tap 310 1800 >/dev/null 2>&1
+    tap_nav tools
     sleep 3
   fi
   if ! has_text 'Every department in one app|Smart Utilities|YugResume'; then
@@ -412,9 +423,13 @@ ask_yugmind() {  # $1 = what to type, with %s for spaces
     fi
   fi
   # YugMind is the centre button of the bottom bar, not a tile on the Tools grid
-  adb shell input tap 540 1750 >/dev/null 2>&1
+  tap_nav centre
   sleep 5
-  if ! wait_text 'I understand|Type here|YugMind' 25; then say "NOTE: the YugMind page did not open"; return 1; fi
+  if ! has_text 'I understand|Type here'; then
+    tap_nav centre
+    sleep 5
+  fi
+  if ! wait_text 'I understand|Type here' 25; then say "NOTE: the YugMind page did not open"; return 1; fi
   sleep 2
   tap_any '^I understand$' >/dev/null 2>&1 || true
   sleep 2
