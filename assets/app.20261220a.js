@@ -2143,7 +2143,7 @@
             var n, s, c, v, g, b, x = "";
             "/home" !== a && "/" !== a || setTimeout(j, 0), ne(a) ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="finFrame" src="finance/app.20261215p.html" title="' + h(r("tools.finance")) + '"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : "/home" === a && Date.now() - ie.at > 2e3 && !ie.loading ? (ie.loading = !0, re().then(function() {
                 "/home" === k() && ge();
-            })) : de(a) ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="vaultFrame" src="vault/index.html" title="' + h(r("tools.vault")) + '"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : pe(a) ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="notesFrame" src="diary/index.html" title="Notes"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : ue(a) ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="calcFrame" src="calculator/index.html" title="Calculator"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : "/tool/worktime" === a || 0 === a.indexOf("/worktime") ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="worktimeFrame" src="site/worktime-pro/index.html" title="WorkTime Pro"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : "/tool/yugmind" === a || 0 === a.indexOf("/yugmind") ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="yugmindFrame" src="site/yugmind-ai/index.html?v=20261217v" title="YugMind AI"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : "/tool/yugpdf" === a || 0 === a.indexOf("/yugpdf") ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="yugpdfFrame" src="site/yugpdf/index.html?v=20261216.115" title="YugPDF"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : !function(t) {
+            })) : de(a) ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="vaultFrame" src="vault/index.html" title="' + h(r("tools.vault")) + '"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : pe(a) ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="notesFrame" src="diary/index.html" title="Notes"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : ue(a) ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="calcFrame" src="calculator/index.html" title="Calculator"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : "/tool/worktime" === a || 0 === a.indexOf("/worktime") ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="worktimeFrame" src="site/worktime-pro/index.html" title="WorkTime Pro"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : "/tool/yugmind" === a || 0 === a.indexOf("/yugmind") ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="yugmindFrame" src="site/yugmind-ai/index.html?v=20261221a" title="YugMind AI"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : "/tool/yugpdf" === a || 0 === a.indexOf("/yugpdf") ? x = '<div class="tool-full"><iframe class="tool-full-frame" id="yugpdfFrame" src="site/yugpdf/index.html?v=20261216.115" title="YugPDF"></iframe><button class="tool-full-back" type="button" data-go="/tools" aria-label="' + h(r("common.back")) + '"><span class="tool-full-back-arrow" aria-hidden="true">←</span><span class="tool-full-back-label">YugLife OS</span></button></div>' : !function(t) {
                 return "/tool/contacts" === t || "/utilities/contacts" === t || 0 === t.indexOf("/contacts");
             }(a) ? !function(t) {
                 return "/tool/calendar" === t || "/utilities/calendar" === t || 0 === t.indexOf("/calendar");
@@ -2704,6 +2704,53 @@
                 if (!vf || !vf.contentWindow || e.source !== vf.contentWindow) return;
                 if (document.querySelector(".pinov")) return;
                 return void unlockForSensitive(vaultHandKey);
+            }
+            if (a && a.yg && e.source) {
+                var yf = u("#yugmindFrame");
+                if (yf && yf.contentWindow && e.source === yf.contentWindow) {
+                    var yReply = function (m) { m.reqId = a.reqId; try { e.source.postMessage(m, "*"); } catch (x) {} };
+                    try {
+                        if ("yg-store-all" === a.yg) {
+                            t.store.all(a.store).then(function (recs) { yReply({ yg: "yg-store-all-ok", recs: recs || [] }); })
+                                .catch(function (err) { yReply({ yg: "yg-locked", why: String(err && err.message || err) }); });
+                            return;
+                        }
+                        if ("yg-store-put" === a.yg) {
+                            t.store.put(a.store, a.id, a.type, a.payload).then(function () { yReply({ yg: "yg-store-put-ok", id: a.id }); })
+                                .catch(function (err) { yReply({ yg: "yg-locked", why: String(err && err.message || err) }); });
+                            return;
+                        }
+                        if ("yg-store-get" === a.yg) {
+                            t.store.get(a.store, a.id).then(function (rec) { yReply({ yg: "yg-store-get-ok", rec: rec || null }); })
+                                .catch(function (err) { yReply({ yg: "yg-locked", why: String(err && err.message || err) }); });
+                            return;
+                        }
+                        if ("yg-store-del" === a.yg) {
+                            t.store.remove(a.store, a.id).then(function () { yReply({ yg: "yg-store-del-ok" }); })
+                                .catch(function () { yReply({ yg: "yg-store-del-err" }); });
+                            return;
+                        }
+                        if ("yg-vault-queue" === a.yg) {
+                            var yq = [];
+                            try { yq = JSON.parse(localStorage.getItem("ylp_vault_pending") || "[]"); } catch (yqe) { yq = []; }
+                            if (!Array.isArray(yq)) yq = [];
+                            yq.push(a.item);
+                            localStorage.setItem("ylp_vault_pending", JSON.stringify(yq));
+                            yReply({ yg: "yg-vault-queued" });
+                            return;
+                        }
+                        if ("yg-vault-unqueue" === a.yg) {
+                            var yq2 = [];
+                            try { yq2 = JSON.parse(localStorage.getItem("ylp_vault_pending") || "[]"); } catch (yqe2) { yq2 = []; }
+                            if (Array.isArray(yq2)) {
+                                yq2 = yq2.filter(function (x) { return !x || x.at !== a.id; });
+                                localStorage.setItem("ylp_vault_pending", JSON.stringify(yq2));
+                            }
+                            yReply({ yg: "yg-vault-unqueued" });
+                            return;
+                        }
+                    } catch (yErr) { yReply({ yg: "yg-err", why: String(yErr && yErr.message || yErr) }); return; }
+                }
             }
             "ylp-finance-theme" !== a.type || "dark" !== a.theme && "light" !== a.theme || (f(a.theme), d.settings && t.settings.save(Object.assign({}, d.settings, {
                 theme: a.theme
