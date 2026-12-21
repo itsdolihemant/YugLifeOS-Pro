@@ -787,7 +787,7 @@ async function answer(text){
   if(taskLine){ LAST_ROUTE="local"; return taskLine; }
   /* the phone's own model, when one is on the device and the engine can run it */
   if(window.YugModel && typeof window.YugModel.ask==="function"){
-    let lm=""; try{ lm=await window.YugModel.ask(text, 220); }catch(e){ lm=""; }
+    let lm=""; try{ lm=await window.YugModel.ask(text, 96); }catch(e){ lm=""; }
     if(lm){ LAST_ROUTE="local"; return lm; }
   }
   /* local had nothing: one try at the cloud, unless this is a money figure */
@@ -999,7 +999,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); })
           btn.onclick=function(){
             if(m.id!==M.active()){ M.setActive(m.id); render(); return; }
             note.textContent = t.trying;
-            M.ask("नमस्ते! तुम कौन हो? एक छोटा वाक्य में बताओ।", 32).then(function(out){
+            M.ask("नमस्ते! तुम कौन हो? एक छोटा वाक्य में बताओ।", 96).then(function(out){
               note.textContent = out ? out : t.cantStart;
             });
           };
