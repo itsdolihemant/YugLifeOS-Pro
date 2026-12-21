@@ -166,3 +166,5 @@ jobs:
 # rebuilt after the router fix: offline means the phone answers.
 
 # run with the ygtest hook in place: emulator self-test of the on-device model.
+
+# rebuild with the file-safe Model screen.
