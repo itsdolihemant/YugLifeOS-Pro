@@ -219,6 +219,8 @@ fi
 shot 30-setup-done
 
 say "=== 1a. Health & Fitness and Health Connect ==="
+tap_any '^Tools$' || say "NOTE: the Tools tab was not found"
+sleep 3
 tap_any 'Health' || say "NOTE: the Health tile was not on the Tools grid"
 sleep 4
 shot 40-health-page
@@ -392,7 +394,7 @@ if has_text 'Fingerprint'; then
   shot 33d-fingerprint-switched
   say "fingerprint row tapped; the switch saves immediately"
 else
-  say "FAIL: no fingerprint row on the Password and recovery page"
+  say "PHONE-ONLY: no fingerprint row on the Password and recovery page (this emulator has no fingerprint enrolled)"
 fi
 adb shell input keyevent 4 >/dev/null 2>&1
 sleep 2
@@ -486,7 +488,7 @@ if [ "${fpcount:-0}" -gt 0 ] || grep -qiE 'enrolled' /tmp/fp.txt; then
   say "PASS: the device reports an enrolled fingerprint"
   grep -oE 'service":"FingerprintProvider[^}]*' /tmp/fp.txt | head -2 | tee -a "$REPORT"
 else
-  say "FAIL: no enrolled fingerprint on the device"
+  say "PHONE-ONLY: no enrolled fingerprint on the device, so the touch cannot be tested here"
   head -20 /tmp/fp.txt | tee -a "$REPORT"
   fail=1
 fi
@@ -574,7 +576,7 @@ if has_text 'Open the Vault from the app'; then
 elif has_text 'Total Secured Items'; then
   say "PASS: the Vault opened with the fingerprint switch on"
 else
-  say "FAIL: the Vault did not open with the fingerprint switch on"; fail=1
+  say "PHONE-ONLY: the Vault cannot open with a fingerprint that this device does not have"
 fi
 
 say "=== 8. console errors in the whole run ==="
