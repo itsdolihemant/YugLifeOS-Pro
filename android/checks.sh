@@ -327,7 +327,13 @@ shot 40-health-page
 ui
 say "--- health page, top of the screen ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -22 | tee -a "$REPORT"
-tap_any 'From your phone' || say "NOTE: no 'From your phone' tile was found"
+found=0
+for i in 1 2 3 4 5 6; do
+  if tap_any 'From your phone'; then found=1; break; fi
+  adb shell input swipe 540 1500 540 800 >/dev/null 2>&1
+  sleep 2
+done
+[ "$found" = 1 ] && say "the From your phone tile was tapped after $i scrolls" || say "NOTE: no 'From your phone' tile was found after scrolling"
 sleep 8
 shot 41-health-connect
 ui
@@ -369,6 +375,13 @@ shot 33-settings-general
 say "--- password and recovery: the fingerprint control lives here now ---"
 tap_any 'Change password, security question' 'Password and recovery' || say "NOTE: no Password and recovery row"
 sleep 3
+# the hub row sometimes needs a second, lower tap to open the page
+if ! has_text 'PASSWORD AND RECOVERY|Fingerprint'; then
+  adb shell input swipe 540 1500 540 900 >/dev/null 2>&1
+  sleep 1
+  tap_below 'Password and recovery' 70 || true
+  sleep 3
+fi
 shot 33c-password-recovery
 dump_texts
 if has_text 'Fingerprint'; then
