@@ -264,17 +264,14 @@ if has_text 'Enter your password'; then unlock_app; sleep 2; fi
 wait_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance|Tools' 12 || say "NOTE: the app dashboard did not appear"
 sleep 2
 shot 39-health-before
-# the health page is reachable both from the dashboard card and from the Tools grid
-if tap_any 'Health & Fitness'; then
+# open it the same way the other tools are opened: from the Tools grid, by its own name
+if tap_any '^Health & Fitness'; then
   say "tapped the Health & Fitness entry that was on screen"
 else
-  tap_any '^Tools$' >/dev/null 2>&1 || adb shell input tap 310 1800 >/dev/null 2>&1
-  sleep 4
-  if tap_any 'Health & Fitness'; then say "tapped the Health & Fitness tile on the Tools grid"
-  else say "NOTE: the Health & Fitness tile could not be tapped"; fi
+  open_tool '^Health & Fitness' || say "NOTE: the Health & Fitness tile could not be opened"
 fi
 sleep 5
-if wait_text 'From your phone|Health Connect|Steps|Water|Sleep' 8; then
+if wait_text 'From your phone|Health Connect|Add weight|Today' 10; then
   say "the health page is open"
 else
   say "NOTE: the health page did not open"
@@ -405,26 +402,36 @@ open_tool() {  # $1 = an anchored regex that only that tile's own text matches
 }
 
 ask_yugmind() {  # $1 = what to type, with %s for spaces
-  # YugMind is the centre button of the bottom bar, not a tile on the grid
-  adb shell input tap 540 1750 >/dev/null 2>&1
-  sleep 4
-  if ! has_text 'I understand|Type here|YugMind'; then
-    adb shell input tap 540 1750 >/dev/null 2>&1
-    sleep 4
+  # the app's own home page first, so the centre button is the app's and not the chat's own bar
+  if ! has_text 'Good (morning|afternoon|evening)|Welcome'; then
+    adb shell input keyevent 4 >/dev/null 2>&1
+    sleep 3
+    if ! has_text 'Good (morning|afternoon|evening)|Welcome'; then
+      adb shell input keyevent 4 >/dev/null 2>&1
+      sleep 3
+    fi
   fi
-  if ! wait_text 'I understand|Type here|YugMind AI' 25; then say "NOTE: the YugMind page did not open"; return 1; fi
+  # YugMind is the centre button of the bottom bar, not a tile on the Tools grid
+  adb shell input tap 540 1750 >/dev/null 2>&1
+  sleep 5
+  if ! wait_text 'I understand|Type here|YugMind' 25; then say "NOTE: the YugMind page did not open"; return 1; fi
   sleep 2
   tap_any '^I understand$' >/dev/null 2>&1 || true
   sleep 2
-  if ! tap_any 'Type here' >/dev/null 2>&1; then adb shell input tap 200 1740 >/dev/null 2>&1; fi
-  sleep 2
-  adb shell input text "$1" >/dev/null 2>&1
-  sleep 2
-  tap_any '^Send$' >/dev/null 2>&1 || adb shell input keyevent 66 >/dev/null 2>&1
-  if ! wait_text 'save it|Saved|Expense|Duty|Note|Task|Contact|Vault|Reminder|karo' 25; then say "NOTE: the chat did not answer the instruction"; return 1; fi
-  sleep 2
-  return 0
+  try=1
+  while [ $try -le 2 ]; do
+    if ! tap_any 'Type here' >/dev/null 2>&1; then adb shell input tap 200 1700 >/dev/null 2>&1; fi
+    sleep 2
+    adb shell input text "$1" >/dev/null 2>&1
+    sleep 2
+    if tap_any '^Send$' >/dev/null 2>&1 || adb shell input keyevent 66 >/dev/null 2>&1; then :; fi
+    if wait_text 'save it|save karun|Saved|Expense|Duty|Note|Task|Contact|Reminder|Vault' 20; then return 0; fi
+    say "NOTE: the chat did not answer yet, trying the message once more"
+    try=$((try+1))
+  done
+  return 1
 }
+
 go_home() {
   adb shell input keyevent 4 >/dev/null 2>&1
   sleep 3
