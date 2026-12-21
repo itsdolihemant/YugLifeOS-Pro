@@ -21,7 +21,7 @@ static std::mutex     g_lock;
 extern "C" {
 
 JNIEXPORT jboolean JNICALL
-Java_in_yugtools_yuglifepro_LlmBridge_nativeLoad(JNIEnv *env, jobject, jstring jpath, jint threads) {
+Java_in_yugtools_yuglifepro_LlmService_nativeLoad(JNIEnv *env, jobject, jstring jpath, jint threads, jint nctx) {
     std::lock_guard<std::mutex> guard(g_lock);
     const char *path = env->GetStringUTFChars(jpath, nullptr);
     if (!path) return JNI_FALSE;
@@ -38,7 +38,7 @@ Java_in_yugtools_yuglifepro_LlmBridge_nativeLoad(JNIEnv *env, jobject, jstring j
     g_vocab = llama_model_get_vocab(g_model);
 
     llama_context_params cp = llama_context_default_params();
-    cp.n_ctx     = 2048;
+    cp.n_ctx     = nctx > 0 ? nctx : 1024;
     cp.n_batch   = 256;
     cp.n_threads = threads > 0 ? threads : 4;
 
@@ -50,7 +50,7 @@ Java_in_yugtools_yuglifepro_LlmBridge_nativeLoad(JNIEnv *env, jobject, jstring j
 
 // Returns the generated text, or an empty string when nothing usable came out.
 JNIEXPORT jstring JNICALL
-Java_in_yugtools_yuglifepro_LlmBridge_nativeGenerate(JNIEnv *env, jobject, jstring jprompt, jint maxTokens) {
+Java_in_yugtools_yuglifepro_LlmService_nativeGenerate(JNIEnv *env, jobject, jstring jprompt, jint maxTokens) {
     std::lock_guard<std::mutex> guard(g_lock);
     if (!g_ctx || !g_model) return env->NewStringUTF("");
 
@@ -111,14 +111,14 @@ Java_in_yugtools_yuglifepro_LlmBridge_nativeGenerate(JNIEnv *env, jobject, jstri
 }
 
 JNIEXPORT void JNICALL
-Java_in_yugtools_yuglifepro_LlmBridge_nativeFree(JNIEnv *, jobject) {
+Java_in_yugtools_yuglifepro_LlmService_nativeFree(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> guard(g_lock);
     if (g_ctx)   { llama_free(g_ctx); g_ctx = nullptr; }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; g_vocab = nullptr; }
 }
 
 JNIEXPORT jboolean JNICALL
-Java_in_yugtools_yuglifepro_LlmBridge_nativeReady(JNIEnv *, jobject) {
+Java_in_yugtools_yuglifepro_LlmService_nativeReady(JNIEnv *, jobject) {
     return (g_ctx && g_model) ? JNI_TRUE : JNI_FALSE;
 }
 
