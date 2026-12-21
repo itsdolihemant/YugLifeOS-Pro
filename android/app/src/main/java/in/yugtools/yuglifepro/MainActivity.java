@@ -397,6 +397,19 @@ public class MainActivity extends AppCompatActivity {
         return o.toString();
     }
 
+    /** Is a fingerprint actually set up on this device? Used to grey the switch, not hide it. */
+    private String bioEnrolledState() {
+        BiometricManager bm = BiometricManager.from(this);
+        int can = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK);
+        JSONObject o = new JSONObject();
+        try {
+            o.put("enrolled", can == BiometricManager.BIOMETRIC_SUCCESS);
+            o.put("code", can);
+        } catch (Exception ignored) {
+        }
+        return o.toString();
+    }
+
     private ActivityResultLauncher<Intent> fileLauncher;
     private android.webkit.ValueCallback<android.net.Uri[]> fileCb;
 
@@ -405,6 +418,7 @@ public class MainActivity extends AppCompatActivity {
         public String call(String method, String arg) {
             try {
                 if ("bioAvailable".equals(method)) return bioState();
+                if ("bioEnrolled".equals(method)) return bioEnrolledState();
                 if ("bioUnlock".equals(method)) {
                     lastBio = null;
                     Log.i("YugBio", "prompt asked");
