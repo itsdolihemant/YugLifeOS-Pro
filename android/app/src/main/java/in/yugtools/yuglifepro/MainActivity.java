@@ -216,7 +216,7 @@ public class MainActivity extends AppCompatActivity {
                         }
                     }
                     sb.append(']');
-                    deliverHealth("{\"asked\":true,\"granted\":" + sb + "}");
+                    deliverHealth("{\"kind\":\"ask\",\"asked\":true,\"granted\":" + sb + "}");
                 });
 
         runProbe(getIntent() == null ? null : getIntent().getStringExtra("ygprobe"));
