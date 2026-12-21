@@ -20,6 +20,10 @@ public class SplashActivity extends AppCompatActivity {
         if (getIntent() != null && getIntent().getStringExtra("ygopen") != null) {
             next.putExtra("ygopen", getIntent().getStringExtra("ygopen"));
         }
+        // adb-only: carry the on-device model self-test flag through to the app
+        if (getIntent() != null && getIntent().getStringExtra("ygtest") != null) {
+            next.putExtra("ygtest", getIntent().getStringExtra("ygtest"));
+        }
         startActivity(next);
         finish();
     }
