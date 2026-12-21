@@ -219,9 +219,19 @@ fi
 shot 30-setup-done
 
 say "=== 1a. Health & Fitness and Health Connect ==="
-tap_any '^Tools$' || say "NOTE: the Tools tab was not found"
+# the Tools tab: tap it by name, and if the grid does not appear, tap the tab position
+tap_any '^Tools$' || true
 sleep 3
-tap_any 'Health & Fitness' '^Health$' || say "NOTE: the Health tile was not on the Tools grid"
+if ! has_text 'Health & Fitness|Smart Utilities|Vault'; then
+  adb shell input tap 310 1800 >/dev/null 2>&1
+  sleep 3
+fi
+if has_text 'Health & Fitness|Smart Utilities|Vault'; then
+  say "the Tools grid is on screen"
+else
+  say "NOTE: the Tools grid did not open; the health check cannot run"
+fi
+tap_any 'Health & Fitness' || say "NOTE: the Health tile was not on the Tools grid"
 sleep 4
 if has_text 'Close menu'; then tap_any 'Close menu' || adb shell input keyevent 4; sleep 2; fi
 shot 40-health-page
