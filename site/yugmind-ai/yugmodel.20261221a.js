@@ -126,6 +126,10 @@
     var hasModel = !!active();
     /* no internet: the phone answers, model or not, rather than failing */
     if (!online) return { where: "local", why: "no internet" };
+    /* a Gemini key is saved: general questions go to Gemini, which is far quicker than the
+       phone's own model. Only his own records stay on the phone. */
+    if (MINE.test(text)) return { where: "local", why: "about his own records" };
+    if (opts.hasCloud) return { where: "cloud", why: "key saved, cloud is quicker" };
     if (!hasModel) return { where: "cloud", why: "no model on the phone" };
     if (LIVE.test(text)) return { where: "cloud", why: "needs live information" };
     if (MINE.test(text)) return { where: "local", why: "about his own records" };
