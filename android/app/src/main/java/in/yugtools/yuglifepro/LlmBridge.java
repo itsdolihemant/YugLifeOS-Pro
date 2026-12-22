@@ -40,6 +40,7 @@ public class LlmBridge {
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean cancelDownload = false;
+    private volatile String deleting = "";
     private android.os.PowerManager.WakeLock wake;
 
     private Messenger service;
@@ -139,11 +140,83 @@ public class LlmBridge {
 
     @JavascriptInterface
     public boolean deleteModel(String id) {
-        File f = modelFile(id);
-        File p = new File(f.getAbsolutePath() + ".part");
-        boolean a = !f.exists() || f.delete();
-        boolean b = !p.exists() || p.delete();
-        return a && b;
+        deleting = id;
+        cancelDownload = true;
+        return removeEveryCopyOf(id);
+    }
+
+    /** Removes the model file, its partial file and any temporary copy of the same model. */
+    private boolean removeEveryCopyOf(String id) {
+        File dir = modelsDir();
+        File[] files = dir.listFiles();
+        boolean ok = true;
+        String want = id.replaceAll("[^a-z0-9._-]", "_");
+        if (files != null) {
+            for (File f : files) {
+                String name = f.getName();
+                if (name.startsWith(want)) {
+                    if (!f.delete()) ok = false;
+                }
+            }
+        }
+        File exact = modelFile(id);
+        if (exact.exists() && !exact.delete()) ok = false;
+        Log.i(TAG, "deleted " + id + " ok=" + ok + " left=" + listModels());
+        return ok;
+    }
+
+    /** Every byte a model can leave behind, gone: partial files and files no model claims. */
+    private long cleanupModels() {
+        String[] known = {"qwen3-0.6b", "gemma3-1b", "qwen3-1.7b", "qwen3-4b"};
+        File dir = modelsDir();
+        File[] files = dir.listFiles();
+        long freed = 0;
+        if (files == null) return 0;
+        for (File f : files) {
+            String name = f.getName();
+            boolean keep = false;
+            for (String k : known) {
+                if (name.equals(k + ".gguf")) keep = true;
+            }
+            if (!keep) {
+                long len = f.length();
+                if (f.delete()) freed += len;
+            }
+        }
+        Log.i(TAG, "cleanup freed " + freed + " bytes; models now " + listModels());
+        return freed;
+    }
+
+    /** What is in the model folder right now, for the log and for the page. */
+    public String listModels() {
+        File dir = modelsDir();
+        File[] files = dir.listFiles();
+        if (files == null) return "[]";
+        StringBuilder b = new StringBuilder("[");
+        for (File f : files) {
+            if (b.length() > 1) b.append(',');
+            b.append("{\"name\":").append(json(f.getName())).append(",\"bytes\":").append(f.length()).append('}');
+        }
+        return b.append(']').toString();
+    }
+
+    /** The bytes the model folder really holds right now, summed from the files. */
+    @JavascriptInterface
+    public long modelsBytes() {
+        File[] files = modelsDir().listFiles();
+        long total = 0;
+        if (files != null) for (File f : files) total += f.length();
+        return total;
+    }
+
+    @JavascriptInterface
+    public long freeSpaceBytes() {
+        return modelsDir().getUsableSpace();
+    }
+
+    /** Called once at start, before any model is used, so a broken download cannot keep the space. */
+    public void cleanupOnStart() {
+        pool.execute(this::cleanupModels);
     }
 
     private void holdAwake() {
@@ -165,6 +238,7 @@ public class LlmBridge {
     @JavascriptInterface
     public void download(String id, String url, long expectedBytes) {
         cancelDownload = false;
+        deleting = "";
         holdAwake();
         pool.execute(() -> {
             File part = new File(modelFile(id).getAbsolutePath() + ".part");
@@ -189,7 +263,7 @@ public class LlmBridge {
                     long lastReport = 0;
                     int n;
                     while ((n = in.read(buf)) > 0) {
-                        if (cancelDownload) throw new IOException("cancelled");
+                        if (cancelDownload || id.equals(deleting)) throw new IOException("cancelled");
                         out.write(buf, 0, n);
                         written += n;
                         if (written - lastReport > 1048576) {
@@ -202,7 +276,13 @@ public class LlmBridge {
                 if (!part.renameTo(done)) throw new IOException("rename failed");
                 report(id, done.length(), done.length(), "done");
             } catch (Throwable t) {
-                report(id, part.exists() ? part.length() : 0, expectedBytes, "error:" + t.getMessage());
+                if (id.equals(deleting)) {
+                    // the user removed it while it ran: leave nothing behind
+                    removeEveryCopyOf(id);
+                    report(id, 0, expectedBytes, "error:cancelled");
+                } else {
+                    report(id, part.exists() ? part.length() : 0, expectedBytes, "error:" + t.getMessage());
+                }
             } finally {
                 if (c != null) c.disconnect();
                 releaseAwake();
