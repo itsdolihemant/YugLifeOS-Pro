@@ -1279,7 +1279,10 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); })
           row.appendChild(stop);
         }
         function dropStop(){ if(stop && stop.parentNode) stop.parentNode.removeChild(stop); }
+        var lastUsed = 0;
         M.download(m.id, function(done,total){
+          var now = Date.now();
+          if(now - lastUsed > 1000){ lastUsed = now; showUsed(); }
           var pct = total>0 ? Math.floor(done*100/total) : 0;
           if(total>0){ fill.style.width=Math.min(100,(done/total)*100).toFixed(1)+"%"; note.textContent=M.gb(done)+" / "+M.gb(total)+" - "+pct+"%"; btn.textContent=pct+"%"; }
           else { note.textContent=M.gb(done); btn.textContent=M.gb(done); }
