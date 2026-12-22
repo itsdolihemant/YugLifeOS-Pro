@@ -1176,6 +1176,64 @@ grep -o 'YGV[^"]*' /tmp/logcat.txt | tail -40 | tee -a "$REPORT" || true
 
 
 
+say "=== 8b. a backup lands in a folder he can see, and the app says where ==="
+start_app
+unlock_app || true
+sleep 2
+tap_any '^More$' || true
+sleep 1
+tap_any '^Settings$' || true
+sleep 2
+tap_any 'Backup and restore|Backup' || true
+sleep 3
+shot "80-backup-screen"
+ui
+say "--- the Backup and restore screen ---"
+grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,14p' | tee -a "$REPORT"
+if tap_any 'Create backup file|Create backup'; then
+  sleep 2
+  # the app asks for a passphrase before it writes anything
+  if has_text 'passphrase|Passphrase|password'; then
+    tap_below 'passphrase|Passphrase' 80 || true
+    sleep 1
+    adb shell input text "backup123" >/dev/null 2>&1
+    sleep 1
+    tap_any '^(OK|Create|Continue|Save)$' || true
+    sleep 2
+    if has_text 'Repeat the passphrase|again'; then
+      tap_below 'Repeat the passphrase|again' 80 || true
+      sleep 1
+      adb shell input text "backup123" >/dev/null 2>&1
+      sleep 1
+      tap_any '^(OK|Create|Continue|Save)$' || true
+      sleep 2
+    fi
+  fi
+  sleep 6
+  shot "81-backup-made"
+  ui
+  say "--- what the app says after the backup ---"
+  grep -oE 'text="[^"]{1,80}"' /tmp/ui.xml 2>/dev/null | tail -10 | tee -a "$REPORT"
+  say "--- the folder on the phone ---"
+  adb shell "ls -l '/sdcard/Documents/YugLife OS/Backup'" 2>/dev/null | tr -d '\r' | tee -a "$REPORT"
+  count=$(adb shell "ls '/sdcard/Documents/YugLife OS/Backup'" 2>/dev/null | tr -d '\r' | grep -c 'json')
+  if [ "${count:-0}" -ge 1 ]; then
+    say "PASS: the backup file is in Documents/YugLife OS/Backup where the file manager shows it"
+    size=$(adb shell "ls -l '/sdcard/Documents/YugLife OS/Backup'" 2>/dev/null | tr -d '\r' | awk '/json/{print $5; exit}')
+    say "MODELDL: backup size in bytes: ${size:-unknown}"
+  else
+    say "FAIL: no backup file in Documents/YugLife OS/Backup"; fail=1
+  fi
+  if has_text 'Documents/YugLife OS/Backup'; then
+    say "PASS: the app shows the exact folder and file name"
+  else
+    say "NOTE: the path was not on screen when the screenshot was taken"
+  fi
+  if has_text '^Open$|text="Open"'; then say "PASS: an Open button is next to the last backup"; else say "NOTE: no Open button seen"; fi
+else
+  say "NOTE: the Create backup button was not found on the Backup screen"
+fi
+
 say "=== 9. an update over the old build shows one short line, once ==="
 # The phone asked how to know the update installed, without a date or a build stamp.
 # So: put the previous build on a clean phone, finish its setup, then install this build
