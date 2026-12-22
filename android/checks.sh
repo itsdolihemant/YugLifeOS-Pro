@@ -236,6 +236,13 @@ start_app() {
 unlock_app() {
   adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
   adb shell wm dismiss-keyguard >/dev/null 2>&1
+  # the app's own auto-lock card: LOCKED, then Open, then the password
+  if has_text "isn.t responding"; then tap_any '^Wait$' || true; sleep 2; fi
+  if has_text 'Forgot password|LOCKED'; then
+    tap_any '^Open$' || tap_below 'LOCKED' 120 || true
+    sleep 3
+  fi
+  if has_text "isn.t responding"; then tap_any '^Wait$' || true; sleep 2; fi
   if has_text 'Unlock with your fingerprint'; then
     tap_any 'phone PIN|Use PIN|PIN|password' || true
     sleep 2
