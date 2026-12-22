@@ -435,6 +435,9 @@ say "--- what the Model screen says ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -14 | tee -a "$REPORT"
 
 
+# 22 Dec evening: the storage numbers matter as much as the screen, so this section also
+# measures the app's data folder before the download, with the model, after Delete and after a
+# fresh start, and prints the folder listing each time.
 say "=== 1d2. the Model sheet: download with a percentage, a complete line, Delete, and cancel ==="
 # The phone said "Download shows Starting and then nothing", and asked how to tell it is running,
 # how to tell it finished, and whether Delete really frees the space. So this walks the sheet
