@@ -177,6 +177,15 @@
       window.open(m.url, "_blank"); return true;
     }catch(e){ return false; }
   }
+  /* How much the models on this phone really take, read from the files themselves. */
+  function usedBytes(){
+    if(nativeOn()){
+      try{ return Promise.resolve(window.YugLLM.modelsBytes ? window.YugLLM.modelsBytes() : 0); }
+      catch(e){ return Promise.resolve(0); }
+    }
+    return Promise.all(MODELS.map(function(m){ return has(m.id).then(function(ok){ return ok ? m.bytes : 0; }); }))
+      .then(function(list){ return list.reduce(function(a,b){ return a+b; }, 0); });
+  }
   function nativeHas(id){ try{ return Promise.resolve(!!window.YugLLM.hasModel(id)); }catch(e){ return Promise.resolve(false); } }
   function nativeRemove(id){ try{ var ok=window.YugLLM.deleteModel(id); clearActive(id); return Promise.resolve(!!ok); }catch(e){ return Promise.resolve(false); } }
 
@@ -277,7 +286,7 @@
   }
 
   window.YugModel = {
-    nativeOn: nativeOn, ask: ask, cancel: cancelAny, importFile: importAny, openPage: openPage,
+    nativeOn: nativeOn, ask: ask, cancel: cancelAny, importFile: importAny, openPage: openPage, usedBytes: usedBytes,
     MODELS: MODELS, gb: gb, has: hasAny, download: downloadAny, remove: removeAny,
     active: active, route: route, isMine: isMine, partialSize: partialAny, byId: byId,
     setActive: setActive
