@@ -114,6 +114,18 @@ public class LlmBridge {
         return true;   // the shell ships with the engine; ready() says whether a model is loaded
     }
 
+    /** The version Android shows for this app: "2.0.6|7". The page prints it in Settings. */
+    @JavascriptInterface
+    public String appVersion() {
+        try {
+            android.content.pm.PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            long code = (android.os.Build.VERSION.SDK_INT >= 28) ? pi.getLongVersionCode() : pi.versionCode;
+            return (pi.versionName == null ? "" : pi.versionName) + "|" + code;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     @JavascriptInterface
     public long modelBytes(String id) {
         File f = modelFile(id);
