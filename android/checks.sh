@@ -413,6 +413,47 @@ open_tool() {  # $1 = an anchored regex that only that tile's own text matches
   return 1
 }
 
+tap_card_save() {  # the card is one text node, so its Save button is tapped by position inside it
+  ui
+  python3 - <<'PY2' > /tmp/xy.txt
+import re
+try:
+    data=open('/tmp/ui.xml',encoding='utf-8',errors='replace').read()
+except Exception:
+    raise SystemExit
+for m in re.finditer(r'<node[^>]*>', data):
+    tag=m.group(0)
+    t=re.search(r'text="([^"]*)"',tag); b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',tag)
+    if not t or not b: continue
+    if 'save it' not in t.group(1) and 'save karun' not in t.group(1): continue
+    x1,y1,x2,y2=map(int,b.groups())
+    print(x1+(x2-x1)//4, y2-26); break
+PY2
+  xy=$(cat /tmp/xy.txt 2>/dev/null)
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; return 0; fi
+  return 1
+}
+tap_card_undo() {  # Undo sits at the end of the line that says the entry was saved
+  ui
+  python3 - <<'PY2' > /tmp/xy2.txt
+import re
+try:
+    data=open('/tmp/ui.xml',encoding='utf-8',errors='replace').read()
+except Exception:
+    raise SystemExit
+for m in re.finditer(r'<node[^>]*>', data):
+    tag=m.group(0)
+    t=re.search(r'text="([^"]*)"',tag); b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',tag)
+    if not t or not b: continue
+    if 'Undo' not in t.group(1): continue
+    x1,y1,x2,y2=map(int,b.groups())
+    print(x2-34, (y1+y2)//2); break
+PY2
+  xy=$(cat /tmp/xy2.txt 2>/dev/null)
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; return 0; fi
+  return 1
+}
+
 ask_yugmind() {  # $1 = what to type, with %s for spaces
   adb shell am force-stop "$PKG" >/dev/null 2>&1
   adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
@@ -437,8 +478,9 @@ ask_yugmind() {  # $1 = what to type, with %s for spaces
 
 go_home() {
   if ! has_text 'Good (morning|afternoon|evening)|Welcome|Net Worth|Dashboard'; then
+    adb shell am force-stop "$PKG" >/dev/null 2>&1
     adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
-    sleep 9
+    sleep 10
     dismiss_dialogs
     if has_text 'Enter your password'; then unlock_app; sleep 2; fi
   fi
@@ -453,7 +495,7 @@ ui
 say "--- what the chat said to the first instruction ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -6 | tee -a "$REPORT"
 shot 50-ai-card-finance
-tap_any '^Save$' || say "NOTE: no Save button on the card"
+tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the card"
 sleep 4
 ui
 say "--- after Save ---"
@@ -470,9 +512,9 @@ shot 52-finance-has-entry
 
 go_home
 ask_yugmind "aaj%spetrol%spar%s120%skharch"
-tap_any '^Save$' || say "NOTE: no Save button on the second card"
+tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the second card"
 sleep 4
-tap_any '^Undo$' || say "NOTE: no Undo button after the second save"
+tap_card_undo || tap_any '^Undo$' || say "NOTE: no Undo button after the second save"
 sleep 3
 ui
 say "--- after Undo ---"
@@ -495,7 +537,7 @@ ui
 say "--- what the chat said to the duty instruction ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -6 | tee -a "$REPORT"
 shot 55-ai-card-worktime
-tap_any '^Save$' || say "NOTE: no Save button on the duty card"
+tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the duty card"
 sleep 4
 go_home
 open_tool '^WorkTime Pro' || say "NOTE: the WorkTime Pro tile could not be opened"
@@ -510,9 +552,9 @@ shot 56-worktime-has-duty
 
 go_home
 ask_yugmind "kal%s10%sbaje%sin%saur%s7%sbaje%sout"
-tap_any '^Save$' || say "NOTE: no Save button on the second duty card"
+tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the second duty card"
 sleep 4
-tap_any '^Undo$' || say "NOTE: no Undo button after the second duty save"
+tap_card_undo || tap_any '^Undo$' || say "NOTE: no Undo button after the second duty save"
 sleep 3
 go_home
 open_tool '^WorkTime Pro' || say "NOTE: the WorkTime Pro tile could not be opened"
