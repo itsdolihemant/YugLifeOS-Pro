@@ -900,14 +900,20 @@ fi
 say "--- Settings, App information: the version Android shows ---"
 adb shell input swipe 540 1600 540 800 >/dev/null 2>&1
 sleep 1
-tap_any 'App information' || tap_below 'App information' 60 || true
+adb shell input swipe 540 1600 540 800 >/dev/null 2>&1
+sleep 1
+tap_any 'About Us|App information|About' || true
 sleep 3
-if ! has_text 'Made by|YugTools|Legal|App information'; then
+if ! has_text 'Version 2\.0|Made by|YugTools'; then
   adb shell input swipe 540 1600 540 800 >/dev/null 2>&1
   sleep 1
-  tap_any 'App information' || true
+  tap_any 'About Us|App information|About' || true
   sleep 3
 fi
+adb shell input swipe 540 1700 540 700 >/dev/null 2>&1
+sleep 1
+adb shell input swipe 540 1700 540 700 >/dev/null 2>&1
+sleep 2
 adb shell input swipe 540 1700 540 700 >/dev/null 2>&1
 sleep 1
 adb shell input swipe 540 1700 540 700 >/dev/null 2>&1
@@ -1129,8 +1135,16 @@ tap_any '^More$' || true
 sleep 1
 tap_any '^Settings$' || true
 sleep 2
-tap_any 'Backup and restore|Backup' || true
+adb shell input swipe 540 1600 540 800 >/dev/null 2>&1
+sleep 1
+tap_any 'Backup & Restore|Backup and restore|Backup' || tap_below 'Backup' 60 || true
 sleep 3
+if ! has_text 'Create backup|Create a backup|backup file'; then
+  adb shell input swipe 540 1600 540 800 >/dev/null 2>&1
+  sleep 1
+  tap_any 'Backup & Restore|Backup and restore|Backup' || true
+  sleep 3
+fi
 shot "80-backup-screen"
 ui
 say "--- the Backup and restore screen ---"
