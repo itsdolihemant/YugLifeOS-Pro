@@ -224,6 +224,54 @@ public class LlmBridge {
         cancelDownload = true;
     }
 
+    /* ---------- the fallback way in: a model file already on the phone ---------- */
+
+    public interface PickSink { void pick(String id); }
+    private PickSink picker;
+    private volatile String pendingImportId;
+
+    public void setPicker(PickSink p) { picker = p; }
+
+    /** The page asks for the phone's file picker; the answer comes back in onPicked. */
+    @JavascriptInterface
+    public void pickModel(String id) {
+        pendingImportId = id;
+        if (picker != null) picker.pick(id);
+    }
+
+    /** MainActivity hands the picker's answer here and the copy starts. */
+    public void onPicked(boolean ok, android.net.Uri uri) {
+        final String id = pendingImportId;
+        pendingImportId = null;
+        if (id == null) return;
+        if (!ok || uri == null) { report(id, 0, 0, "error:import cancelled"); return; }
+        holdAwake();
+        pool.execute(() -> {
+            File done = modelFile(id);
+            File part = new File(done.getAbsolutePath() + ".part");
+            try (InputStream in = ctx.getContentResolver().openInputStream(uri);
+                 RandomAccessFile out = new RandomAccessFile(part, "rw")) {
+                if (in == null) throw new IOException("cannot open the file");
+                out.setLength(0);
+                byte[] buf = new byte[262144];
+                long written = 0, lastReport = 0;
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    written += n;
+                    if (written - lastReport > 1048576) { lastReport = written; report(id, written, 0, "downloading"); }
+                }
+                if (done.exists()) done.delete();
+                if (!part.renameTo(done)) throw new IOException("rename failed");
+                report(id, done.length(), done.length(), "done");
+            } catch (Throwable t) {
+                report(id, part.exists() ? part.length() : 0, 0, "error:" + t.getMessage());
+            } finally {
+                releaseAwake();
+            }
+        });
+    }
+
     /** Loads a model in the engine process. Small context and few threads on purpose. */
     @JavascriptInterface
     public boolean load(String id, int threads) {
