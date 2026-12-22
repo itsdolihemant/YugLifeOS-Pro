@@ -893,6 +893,22 @@ if has_text 'Fingerprint'; then
 else
   say "PHONE-ONLY: no fingerprint row on the Password and recovery page (this emulator has no fingerprint enrolled)"
 fi
+say "--- Settings, App information: the version Android shows ---"
+tap_any 'About|App information' || tap_below 'App information' 60 || true
+sleep 3
+adb shell input swipe 540 1700 540 700 >/dev/null 2>&1
+sleep 1
+adb shell input swipe 540 1700 540 700 >/dev/null 2>&1
+sleep 2
+shot 33e-app-information
+ui
+say "--- what App information says at the bottom ---"
+grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | tail -8 | tee -a "$REPORT"
+if has_text 'Version 2\.0\.[0-9]+ \([0-9]+\)'; then
+  say "PASS: App information shows the version name and code"
+else
+  say "FAIL: App information does not show the version name and code"; fail=1
+fi
 adb shell input keyevent 4 >/dev/null 2>&1
 sleep 2
 tap_any 'currency, theme, language' '^General$' || true
