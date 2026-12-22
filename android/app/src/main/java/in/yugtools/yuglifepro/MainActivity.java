@@ -199,7 +199,24 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "YugNative");
-        web.addJavascriptInterface(new LlmBridge(this, web), "YugLLM");
+        llm = new LlmBridge(this, web);
+        web.addJavascriptInterface(llm, "YugLLM");
+        // The fallback way in: a model file the phone already has. The page asks for the picker,
+        // the answer comes back here, and the copy into the model folder runs natively.
+        modelLauncher = registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    Intent data = result.getData();
+                    boolean ok = result.getResultCode() == RESULT_OK && data != null && data.getData() != null;
+                    if (llm != null) llm.onPicked(ok, ok ? data.getData() : null);
+                });
+        llm.setPicker(id -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try { modelLauncher.launch(i); } catch (Exception e) { Log.w(TAG, "model picker: " + e); }
+        });
 
         buildPrompt();
 
@@ -411,6 +428,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private ActivityResultLauncher<Intent> fileLauncher;
+    private ActivityResultLauncher<Intent> modelLauncher;
+    private LlmBridge llm;
     private android.webkit.ValueCallback<android.net.Uri[]> fileCb;
 
     private class Bridge {
@@ -508,6 +527,17 @@ public class MainActivity extends AppCompatActivity {
                                 "https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata")));
                     }
                     return "{\"opened\":true}";
+                }
+                if ("openUrl".equals(method)) {
+                    // The phone's own browser downloads a model file when the app's downloader cannot.
+                    try {
+                        Intent v = new Intent(Intent.ACTION_VIEW, Uri.parse(arg == null ? "" : arg.trim()));
+                        v.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(v);
+                        return "{\"opened\":true}";
+                    } catch (Exception e) {
+                        return "{\"opened\":false}";
+                    }
                 }
                 if ("locationNow".equals(method)) {
                     return locationNow();
