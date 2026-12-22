@@ -1159,7 +1159,19 @@ grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,14p' | tee -a "
 if tap_any 'Create backup file|Create backup'; then
   sleep 2
   # the two password fields on this screen, then the button that writes the file.
-  # The keyboard covers the button, so its place is measured before the keyboard opens.
+  tap_below 'Backup password' 70 || true
+  sleep 1
+  adb shell input text "backup1234" >/dev/null 2>&1
+  sleep 1
+  tap_below 'Same password again' 70 || true
+  sleep 1
+  adb shell input text "backup1234" >/dev/null 2>&1
+  sleep 1
+  # the button sits below the fold: bring it up, then measure it on the screen itself
+  adb shell input swipe 540 1200 540 700 >/dev/null 2>&1
+  sleep 1
+  adb shell input swipe 540 1200 540 700 >/dev/null 2>&1
+  sleep 2
   ui
   create_xy=$(python3 -c "
 import re
@@ -1177,14 +1189,6 @@ for node in re.finditer(r'<node[^>]*>', data):
     break
 " 2>/dev/null)
   say "MODELDL: the Create backup button is at: ${create_xy:-not found}"
-  tap_below 'Backup password' 70 || true
-  sleep 1
-  adb shell input text "backup1234" >/dev/null 2>&1
-  sleep 1
-  tap_below 'Same password again' 70 || true
-  sleep 1
-  adb shell input text "backup1234" >/dev/null 2>&1
-  sleep 2
   ui
   say "--- the fields before the tap ---"
   grep -oE 'text="[^"]{1,20}"' /tmp/ui.xml 2>/dev/null | tail -8 | tee -a "$REPORT"
@@ -1238,9 +1242,12 @@ if [ -s "$oldapk" ]; then
   adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
   adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
   sleep 8
-  unlock_app || true
-  sleep 1
+  ui
   shot "91-update-line"
+  if ! has_text 'New version installed\.'; then
+    unlock_app || true
+    ui
+  fi
   ui
   say "--- what the home screen says after the update ---"
   grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,12p' | tee -a "$REPORT"
