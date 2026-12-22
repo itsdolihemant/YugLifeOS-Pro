@@ -133,6 +133,7 @@ public class MainActivity extends AppCompatActivity {
                 });
 
         ensurePreUpdateBackup();
+        noteVersionForUpdateNotice();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -528,6 +529,9 @@ public class MainActivity extends AppCompatActivity {
                     }
                     return "{\"opened\":true}";
                 }
+                if ("updatedNow".equals(method)) {
+                    return "{\"updated\":" + firstOpenAfterUpdate + "}";
+                }
                 if ("openUrl".equals(method)) {
                     // The phone's own browser downloads a model file when the app's downloader cannot.
                     try {
@@ -677,6 +681,22 @@ public class MainActivity extends AppCompatActivity {
      * the first run after an update, means a bad update can never cost him his data: the copy
      * stays in the app's folder and is never deleted. A first install has nothing to copy.
      */
+    /** True on the first open after an update: the phone ran a different version before this one. */
+    private boolean firstOpenAfterUpdate = false;
+
+    private void noteVersionForUpdateNotice() {
+        try {
+            int now = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            android.content.SharedPreferences sp = getSharedPreferences("ylp_update", MODE_PRIVATE);
+            int last = sp.getInt("versionCode", -1);
+            firstOpenAfterUpdate = (last != -1 && last != now);
+            sp.edit().putInt("versionCode", now).apply();
+            Log.i(TAG, "version code " + now + ", last " + last + ", first open after update " + firstOpenAfterUpdate);
+        } catch (Exception e) {
+            Log.w(TAG, "version check: " + e);
+        }
+    }
+
     private void ensurePreUpdateBackup() {
         try {
             java.io.File dataDir = getFilesDir().getParentFile();
