@@ -364,7 +364,7 @@ grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -12 | tee -a "$REPORT"
 say "=== 1d. the Model screen, and the answer it shows when the model is tapped ==="
 tap_any '^Open menu$' || tap_any 'Menu' || true
 sleep 1
-tap_any '^Model$' || true
+tap_any '^Manage$' || true
 sleep 2
 shot "09c-model-screen"
 tap_any 'Qwen3 0\.6B' || true
@@ -425,8 +425,9 @@ sleep 8
 tap_any '^I understand$' || true
 tap_any '^Open menu$' || tap_any 'Menu' || true
 sleep 1
-tap_any '^Model$' || true
+tap_any '^Manage$' || true
 sleep 3
+if ! has_text 'Download|In use'; then sleep 2; tap_any '^Manage$' || true; sleep 2; fi
 ui
 say "--- the Model sheet as it opens ---"
 grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | sed -n '1,24p' | tee -a "$REPORT"
