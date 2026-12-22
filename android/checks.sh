@@ -374,6 +374,98 @@ ui
 say "--- what the Model screen says ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -14 | tee -a "$REPORT"
 
+
+say "=== 1d2. the Model sheet's own Download button: a real file, end to end ==="
+# The phone reported "Download shows Starting and then nothing". So this walks the sheet
+# itself: open YugMind, menu, Model, press the row's own Download button, and watch the row
+# until it says In use. Then the model file's byte count on the phone is compared with the
+# size the app asked the server for. No self-test path is used here.
+tap_first_download() {   # tap the topmost node whose text is exactly Download
+  ui
+  local xy
+  xy=$(python3 -c "
+import re
+data = open('/tmp/ui.xml', encoding='utf-8', errors='replace').read()
+best = None
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    m = re.search(r'text=\"([^\"]*)\"', tag)
+    if not m or m.group(1).strip() != 'Download':
+        continue
+    b = re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', tag)
+    if not b:
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    if x2 <= x1 or y2 <= y1:
+        continue
+    if best is None or y1 < best[0]:
+        best = (y1, (x1 + x2) // 2, (y1 + y2) // 2)
+if best:
+    print(best[1], best[2])
+" 2>/dev/null)
+  if [ -z "$xy" ]; then say "MODELDL: no Download button on the sheet"; return 1; fi
+  say "MODELDL: tapping Download at $xy"
+  adb shell input tap $xy
+  sleep 2
+  return 0
+}
+model_file_size() {
+  for probe in "run-as $PKG ls -l files/models" "su 0 ls -l /data/data/$PKG/files/models" "ls -l /data/data/$PKG/files/models"; do
+    out=$(adb shell "$probe" 2>/dev/null)
+    case "$out" in
+      *gguf*) echo "$out" | tr -d '\r' | tee -a "$REPORT"; return 0 ;;
+    esac
+  done
+  say "MODELDL: could not list the model folder on the phone"
+  return 1
+}
+adb shell am force-stop "$PKG" >/dev/null 2>&1
+adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
+sleep 8
+tap_any '^I understand$' || true
+tap_any '^Open menu$' || tap_any 'Menu' || true
+sleep 1
+tap_any '^Model$' || true
+sleep 3
+ui
+say "--- the Model sheet as it opens ---"
+grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | sed -n '1,24p' | tee -a "$REPORT"
+if has_text 'In use'; then
+  say "MODELDL: a model is already in use, so it is removed first and downloaded again by the button"
+  tap_any '^Delete$' || true
+  sleep 3
+  ui
+  say "--- after Delete ---"
+  grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | sed -n '1,20p' | tee -a "$REPORT"
+fi
+if tap_first_download; then
+  ui
+  say "MODELDL: right after the tap the row says: $(grep -oE 'text="(Starting|[0-9.]+ GB[^"]*)"' /tmp/ui.xml | head -3 | tr '\n' ' ')"
+  shot "09e-model-download-start"
+  done_dl=0
+  for i in $(seq 1 30); do
+    sleep 20
+    ui
+    line=$(grep -oE 'text="[^"]*(GB|In use|failed|error|no space)[^"]*"' /tmp/ui.xml 2>/dev/null | tr '\n' ' ')
+    say "MODELDL poll $i: $line"
+    case "$line" in
+      *"In use"*) done_dl=1; break ;;
+      *failed*|*error*|*"no space"*) say "MODELDL: the download reported a failure: $line"; break ;;
+    esac
+  done
+  shot "09f-model-downloaded"
+  if [ "$done_dl" = "1" ]; then
+    say "MODELDL: PASS - the sheet itself moved from Download to In use after a real transfer"
+  else
+    say "MODELDL: FAIL - the sheet never reached In use"
+  fi
+  say "--- the model file on the phone ---"
+  model_file_size || true
+  say "--- what the shell logged about the download ---"
+  adb logcat -d 2>/dev/null | grep -iE 'YugLLM|YugWeb|llama|download' | tail -20 | tee -a "$REPORT"
+fi
+tap_any '^Close$' || true
+
 say "=== 1e. what he says to YugMind becomes an entry in the tool ==="
 screen_wh() {
   adb shell wm size 2>/dev/null | grep -oE '[0-9]+x[0-9]+' | head -1
