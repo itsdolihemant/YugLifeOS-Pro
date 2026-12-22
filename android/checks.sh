@@ -419,45 +419,70 @@ say "--- what the Model screen says ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -14 | tee -a "$REPORT"
 
 
-say "=== 1d2. the Model sheet's own Download button: a real file, end to end ==="
-# The phone reported "Download shows Starting and then nothing". So this walks the sheet
-# itself: open YugMind, menu, Model, press the row's own Download button, and watch the row
-# until it says In use. Then the model file's byte count on the phone is compared with the
-# size the app asked the server for. No self-test path is used here.
-tap_first_download() {   # tap the topmost node whose text is exactly Download
+say "=== 1d2. the Model sheet: download with a percentage, a complete line, Delete, and cancel ==="
+# The phone said "Download shows Starting and then nothing", and asked how to tell it is running,
+# how to tell it finished, and whether Delete really frees the space. So this walks the sheet
+# itself and reads what is on screen at each moment.
+tap_row_button() {   # $1 = row text (regex), $2 = button text (exact)
   ui
   local xy
-  xy=$(python3 -c "
-import re
-data = open('/tmp/ui.xml', encoding='utf-8', errors='replace').read()
+  xy=$(python3 - "$1" "$2" <<'PY'
+import re, sys
+rowpat = re.compile(sys.argv[1], re.I)
+want = sys.argv[2].strip().lower()
+try:
+    data = open('/tmp/ui.xml', encoding='utf-8', errors='replace').read()
+except Exception:
+    raise SystemExit(1)
+row = None
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    m = re.search(r'text="([^"]*)"', tag)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not m or not b:
+        continue
+    if not rowpat.search(m.group(1)):
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    if row is None or (y2 - y1) > (row[3] - row[2]):
+        row = (x1, y1, x2, y2)
+if row is None:
+    raise SystemExit(1)
+ry1, ry2 = row[1], row[3]
 best = None
 for node in re.finditer(r'<node[^>]*>', data):
     tag = node.group(0)
-    m = re.search(r'text=\"([^\"]*)\"', tag)
-    if not m or m.group(1).strip() != 'Download':
+    m = re.search(r'text="([^"]*)"', tag)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not m or not b:
         continue
-    b = re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', tag)
-    if not b:
+    if m.group(1).strip().lower() != want:
         continue
     x1, y1, x2, y2 = map(int, b.groups())
+    if y2 < ry1 - 40 or y1 > ry2 + 40:
+        continue
     if x2 <= x1 or y2 <= y1:
         continue
-    if best is None or y1 < best[0]:
-        best = (y1, (x1 + x2) // 2, (y1 + y2) // 2)
+    best = ((x1 + x2) // 2, (y1 + y2) // 2)
+    break
 if best:
-    print(best[1], best[2])
-" 2>/dev/null)
-  if [ -z "$xy" ]; then say "MODELDL: no Download button on the sheet"; return 1; fi
-  say "MODELDL: tapping Download at $xy"
+    print(best[0], best[1])
+    raise SystemExit(0)
+raise SystemExit(1)
+PY
+)
+  if [ -z "$xy" ]; then say "MODELDL: no '$2' button in the '$1' row"; return 1; fi
+  say "MODELDL: tapping $2 in the $1 row at $xy"
   adb shell input tap $xy
-  sleep 2
+  sleep 1
   return 0
 }
-model_file_size() {
+free_kb() { adb shell df -k /data 2>/dev/null | awk 'NR==2{print $4}' | tr -d '\r'; }
+model_list() {
   for probe in "run-as $PKG ls -l files/models" "su 0 ls -l /data/data/$PKG/files/models" "ls -l /data/data/$PKG/files/models"; do
     out=$(adb shell "$probe" 2>/dev/null)
     case "$out" in
-      *gguf*) echo "$out" | tr -d '\r' | tee -a "$REPORT"; return 0 ;;
+      *gguf*|*No\ such*|*part*) echo "$out" | tr -d '\r' | tee -a "$REPORT"; return 0 ;;
     esac
   done
   say "MODELDL: could not list the model folder on the phone"
@@ -465,9 +490,9 @@ model_file_size() {
 }
 adb shell am force-stop "$PKG" >/dev/null 2>&1
 adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
-sleep 8
+sleep 9
 tap_any '^I understand$' || true
-tap_any '^Open menu$' || tap_any 'Menu' || true
+tap_any '^Open menu$' || tap_any '^Menu$' || true
 sleep 1
 tap_any '^Manage$' || true
 sleep 3
@@ -475,23 +500,29 @@ if ! has_text 'Download|In use'; then sleep 2; tap_any '^Manage$' || true; sleep
 ui
 say "--- the Model sheet as it opens ---"
 grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | sed -n '1,24p' | tee -a "$REPORT"
-if has_text 'In use'; then
-  say "MODELDL: a model is already in use, so it is removed first and downloaded again by the button"
-  tap_any '^Delete$' || true
-  sleep 3
-  ui
-  say "--- after Delete ---"
-  grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | sed -n '1,20p' | tee -a "$REPORT"
-fi
-if tap_first_download; then
-  ui
-  say "MODELDL: right after the tap the row says: $(grep -oE 'text="(Starting|[0-9.]+ GB[^"]*)"' /tmp/ui.xml | head -3 | tr '\n' ' ')"
-  shot "09e-model-download-start"
-  done_dl=0
-  for i in $(seq 1 30); do
-    sleep 20
+# start from a clean sheet: remove anything already on the phone
+for i in 1 2 3 4; do
+  if has_text '^Delete$'; then
+    tap_any '^Delete$' >/dev/null 2>&1 || break
+    sleep 3
+  else
+    break
+  fi
+done
+ui
+say "--- the sheet with nothing downloaded ---"
+grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | sed -n '1,20p' | tee -a "$REPORT"
+if has_text '^Import$'; then say "MODELDL: PASS - an Import button is on the sheet as the fallback way in"; else say "MODELDL: FAIL - no Import button on the sheet"; fail=1; fi
+free_before=$(free_kb)
+say "MODELDL: free space before, KB: ${free_before:-unknown}"
+if tap_row_button 'Qwen3 0\.6B' 'Download'; then
+  seen_pct=0; seen_done=0; done_dl=0
+  for i in $(seq 1 48); do
+    sleep 5
     ui
-    line=$(grep -oE 'text="[^"]*(GB|In use|failed|error|no space)[^"]*"' /tmp/ui.xml 2>/dev/null | tr '\n' ' ')
+    line=$(grep -oE 'text="[^"]*(GB|In use|complete|failed|error|no space|%)[^"]*"' /tmp/ui.xml 2>/dev/null | tr '\n' ' ')
+    case "$line" in *%*) seen_pct=1 ;; esac
+    case "$line" in *omplete*) if [ "$seen_done" = "0" ]; then shot "09e2-model-complete"; fi; seen_done=1 ;; esac
     say "MODELDL poll $i: $line"
     case "$line" in
       *"In use"*) done_dl=1; break ;;
@@ -499,15 +530,55 @@ if tap_first_download; then
     esac
   done
   shot "09f-model-downloaded"
-  if [ "$done_dl" = "1" ]; then
-    say "MODELDL: PASS - the sheet itself moved from Download to In use after a real transfer"
-  else
-    say "MODELDL: FAIL - the sheet never reached In use"
-  fi
+  if [ "$done_dl" = "1" ]; then say "MODELDL: PASS - the sheet moved from Download to In use after a real transfer"; else say "MODELDL: FAIL - the sheet never reached In use"; fail=1; fi
+  if [ "$seen_pct" = "1" ]; then say "MODELDL: PASS - a percentage was on screen while it ran"; else say "MODELDL: FAIL - no percentage was ever shown"; fail=1; fi
+  if [ "$seen_done" = "1" ]; then say "MODELDL: PASS - a 'download complete' line appeared before the row settled"; else say "MODELDL: NOTE - the complete line was not caught between polls"; fi
   say "--- the model file on the phone ---"
-  model_file_size || true
-  say "--- what the shell logged about the download ---"
-  adb logcat -d 2>/dev/null | grep -iE 'YugLLM|YugWeb|llama|download' | tail -20 | tee -a "$REPORT"
+  model_list || true
+  # Delete on a downloaded model: the row must go back to Download and the space must come back
+  free_pre_del=$(free_kb)
+  say "MODELDL: free space with the model on the phone, KB: ${free_pre_del:-unknown}"
+  if tap_row_button 'Qwen3 0\.6B' 'Delete'; then
+    sleep 5
+    ui
+    say "--- the Qwen3 row after Delete ---"
+    grep -oE 'text="[^"]{1,40}"' /tmp/ui.xml 2>/dev/null | sed -n '1,14p' | tee -a "$REPORT"
+    if has_text 'Qwen3 0\.6B.*Download|Download'; then say "MODELDL: PASS - the row went back to Download"; else say "MODELDL: FAIL - the row did not go back to Download"; fail=1; fi
+    say "--- the model folder after Delete ---"
+    model_list || true
+    free_after=$(free_kb)
+    say "MODELDL: free space after, KB: ${free_after:-unknown}"
+    if [ -n "${free_pre_del:-}" ] && [ -n "${free_after:-}" ]; then
+      say "MODELDL: Delete freed $(( (free_after - free_pre_del) / 1024 )) MB"
+    fi
+    if adb shell "ls /data/data/$PKG/files/models" 2>/dev/null | grep -q 'qwen3-0.6b'; then
+      say "MODELDL: FAIL - the qwen3-0.6b file is still on the phone after Delete"; fail=1
+    else
+      say "MODELDL: PASS - the qwen3-0.6b file is gone from the phone"
+    fi
+  fi
+  # Cancel in the middle: start the 1.1 GB model, then Delete it while it runs
+  if tap_row_button 'Qwen3 1\.7B' 'Download'; then
+    sleep 8
+    ui
+    say "--- the Qwen3 1.7B row while it downloads ---"
+    grep -oE 'text="[^"]*(GB|%|Download)[^"]*"' /tmp/ui.xml 2>/dev/null | sed -n '1,10p' | tee -a "$REPORT"
+    shot "09g-model-downloading"
+    if tap_row_button 'Qwen3 1\.7B' 'Delete'; then
+      sleep 6
+      ui
+      say "--- the Qwen3 1.7B row after Delete during the download ---"
+      grep -oE 'text="[^"]{1,40}"' /tmp/ui.xml 2>/dev/null | sed -n '1,14p' | tee -a "$REPORT"
+      say "--- the model folder after Delete during the download ---"
+      model_list || true
+      if adb shell "ls -l /data/data/$PKG/files/models" 2>/dev/null | grep -q 'qwen3-1.7b'; then
+        say "MODELDL: FAIL - a qwen3-1.7b file or part file is left behind"; fail=1
+      else
+        say "MODELDL: PASS - nothing of the qwen3-1.7b download is left behind"
+      fi
+      if has_text 'Qwen3 1\.7B'; then say "MODELDL: the row is still on the sheet"; fi
+    fi
+  fi
 fi
 tap_any '^Close$' || true
 
@@ -1021,6 +1092,47 @@ say "--- vault handshake markers ---"
 grep -o 'YGV[^"]*' /tmp/logcat.txt | tail -40 | tee -a "$REPORT" || true
 
 
+
+say "=== 9. an update over the old build shows one short line, once ==="
+# The phone asked how to know the update installed, without a version or date on any screen.
+# So: put the previous build back over this one, open it, then install this build over it and look.
+oldapk=/tmp/old-build.apk
+curl -sL -o "$oldapk" "https://github.com/itsdolihemant/YugLifeOS-Pro/releases/download/yuglifeos-pro-v2.0.5/yuglifeos-pro-2.0.5.apk" 2>/dev/null
+if [ -s "$oldapk" ]; then
+  say "old build downloaded: $(stat -c%s "$oldapk" 2>/dev/null) bytes"
+  adb install -r -d -t "$oldapk" >/dev/null 2>&1 && say "PASS: the previous build is back on the phone over the data" || say "NOTE: the previous build could not be installed"
+  adb shell am force-stop "$PKG" >/dev/null 2>&1
+  adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
+  sleep 10
+  if has_text 'Enter your password'; then unlock_app; sleep 2; fi
+  shot "90-old-build-open"
+  adb install -r -t "$APK" >/dev/null 2>&1 && say "PASS: this build installed over the previous one" || { say "FAIL: this build did not install over the previous one"; fail=1; }
+  adb shell am force-stop "$PKG" >/dev/null 2>&1
+  adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
+  sleep 10
+  if has_text 'Enter your password'; then unlock_app; sleep 3; fi
+  shot "91-update-line"
+  if has_text 'New version installed\.'; then
+    say "PASS: the one-line notice appeared on the first open after the update"
+  else
+    say "FAIL: no one-line notice appeared after the update"; fail=1
+  fi
+  ui
+  say "--- what the home screen says ---"
+  grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,12p' | tee -a "$REPORT"
+  adb shell am force-stop "$PKG" >/dev/null 2>&1
+  adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
+  sleep 12
+  if has_text 'Enter your password'; then unlock_app; sleep 3; fi
+  shot "92-update-line-gone"
+  if has_text 'New version installed\.'; then
+    say "FAIL: the notice came back on the next open"; fail=1
+  else
+    say "PASS: the notice did not come back on the next open"
+  fi
+else
+  say "NOTE: the previous build could not be downloaded, so the update notice was not tested"
+fi
 
 say "=== version ==="
 adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1 | tee -a "$REPORT"
