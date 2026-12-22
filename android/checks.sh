@@ -105,6 +105,50 @@ tap_any() {
   return 0
 }
 
+tap_field() {   # tap the chat input: the WebView exposes it as an EditText node
+  ui
+  local xy
+  xy=$(python3 -c "
+import re
+data = open('/tmp/ui.xml', encoding='utf-8', errors='replace').read()
+best = None
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'android.widget.EditText' not in tag:
+        continue
+    b = re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', tag)
+    if not b:
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    if x2 <= x1 or y2 <= y1:
+        continue
+    area = (x2 - x1) * (y2 - y1)
+    if best is None or area > best[0]:
+        best = (area, (x1 + x2) // 2, (y1 + y2) // 2)
+if best:
+    print(best[1], best[2])
+" 2>/dev/null)
+  if [ -z "$xy" ]; then return 1; fi
+  adb shell input tap $xy
+  sleep 1
+  return 0
+}
+
+type_in_chat() {   # $1 = text with %s for spaces; leaves it typed and verified on screen
+  local tries=0
+  while [ "$tries" -lt 3 ]; do
+    tap_field || tap_any 'Type here' >/dev/null 2>&1 || true
+    sleep 1
+    adb shell input text "$1" >/dev/null 2>&1
+    sleep 2
+    ui
+    if grep -q "$(echo "$1" | sed 's/%s/ /g' | cut -c1-12)" /tmp/ui.xml 2>/dev/null; then return 0; fi
+    tries=$((tries + 1))
+    say "type_in_chat: the text is not in the box yet (try $tries)"
+  done
+  return 1
+}
+
 tap_below() {
   ui
   local xy
@@ -350,7 +394,7 @@ adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.ht
 sleep 8
 tap_any '^I understand$' || true
 sleep 1
-tap_any 'Type here' || true
+tap_field || tap_any 'Type here' || true
 sleep 1
 adb shell input text "Who%sare%syou" >/dev/null 2>&1
 sleep 1
@@ -554,15 +598,15 @@ ask_yugmind() {  # $1 = what to type, with %s for spaces
   dismiss_dialogs
   tap_any '^I understand$' >/dev/null 2>&1 || true
   sleep 2
-  if ! tap_any 'Type here' >/dev/null 2>&1; then
+  if ! type_in_chat "$1"; then
     local wh W H
     wh=$(screen_wh); W=${wh%x*}; H=${wh#*x}
     [ -n "$W" ] && [ -n "$H" ] || { W=1080; H=2400; }
     adb shell input tap $((W*35/100)) $((H*94/100)) >/dev/null 2>&1
+    sleep 1
+    adb shell input text "$1" >/dev/null 2>&1
+    sleep 2
   fi
-  sleep 2
-  adb shell input text "$1" >/dev/null 2>&1
-  sleep 2
   if ! tap_any '^Send$' >/dev/null 2>&1; then adb shell input keyevent 66 >/dev/null 2>&1; fi
   if wait_text 'save it|save karun|Saved' 25; then return 0; fi
   say "NOTE: the chat did not offer to save the instruction"
