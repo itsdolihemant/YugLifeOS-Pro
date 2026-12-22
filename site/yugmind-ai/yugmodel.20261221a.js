@@ -152,6 +152,31 @@
       catch(e){ delete waiters[id]; reject(e); }
     });
   }
+  function cancelAny(id){
+    if(!nativeOn()){ return Promise.resolve(false); }
+    try{ if(window.YugLLM.cancel) window.YugLLM.cancel(); }catch(e){}
+    var w = waiters[id];
+    if(w){ delete waiters[id]; try{ w.reject(new Error("cancelled")); }catch(e){} }
+    return Promise.resolve(true);
+  }
+  /* The fallback way in: a model file the phone already has. The phone's own picker opens,
+     the copy runs natively and reports progress, and the row ends up the same as a download. */
+  function importAny(id){
+    var m = byId(id); if(!m) return Promise.reject(new Error("unknown-model"));
+    if(!nativeOn()) return Promise.reject(new Error("no-native"));
+    return new Promise(function(resolve, reject){
+      waiters[id] = { resolve: resolve, reject: reject, onProgress: null };
+      try{ window.YugLLM.pickModel(id); }
+      catch(e){ delete waiters[id]; reject(e); }
+    });
+  }
+  function openPage(id){
+    var m = byId(id) || MODELS[0];
+    try{
+      if(window.YugNative && window.YugNative.call){ window.YugNative.call("openUrl", m.url); return true; }
+      window.open(m.url, "_blank"); return true;
+    }catch(e){ return false; }
+  }
   function nativeHas(id){ try{ return Promise.resolve(!!window.YugLLM.hasModel(id)); }catch(e){ return Promise.resolve(false); } }
   function nativeRemove(id){ try{ var ok=window.YugLLM.deleteModel(id); clearActive(id); return Promise.resolve(!!ok); }catch(e){ return Promise.resolve(false); } }
 
@@ -252,7 +277,7 @@
   }
 
   window.YugModel = {
-    nativeOn: nativeOn, ask: ask,
+    nativeOn: nativeOn, ask: ask, cancel: cancelAny, importFile: importAny, openPage: openPage,
     MODELS: MODELS, gb: gb, has: hasAny, download: downloadAny, remove: removeAny,
     active: active, route: route, isMine: isMine, partialSize: partialAny, byId: byId,
     setActive: setActive
