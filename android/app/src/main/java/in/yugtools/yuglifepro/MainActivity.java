@@ -101,6 +101,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         startedAt = SystemClock.uptimeMillis();
         super.onCreate(savedInstanceState);
+        // first thing, before the WebView makes any files: was this app already here?
+        noteVersionForUpdateNotice();
 
         root = new FrameLayout(this);
         web = new WebView(this);
@@ -133,7 +135,6 @@ public class MainActivity extends AppCompatActivity {
                 });
 
         ensurePreUpdateBackup();
-        noteVersionForUpdateNotice();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -707,9 +708,15 @@ public class MainActivity extends AppCompatActivity {
     private void noteVersionForUpdateNotice() {
         try {
             int now = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            // Was the app already here before this launch? Check before anything of ours creates files.
+            java.io.File dataDir = getFilesDir().getParentFile();
+            boolean hadData = dataDir != null && (new java.io.File(dataDir, "app_webview").exists()
+                    || new java.io.File(dataDir, "shared_prefs").exists()
+                    || new java.io.File(dataDir, "databases").exists());
             android.content.SharedPreferences sp = getSharedPreferences("ylp_update", MODE_PRIVATE);
             int last = sp.getInt("versionCode", -1);
-            firstOpenAfterUpdate = (last != -1 && last != now);
+            // a build that never recorded its version still counts: the data says the app was used
+            firstOpenAfterUpdate = (last != -1) ? (last != now) : hadData;
             sp.edit().putInt("versionCode", now).apply();
             Log.i(TAG, "version code " + now + ", last " + last + ", first open after update " + firstOpenAfterUpdate);
         } catch (Exception e) {
