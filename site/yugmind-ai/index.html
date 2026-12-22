@@ -820,7 +820,7 @@ async function answer(text){
   const money=isMoneyQuestion(text);
   let route={where:"local",why:"rules first"};
   if(!money && window.YugModel && typeof window.YugModel.route==="function"){
-    route=window.YugModel.route(text,{online:navigator.onLine!==false});
+    route=window.YugModel.route(text,{online:navigator.onLine!==false,hasCloud:!!AI_MODE.enabled});
     /* a question about his own records is never sent to the cloud */
     if(typeof window.YugModel.isMine==="function" && window.YugModel.isMine(text)) route={where:"local",why:"his own records"};
   }
@@ -966,6 +966,10 @@ function clearChat(){
 function add(who,r,keep,route){
   const d=document.createElement("div"); d.className="m "+who;
   if(typeof r==="object"&&r.html) d.innerHTML=r.text; else d.textContent=r;
+  /* which one answered, in one small word, so a slow answer is never a mystery */
+  if(who==="bot" && route==="cloud"){
+    const src=document.createElement("div"); src.className="lmsrc"; src.textContent="Gemini"; d.appendChild(src);
+  }
   msgs.appendChild(d); toEnd();
   history.push({who,text:d.textContent,ok:keep!==false&&!SENSITIVE.test(d.textContent),route:route||"local"});
   if(keep!==false){ const h=(typeof r==="object"&&r.html); CHAT.push({w:who,h:!!h,t:String(h?r.text:r).slice(0,3000)}); if(CHAT.length>CHAT_MAX) CHAT=CHAT.slice(-CHAT_MAX); saveChat(); }
