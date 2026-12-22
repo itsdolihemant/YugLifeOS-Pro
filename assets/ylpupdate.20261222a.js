@@ -4,10 +4,8 @@
   var BUILD = "20261222a";
   var KEY = "ylpBuildSeen";
   try {
-    var seen = null;
-    try { seen = localStorage.getItem(KEY); } catch (e) {}
-    if (seen === BUILD) return;
-    // The phone itself knows: it remembers the version code it last ran.
+    // The phone itself knows: it remembers the version code it last ran, so the answer is
+    // true only on the first open after an update. No marker of our own is needed.
     var updated = false;
     try {
       if (window.YugNative && window.YugNative.call) {
@@ -15,8 +13,7 @@
         if (answer) { var parsed = JSON.parse(answer); updated = !!parsed.updated; }
       }
     } catch (e) { updated = false; }
-    try { console.log("YLNUPDATE: updated=" + updated + " seen=" + seen); } catch (e) {}
-    try { localStorage.setItem(KEY, BUILD); } catch (e) {}
+    try { console.log("YLNUPDATE: updated=" + updated); } catch (e) {}
     if (!updated) return;
     var show = function () {
       var app = document.getElementById("app");
