@@ -1167,7 +1167,12 @@ if tap_any 'Create backup file|Create backup'; then
   sleep 1
   adb shell input text "backup1234" >/dev/null 2>&1
   sleep 1
-  tap_any '^Create backup file$' || tap_any 'Create backup file' || true
+  adb shell input keyevent 4 >/dev/null 2>&1
+  sleep 2
+  ui
+  say "--- the two password fields before the tap ---"
+  grep -oE 'text="[^"]{1,20}"' /tmp/ui.xml 2>/dev/null | tail -8 | tee -a "$REPORT"
+  tap_any '^Create backup file$' || tap_any 'Create backup file' || tap_below 'Create backup file' 10 || true
   sleep 6
   shot "81-backup-made"
   ui
@@ -1217,6 +1222,8 @@ if [ -s "$oldapk" ]; then
   ui
   say "--- what the home screen says after the update ---"
   grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,12p' | tee -a "$REPORT"
+  say "--- what the update check logged ---"
+  adb logcat -d 2>/dev/null | grep -E 'YLNUPDATE|first open after update|version code' | tail -6 | tee -a "$REPORT"
   if has_text 'New version installed\.'; then
     say "PASS: the one-line notice appeared on the first open after the update"
   else
