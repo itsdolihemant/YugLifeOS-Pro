@@ -1158,23 +1158,16 @@ say "--- the Backup and restore screen ---"
 grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,14p' | tee -a "$REPORT"
 if tap_any 'Create backup file|Create backup'; then
   sleep 2
-  # the app asks for a passphrase before it writes anything
-  if has_text 'passphrase|Passphrase|password'; then
-    tap_below 'passphrase|Passphrase' 80 || true
-    sleep 1
-    adb shell input text "backup123" >/dev/null 2>&1
-    sleep 1
-    tap_any '^(OK|Create|Continue|Save)$' || true
-    sleep 2
-    if has_text 'Repeat the passphrase|again'; then
-      tap_below 'Repeat the passphrase|again' 80 || true
-      sleep 1
-      adb shell input text "backup123" >/dev/null 2>&1
-      sleep 1
-      tap_any '^(OK|Create|Continue|Save)$' || true
-      sleep 2
-    fi
-  fi
+  # the two password fields on this screen, then the button that writes the file
+  tap_below 'Backup password' 70 || true
+  sleep 1
+  adb shell input text "backup1234" >/dev/null 2>&1
+  sleep 1
+  tap_below 'Same password again' 70 || true
+  sleep 1
+  adb shell input text "backup1234" >/dev/null 2>&1
+  sleep 1
+  tap_any '^Create backup file$' || tap_any 'Create backup file' || true
   sleep 6
   shot "81-backup-made"
   ui
@@ -1217,9 +1210,9 @@ if [ -s "$oldapk" ]; then
   adb install -r -t "$APK" >/dev/null 2>&1 && say "PASS: this build installed over the previous one, keeping its data" || { say "FAIL: this build did not install over the previous one"; fail=1; }
   adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
   adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
-  sleep 14
+  sleep 8
   unlock_app || true
-  sleep 4
+  sleep 1
   shot "91-update-line"
   ui
   say "--- what the home screen says after the update ---"
