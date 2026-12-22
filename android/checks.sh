@@ -1158,44 +1158,23 @@ say "--- the Backup and restore screen ---"
 grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,14p' | tee -a "$REPORT"
 if tap_any 'Create backup file|Create backup'; then
   sleep 2
-  # the two password fields on this screen, then the button that writes the file.
+  # the two password fields and the button, driven by the keyboard alone: tapping by
+  # coordinates on this screen moved the app off the page when the keyboard was up.
   tap_below 'Backup password' 70 || true
   sleep 1
   adb shell input text "backup1234" >/dev/null 2>&1
   sleep 1
-  tap_below 'Same password again' 70 || true
+  adb shell input keyevent 61 >/dev/null 2>&1
   sleep 1
   adb shell input text "backup1234" >/dev/null 2>&1
   sleep 1
-  # the button sits below the fold: bring it up, then measure it on the screen itself
-  adb shell input swipe 540 1200 540 700 >/dev/null 2>&1
+  adb shell input keyevent 61 >/dev/null 2>&1
   sleep 1
-  adb shell input swipe 540 1200 540 700 >/dev/null 2>&1
+  adb shell input keyevent 66 >/dev/null 2>&1
   sleep 2
   ui
-  create_xy=$(python3 -c "
-import re
-data = open('/tmp/ui.xml', encoding='utf-8', errors='replace').read()
-for node in re.finditer(r'<node[^>]*>', data):
-    tag = node.group(0)
-    m = re.search(r'text=\"([^\"]*)\"', tag)
-    if not m or m.group(1).strip() != 'Create backup file':
-        continue
-    b = re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', tag)
-    if not b:
-        continue
-    x1, y1, x2, y2 = map(int, b.groups())
-    print((x1 + x2) // 2, (y1 + y2) // 2)
-    break
-" 2>/dev/null)
-  say "MODELDL: the Create backup button is at: ${create_xy:-not found}"
-  ui
-  say "--- the fields before the tap ---"
-  grep -oE 'text="[^"]{1,20}"' /tmp/ui.xml 2>/dev/null | tail -8 | tee -a "$REPORT"
-  if [ -n "${create_xy:-}" ]; then
-    adb shell input tap $create_xy
-    sleep 1
-  fi
+  say "--- the screen after the form ---"
+  grep -oE 'text="[^"]{1,40}"' /tmp/ui.xml 2>/dev/null | tail -10 | tee -a "$REPORT"
   if ! has_text 'Backup file made|made|could not|Documents/YugLife'; then
     tap_any '^Create backup file$' || true
   fi
