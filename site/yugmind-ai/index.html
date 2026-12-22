@@ -119,6 +119,7 @@ header{position:sticky;top:0}
   <h3 id="modelh">Model</h3>
   <p class="mnote" id="modelnote"></p>
   <div id="modellist"></div>
+  <p class="mnote" id="modelused" style="margin:10px 0 2px;font-size:13px;color:#475569"></p>
   <div class="mi wrap"><button id="modelbrowser" type="button" hidden></button></div>
   <div class="mi wrap"><button id="modelclose" type="button">Close</button></div>
 </div>
@@ -1194,9 +1195,9 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); })
 (function(){
   "use strict";
   var L = {
-    en:{ model:"Model", manage:"Manage", close:"Close", mSmall:"only for small phones, may give broken answers", mMin:"minimum for real use", mBest:"heaviest and slowest, needs the space", mLight:"small, different style", phoneModel:"Phone model", lmWeak:"The phone's model could not answer this one. That needs Gemini, and Gemini needs the internet.", trying:"Asking the model...", cantStart:"The model could not start. Close some other apps and try again.", note:"A model on this phone answers without the internet. Bigger is better and slower.", dl:"Download", del:"Delete", use:"Use", active:"In use", starting:"Starting", resumed:"Resuming", keep:"Keep the phone on this screen while it downloads.", fail:"The download stopped. Tap Import to use a file you download in your browser.", done:"Download complete", imp:"Import", browser:"Open the model page in the browser", failSite:"The model site refused the download. Use Import.", failSpace:"The phone has no space for this file.", failNet:"There is no internet connection." },
-    hi:{ model:"मॉडल", manage:"प्रबंधित करें", close:"बंद करें", mSmall:"सिर्फ़ छोटे फ़ोन के लिए, जवाब टूटे हो सकते हैं", mMin:"असली इस्तेमाल के लिए कम से कम", mBest:"सबसे भारी और सबसे धीमा, जगह चाहिए", mLight:"छोटा, अलग अंदाज़", phoneModel:"फ़ोन का मॉडल", lmWeak:"यह सवाल फ़ोन का मॉडल ठीक से जवाब नहीं दे सका। इसके लिए Gemini चाहिए, और Gemini के लिए इंटरनेट चाहिए।", trying:"मॉडल से पूछ रहा हूँ...", cantStart:"मॉडल शुरू नहीं हो सका। कुछ और ऐप बंद करके फिर कोशिश करें।", note:"फोनवरचे मॉडेल इंटरनेटशिवाय उत्तर देते. मोठे मॉडेल चांगले उत्तर देते, पण हळू चालते.", dl:"डाउनलोड", del:"हटाएँ", use:"इस्तेमाल करें", active:"उपयोग में", starting:"शुरू हो रहा है", resumed:"फिर से शुरू", keep:"डाउनलोड के दौरान फ़ोन को इसी स्क्रीन पर रखें।", fail:"डाउनलोड रुक गया। ब्राउज़र में डाउनलोड की गई फ़ाइल के लिए इम्पोर्ट दबाएँ।", done:"डाउनलोड पूरा हुआ", imp:"इम्पोर्ट", browser:"मॉडल का पेज ब्राउज़र में खोलें", failSite:"मॉडल साइट ने डाउनलोड रोक दिया। इम्पोर्ट इस्तेमाल करें।", failSpace:"फ़ोन में इस फ़ाइल के लिए जगह नहीं है।", failNet:"इंटरनेट कनेक्शन नहीं है।" },
-    mr:{ model:"मॉडेल", manage:"व्यवस्थापित करा", close:"बंद करा", mSmall:"फक्त लहान फोनसाठी, उत्तर तुटके येऊ शकतात", mMin:"खऱ्या वापरासाठी किमान", mBest:"सर्वात जड आणि सर्वात हळू, जागा लागते", mLight:"लहान, वेगळी शैली", phoneModel:"फोनचा मॉडेल", lmWeak:"हा प्रश्न फोनचा मॉडेल नीट उत्तर देऊ शकला नाही. यासाठी Gemini लागते, आणि Gemini साठी इंटरनेट लागते.", trying:"मॉडेलला विचारत आहे...", cantStart:"मॉडेल सुरू होऊ शकले नाही. इतर काही ॲप बंद करून पुन्हा प्रयत्न करा.", note:"फोनवरचे मॉडेल इंटरनेटशिवाय उत्तर देते. एकदा डाउनलोड करा; ते याच डिव्हाइसवर राहते. मॉडेल जितके मोठे, उत्तरे तितकी चांगली आणि चालणे तितके हळू.", dl:"डाउनलोड", del:"हटवा", use:"वापरा", active:"वापरात", starting:"सुरू होत आहे", resumed:"पुन्हा सुरू", keep:"डाउनलोड होईपर्यंत फोन याच स्क्रीनवर ठेवा.", fail:"डाउनलोड थांबला. ब्राउझरमध्ये डाउनलोड केलेल्या फाइलसाठी इम्पोर्ट दाबा.", done:"डाउनलोड पूर्ण झाले", imp:"इम्पोर्ट", browser:"मॉडेलचे पान ब्राउझरमध्ये उघडा", failSite:"मॉडेल साइटने डाउनलोड थांबवला. इम्पोर्ट वापरा.", failSpace:"फोनमध्ये या फाइलसाठी जागा नाही.", failNet:"इंटरनेट कनेक्शन नाही." }
+    en:{ model:"Model", manage:"Manage", close:"Close", mSmall:"only for small phones, may give broken answers", mMin:"minimum for real use", mBest:"heaviest and slowest, needs the space", mLight:"small, different style", phoneModel:"Phone model", lmWeak:"The phone's model could not answer this one. That needs Gemini, and Gemini needs the internet.", trying:"Asking the model...", cantStart:"The model could not start. Close some other apps and try again.", note:"A model on this phone answers without the internet. Bigger is better and slower.", dl:"Download", del:"Delete", use:"Use", active:"In use", starting:"Starting", resumed:"Resuming", keep:"Keep the phone on this screen while it downloads.", fail:"The download stopped. Tap Import to use a file you download in your browser.", done:"Download complete", imp:"Import", browser:"Open the model page in the browser", used:"On this phone: ", none:"No model on this phone yet.", failSite:"The model site refused the download. Use Import.", failSpace:"The phone has no space for this file.", failNet:"There is no internet connection." },
+    hi:{ model:"मॉडल", manage:"प्रबंधित करें", close:"बंद करें", mSmall:"सिर्फ़ छोटे फ़ोन के लिए, जवाब टूटे हो सकते हैं", mMin:"असली इस्तेमाल के लिए कम से कम", mBest:"सबसे भारी और सबसे धीमा, जगह चाहिए", mLight:"छोटा, अलग अंदाज़", phoneModel:"फ़ोन का मॉडल", lmWeak:"यह सवाल फ़ोन का मॉडल ठीक से जवाब नहीं दे सका। इसके लिए Gemini चाहिए, और Gemini के लिए इंटरनेट चाहिए।", trying:"मॉडल से पूछ रहा हूँ...", cantStart:"मॉडल शुरू नहीं हो सका। कुछ और ऐप बंद करके फिर कोशिश करें।", note:"फोनवरचे मॉडेल इंटरनेटशिवाय उत्तर देते. मोठे मॉडेल चांगले उत्तर देते, पण हळू चालते.", dl:"डाउनलोड", del:"हटाएँ", use:"इस्तेमाल करें", active:"उपयोग में", starting:"शुरू हो रहा है", resumed:"फिर से शुरू", keep:"डाउनलोड के दौरान फ़ोन को इसी स्क्रीन पर रखें।", fail:"डाउनलोड रुक गया। ब्राउज़र में डाउनलोड की गई फ़ाइल के लिए इम्पोर्ट दबाएँ।", done:"डाउनलोड पूरा हुआ", imp:"इम्पोर्ट", browser:"मॉडल का पेज ब्राउज़र में खोलें", used:"इस फ़ोन पर: ", none:"अभी फ़ोन पर कोई मॉडल नहीं है।", failSite:"मॉडल साइट ने डाउनलोड रोक दिया। इम्पोर्ट इस्तेमाल करें।", failSpace:"फ़ोन में इस फ़ाइल के लिए जगह नहीं है।", failNet:"इंटरनेट कनेक्शन नहीं है।" },
+    mr:{ model:"मॉडेल", manage:"व्यवस्थापित करा", close:"बंद करा", mSmall:"फक्त लहान फोनसाठी, उत्तर तुटके येऊ शकतात", mMin:"खऱ्या वापरासाठी किमान", mBest:"सर्वात जड आणि सर्वात हळू, जागा लागते", mLight:"लहान, वेगळी शैली", phoneModel:"फोनचा मॉडेल", lmWeak:"हा प्रश्न फोनचा मॉडेल नीट उत्तर देऊ शकला नाही. यासाठी Gemini लागते, आणि Gemini साठी इंटरनेट लागते.", trying:"मॉडेलला विचारत आहे...", cantStart:"मॉडेल सुरू होऊ शकले नाही. इतर काही ॲप बंद करून पुन्हा प्रयत्न करा.", note:"फोनवरचे मॉडेल इंटरनेटशिवाय उत्तर देते. एकदा डाउनलोड करा; ते याच डिव्हाइसवर राहते. मॉडेल जितके मोठे, उत्तरे तितकी चांगली आणि चालणे तितके हळू.", dl:"डाउनलोड", del:"हटवा", use:"वापरा", active:"वापरात", starting:"सुरू होत आहे", resumed:"पुन्हा सुरू", keep:"डाउनलोड होईपर्यंत फोन याच स्क्रीनवर ठेवा.", fail:"डाउनलोड थांबला. ब्राउझरमध्ये डाउनलोड केलेल्या फाइलसाठी इम्पोर्ट दाबा.", done:"डाउनलोड पूर्ण झाले", imp:"इम्पोर्ट", browser:"मॉडेलचे पान ब्राउझरमध्ये उघडा", used:"या फोनवर: ", none:"या फोनवर अजून एकही मॉडेल नाही.", failSite:"मॉडेल साइटने डाउनलोड थांबवला. इम्पोर्ट वापरा.", failSpace:"फोनमध्ये या फाइलसाठी जागा नाही.", failNet:"इंटरनेट कनेक्शन नाही." }
   };
   function lang(){ try{ var l=document.documentElement.lang||"en"; return L[l]||L.en; }catch(e){ return L.en; } }
   var M = window.YugModel; if(!M) return;
@@ -1213,6 +1214,13 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); })
   $("#modelbrowser").onclick=function(){ M.openPage(lastFailed || (M.MODELS[0] && M.MODELS[0].id)); };
   $("#modalscrim").onclick=close;
 
+  function showUsed(){
+    var t=lang(), el=$("#modelused");
+    if(!el) return;
+    M.usedBytes().then(function(bytes){
+      el.textContent = bytes > 0 ? t.used + M.gb(bytes) : t.none;
+    });
+  }
   function render(){
     var t=lang(), box=$("#modellist"); box.innerHTML="";
     M.MODELS.forEach(function(m){
@@ -1292,6 +1300,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") menuSet(false); })
       if(impBtn) row.appendChild(impBtn);
       box.appendChild(row);
     });
+    showUsed();
   }
 })();
 </script>
