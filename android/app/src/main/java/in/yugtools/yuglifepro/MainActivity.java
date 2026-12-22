@@ -530,6 +530,25 @@ public class MainActivity extends AppCompatActivity {
                     }
                     return "{\"opened\":true}";
                 }
+                if ("saveBackup".equals(method)) {
+                    try {
+                        org.json.JSONObject in = new org.json.JSONObject(arg == null ? "{}" : arg);
+                        return saveBackupFile(in.optString("name", "YugLife-backup.json"), in.optString("text", ""));
+                    } catch (Exception e) {
+                        return "{\"saved\":false,\"why\":" + JSONObject.quote(String.valueOf(e)) + "}";
+                    }
+                }
+                if ("openFile".equals(method)) {
+                    try {
+                        Intent v = new Intent(Intent.ACTION_VIEW);
+                        v.setDataAndType(Uri.parse(arg == null ? "" : arg.trim()), "application/json");
+                        v.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(v);
+                        return "{\"opened\":true}";
+                    } catch (Exception e) {
+                        return "{\"opened\":false}";
+                    }
+                }
                 if ("updatedNow".equals(method)) {
                     return "{\"updated\":" + firstOpenAfterUpdate + "}";
                 }
@@ -695,6 +714,37 @@ public class MainActivity extends AppCompatActivity {
             Log.i(TAG, "version code " + now + ", last " + last + ", first open after update " + firstOpenAfterUpdate);
         } catch (Exception e) {
             Log.w(TAG, "version check: " + e);
+        }
+    }
+
+    /** Writes the backup where he can see it: Documents/YugLife OS/Backup, no storage permission. */
+    private String saveBackupFile(String name, String text) {
+        try {
+            byte[] bytes = text.getBytes("UTF-8");
+            String folder = "Documents/YugLife OS/Backup";
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, folder);
+                Uri uri = getContentResolver().insert(android.provider.MediaStore.Files.getContentUri("external"), v);
+                if (uri == null) throw new java.io.IOException("the phone refused the file");
+                try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    if (out == null) throw new java.io.IOException("cannot open the file");
+                    out.write(bytes);
+                }
+                Log.i(TAG, "backup saved to " + folder + "/" + name + " bytes=" + bytes.length);
+                return "{\"saved\":true,\"folder\":" + JSONObject.quote(folder) + ",\"name\":" + JSONObject.quote(name) + ",\"uri\":" + JSONObject.quote(uri.toString()) + "}";
+            }
+            java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), "YugLife OS/Backup");
+            if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("cannot make the folder");
+            java.io.File f = new java.io.File(dir, name);
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) { out.write(bytes); }
+            Log.i(TAG, "backup saved to " + f.getAbsolutePath() + " bytes=" + bytes.length);
+            return "{\"saved\":true,\"folder\":" + JSONObject.quote(folder) + ",\"name\":" + JSONObject.quote(name) + ",\"uri\":" + JSONObject.quote(Uri.fromFile(f).toString()) + "}";
+        } catch (Exception e) {
+            Log.w(TAG, "backup save failed: " + e);
+            return "{\"saved\":false,\"why\":" + JSONObject.quote(String.valueOf(e)) + "}";
         }
     }
 
