@@ -234,7 +234,13 @@ start_app() {
 }
 
 unlock_app() {
-  if ! wait_text 'Enter your password|Password|Type it again' 8; then
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+  adb shell wm dismiss-keyguard >/dev/null 2>&1
+  if has_text 'Unlock with your fingerprint'; then
+    tap_any 'phone PIN|Use PIN|PIN|password' || true
+    sleep 2
+  fi
+  if ! wait_text 'Enter your password|Password|Type it again|Unlock with your fingerprint' 10; then
     say "unlock: no lock screen seen"; dump_texts; return 1
   fi
   tap_below 'Password|password' 90 || true
@@ -502,7 +508,7 @@ say "--- the Model sheet as it opens ---"
 grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | sed -n '1,24p' | tee -a "$REPORT"
 # start from a clean sheet: remove anything already on the phone
 for i in 1 2 3 4; do
-  if has_text '^Delete$'; then
+  if has_text 'text="Delete"'; then
     tap_any '^Delete$' >/dev/null 2>&1 || break
     sleep 3
   else
@@ -512,7 +518,7 @@ done
 ui
 say "--- the sheet with nothing downloaded ---"
 grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | sed -n '1,20p' | tee -a "$REPORT"
-if has_text '^Import$'; then say "MODELDL: PASS - an Import button is on the sheet as the fallback way in"; else say "MODELDL: FAIL - no Import button on the sheet"; fail=1; fi
+if has_text 'text="Import"'; then say "MODELDL: PASS - an Import button is on the sheet as the fallback way in"; else say "MODELDL: FAIL - no Import button on the sheet"; fail=1; fi
 free_before=$(free_kb)
 say "MODELDL: free space before, KB: ${free_before:-unknown}"
 if tap_row_button 'Qwen3 0\.6B' 'Download'; then
@@ -1110,36 +1116,39 @@ grep -o 'YGV[^"]*' /tmp/logcat.txt | tail -40 | tee -a "$REPORT" || true
 
 
 say "=== 9. an update over the old build shows one short line, once ==="
-# The phone asked how to know the update installed, without a version or date on any screen.
-# So: put the previous build back over this one, open it, then install this build over it and look.
+# The phone asked how to know the update installed, without a date or a build stamp.
+# So: put the previous build on a clean phone, finish its setup, then install this build
+# over it the way he will, and look at the home screen.
 oldapk=/tmp/old-build.apk
 curl -sL -o "$oldapk" "https://github.com/itsdolihemant/YugLifeOS-Pro/releases/download/yuglifeos-pro-v2.0.5/yuglifeos-pro-2.0.5.apk" 2>/dev/null
 if [ -s "$oldapk" ]; then
   say "old build downloaded: $(stat -c%s "$oldapk" 2>/dev/null) bytes"
-  adb install -r -d -t "$oldapk" >/dev/null 2>&1 && say "PASS: the previous build is back on the phone over the data" || say "NOTE: the previous build could not be installed"
-  adb shell am force-stop "$PKG" >/dev/null 2>&1
-  adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
-  sleep 10
-  if has_text 'Enter your password'; then unlock_app; sleep 2; fi
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+  adb uninstall "$PKG" >/dev/null 2>&1
+  adb install -r -t "$oldapk" >/dev/null 2>&1 && say "PASS: the previous build is installed on a clean phone" || say "NOTE: the previous build could not be installed"
+  setup_app || say "NOTE: setup on the previous build did not finish"
   shot "90-old-build-open"
-  adb install -r -t "$APK" >/dev/null 2>&1 && say "PASS: this build installed over the previous one" || { say "FAIL: this build did not install over the previous one"; fail=1; }
   adb shell am force-stop "$PKG" >/dev/null 2>&1
+  adb install -r -t "$APK" >/dev/null 2>&1 && say "PASS: this build installed over the previous one, keeping its data" || { say "FAIL: this build did not install over the previous one"; fail=1; }
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
   adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
-  sleep 10
-  if has_text 'Enter your password'; then unlock_app; sleep 3; fi
+  sleep 14
+  unlock_app || true
+  sleep 4
   shot "91-update-line"
+  ui
+  say "--- what the home screen says after the update ---"
+  grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,12p' | tee -a "$REPORT"
   if has_text 'New version installed\.'; then
     say "PASS: the one-line notice appeared on the first open after the update"
   else
     say "FAIL: no one-line notice appeared after the update"; fail=1
   fi
-  ui
-  say "--- what the home screen says ---"
-  grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,12p' | tee -a "$REPORT"
   adb shell am force-stop "$PKG" >/dev/null 2>&1
   adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
-  sleep 12
-  if has_text 'Enter your password'; then unlock_app; sleep 3; fi
+  sleep 14
+  unlock_app || true
+  sleep 4
   shot "92-update-line-gone"
   if has_text 'New version installed\.'; then
     say "FAIL: the notice came back on the next open"; fail=1
