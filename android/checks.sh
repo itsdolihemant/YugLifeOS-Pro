@@ -580,10 +580,11 @@ if tap_row_button 'Qwen3 0\.6B' 'Download'; then
     pct_seen=0
     for i in $(seq 1 20); do
       sleep 3
+      shot "09g-dl-$i"
       ui
       pctline=$(grep -oE 'text="[^"]*(%|GB)[^"]*"' /tmp/ui.xml 2>/dev/null | tr '\n' ' ')
       say "MODELDL percent poll $i: $pctline"
-      case "$pctline" in *%*) pct_seen=1; shot "09g-model-downloading"; break ;; esac
+      case "$pctline" in *%*) pct_seen=1; break ;; esac
     done
     if [ "$pct_seen" = "1" ]; then say "MODELDL: PASS - a percentage was on screen while the big file ran"; else say "MODELDL: FAIL - no percentage on the big file either"; fail=1; fi
     if tap_row_button 'Qwen3 4B' 'Delete'; then
