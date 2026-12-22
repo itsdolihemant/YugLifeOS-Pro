@@ -576,29 +576,29 @@ if tap_row_button 'Qwen3 0\.6B' 'Download'; then
   fi
   # A bigger file, so the percentage stays on screen long enough to photograph,
   # and then Delete in the middle of it: the transfer must stop and leave nothing behind.
-  if tap_row_button 'Qwen3 1\.7B' 'Download'; then
+  if tap_row_button 'Qwen3 4B' 'Download'; then
     pct_seen=0
-    for i in $(seq 1 12); do
+    for i in $(seq 1 20); do
       sleep 3
       ui
-      pctline=$(grep -oE 'text="[^"]*%[^"]*"' /tmp/ui.xml 2>/dev/null | tr '\n' ' ')
+      pctline=$(grep -oE 'text="[^"]*(%|GB)[^"]*"' /tmp/ui.xml 2>/dev/null | tr '\n' ' ')
       say "MODELDL percent poll $i: $pctline"
-      if [ -n "$pctline" ]; then pct_seen=1; shot "09g-model-downloading"; break; fi
+      case "$pctline" in *%*) pct_seen=1; shot "09g-model-downloading"; break ;; esac
     done
-    if [ "$pct_seen" = "1" ]; then say "MODELDL: PASS - a percentage was on screen while the bigger file ran"; else say "MODELDL: FAIL - no percentage on the bigger file either"; fail=1; fi
-    if tap_row_button 'Qwen3 1\.7B' 'Delete'; then
+    if [ "$pct_seen" = "1" ]; then say "MODELDL: PASS - a percentage was on screen while the big file ran"; else say "MODELDL: FAIL - no percentage on the big file either"; fail=1; fi
+    if tap_row_button 'Qwen3 4B' 'Delete'; then
       sleep 6
       ui
-      say "--- the Qwen3 1.7B row after Delete during the download ---"
+      say "--- the Qwen3 4B row after Delete during the download ---"
       grep -oE 'text="[^"]{1,40}"' /tmp/ui.xml 2>/dev/null | sed -n '1,14p' | tee -a "$REPORT"
       say "--- the model folder after Delete during the download ---"
       model_list || true
-      if adb shell "ls -l /data/data/$PKG/files/models" 2>/dev/null | grep -q 'qwen3-1.7b'; then
-        say "MODELDL: FAIL - a qwen3-1.7b file or part file is left behind"; fail=1
+      if adb shell "ls -l /data/data/$PKG/files/models" 2>/dev/null | grep -q 'qwen3-4b'; then
+        say "MODELDL: FAIL - a qwen3-4b file or part file is left behind"; fail=1
       else
-        say "MODELDL: PASS - nothing of the qwen3-1.7b download is left behind"
+        say "MODELDL: PASS - nothing of the qwen3-4b download is left behind"
       fi
-      if has_text 'Qwen3 1\.7B'; then say "MODELDL: the row is still on the sheet"; fi
+      if has_text 'Qwen3 4B'; then say "MODELDL: the row is still on the sheet"; fi
     fi
   fi
 fi
@@ -916,8 +916,16 @@ else
   say "PHONE-ONLY: no fingerprint row on the Password and recovery page (this emulator has no fingerprint enrolled)"
 fi
 say "--- Settings, App information: the version Android shows ---"
-tap_any 'About|App information' || tap_below 'App information' 60 || true
+adb shell input swipe 540 1600 540 800 >/dev/null 2>&1
+sleep 1
+tap_any 'App information' || tap_below 'App information' 60 || true
 sleep 3
+if ! has_text 'Made by|YugTools|Legal|App information'; then
+  adb shell input swipe 540 1600 540 800 >/dev/null 2>&1
+  sleep 1
+  tap_any 'App information' || true
+  sleep 3
+fi
 adb shell input swipe 540 1700 540 700 >/dev/null 2>&1
 sleep 1
 adb shell input swipe 540 1700 540 700 >/dev/null 2>&1
