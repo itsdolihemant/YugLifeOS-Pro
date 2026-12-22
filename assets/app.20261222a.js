@@ -229,15 +229,16 @@
                         type: "text/plain"
                     }), a = document.createElement("a");
                     a.href = URL.createObjectURL(e);
-                    var rkN = "yuglife-recovery-key.txt", rkSaved = false;
+                    var rkN = "yuglife-recovery-key.txt", rkSaved = false, rkBridge = !!(window.YugNative && window.YugNative.call);
                     try {
-                        if (window.YugNative && window.YugNative.call) {
+                        if (rkBridge) {
                             var rkText = r("app.name") + " - " + r("lock.recoveryLabel") + "\n\n" + t.recoveryCode + "\n";
                             var rkRes = JSON.parse(window.YugNative.call("saveBackup", JSON.stringify({ name: rkN, text: rkText })) || "{}");
-                            if (rkRes && rkRes.saved) { rkSaved = true; try { localStorage.setItem("ylpLastBackup", JSON.stringify(rkRes)); } catch (e9) {} m(rkRes.folder + "/" + rkRes.name); }
+                            if (rkRes && rkRes.saved && rkRes.verified) { rkSaved = true; try { localStorage.setItem("ylpLastBackup", JSON.stringify(rkRes)); } catch (e9) {} m(rkRes.folder + "/" + rkRes.name + " (" + rkRes.bytes + " bytes)"); }
+                            else { m(r("x.the.backup.could.not") + " (" + ((rkRes && rkRes.why) || "not confirmed") + ")"); }
                         }
-                    } catch (e8) {}
-                    if (!rkSaved) { document.body.appendChild(a), a.click(), a.remove(), setTimeout(function() {
+                    } catch (e8) { m(r("x.the.backup.could.not") + " (" + e8 + ")"); }
+                    if (!rkSaved && !rkBridge) { document.body.appendChild(a), a.click(), a.remove(), setTimeout(function() {
                         URL.revokeObjectURL(a.href);
                     }, 2e3); }
                 };
@@ -1820,14 +1821,15 @@
                     }(new Date) + ".json", d = new Blob([ JSON.stringify(l) ], {
                         type: "application/json"
                     }), p = URL.createObjectURL(d);
-                    var savedNative = false, savedPath = "";
+                    var savedNative = false, savedPath = "", savedWhy = "", hasBridge = !!(window.YugNative && window.YugNative.call);
                     try {
-                        if (window.YugNative && window.YugNative.call) {
+                        if (hasBridge) {
                             var bres = JSON.parse(window.YugNative.call("saveBackup", JSON.stringify({ name: c, text: JSON.stringify(l) })) || "{}");
-                            if (bres && bres.saved) { savedNative = true; savedPath = bres.folder + "/" + bres.name; try { localStorage.setItem("ylpLastBackup", JSON.stringify(bres)); } catch (e2) {} }
+                            if (bres && bres.saved && bres.verified) { savedNative = true; savedPath = bres.folder + "/" + bres.name + " (" + bres.bytes + " bytes)"; try { localStorage.setItem("ylpLastBackup", JSON.stringify(bres)); } catch (e2) {} }
+                            else { savedWhy = (bres && bres.why) || "the phone did not confirm the file"; }
                         }
-                    } catch (e3) {}
-                    if (!savedNative) {
+                    } catch (e3) { savedWhy = String(e3); }
+                    if (!savedNative && !hasBridge) {
                         var h = document.createElement("a");
                         h.href = p, h.download = c, document.body.appendChild(h), h.click(), setTimeout(function() {
                             try {
@@ -1844,9 +1846,15 @@
                             name: c
                         }));
                     } catch (t) {}
-                    m(r("x.dyn.backup.made", {
-                        name: c
-                    })), savedPath && m(savedPath), ge();
+                    if (savedNative) {
+                        m(r("x.dyn.backup.made", { name: c }));
+                        m(savedPath);
+                    } else if (hasBridge) {
+                        m(r("x.the.backup.could.not") + (savedWhy ? " (" + savedWhy + ")" : ""));
+                    } else {
+                        m(r("x.dyn.backup.made", { name: c }));
+                    }
+                    ge();
                 } catch (t) {
                     s(r("x.the.backup.could.not")), e.disabled = !1, e.textContent = r("x.create.backup.file");
                 }
