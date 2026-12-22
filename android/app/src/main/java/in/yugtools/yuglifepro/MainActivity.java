@@ -211,6 +211,7 @@ public class MainActivity extends AppCompatActivity {
                     boolean ok = result.getResultCode() == RESULT_OK && data != null && data.getData() != null;
                     if (llm != null) llm.onPicked(ok, ok ? data.getData() : null);
                 });
+        llm.cleanupOnStart();
         llm.setPicker(id -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
