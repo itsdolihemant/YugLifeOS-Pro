@@ -27,7 +27,7 @@
       el.textContent = "New version installed.";
       el.style.cssText = "margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#e8f1ff;color:#1d4ed8;font-size:14px;font-weight:600;text-align:center";
       app.insertBefore(el, app.firstChild);
-      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 9000);
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 25000);
     };
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", function () { setTimeout(show, 1200); });
