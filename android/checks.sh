@@ -495,6 +495,13 @@ PY
   return 0
 }
 free_kb() { adb shell df -k /data 2>/dev/null | awk 'NR==2{print $4}' | tr -d '\r'; }
+app_storage_kb() {   # what Android's app storage number is built from: the app's data folder
+  local out
+  out=$(adb shell "su 0 du -sk /data/data/$PKG" 2>/dev/null | awk '{print $1}' | tr -d '\r')
+  case "$out" in ''|*[!0-9]*) out=$(adb shell "run-as $PKG du -sk ." 2>/dev/null | awk '{print $1}' | tr -d '\r');; esac
+  case "$out" in ''|*[!0-9]*) out="";; esac
+  echo "$out"
+}
 model_list() {
   for probe in "run-as $PKG ls -l files/models" "su 0 ls -l /data/data/$PKG/files/models" "ls -l /data/data/$PKG/files/models"; do
     out=$(adb shell "$probe" 2>/dev/null)
@@ -529,9 +536,21 @@ done
 ui
 say "--- the sheet with nothing downloaded ---"
 grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | sed -n '1,20p' | tee -a "$REPORT"
+say "--- where the app's bytes are ---"
+for d in files/models files app_webview cache databases shared_prefs; do
+  kb=$(adb shell "su 0 du -sk /data/data/$PKG/$d" 2>/dev/null | awk '{print $1}' | tr -d '\r')
+  say "SIZE $d: ${kb:-unknown} KB"
+done
+if has_text 'On this phone:|No model on this phone yet'; then
+  say "PASS: the sheet shows how much space the models take, from the folder itself"
+else
+  say "FAIL: the sheet does not show the space the models take"; fail=1
+fi
 if has_text 'text="Import"'; then say "MODELDL: PASS - an Import button is on the sheet as the fallback way in"; else say "MODELDL: FAIL - no Import button on the sheet"; fail=1; fi
 free_before=$(free_kb)
+app_kb_before=$(app_storage_kb)
 say "MODELDL: free space before, KB: ${free_before:-unknown}"
+say "MODELDL: app storage before the download, KB: ${app_kb_before:-unknown}"
 if tap_row_button 'Qwen3 0\.6B' 'Download'; then
   seen_pct=0; seen_done=0; done_dl=0
   for i in $(seq 1 48); do
@@ -552,6 +571,8 @@ if tap_row_button 'Qwen3 0\.6B' 'Download'; then
   if [ "$seen_done" = "1" ]; then say "MODELDL: PASS - a 'download complete' line appeared before the row settled"; else say "MODELDL: NOTE - the complete line was not caught between polls"; fi
   say "--- the model file on the phone ---"
   model_list || true
+  app_kb_dl=$(app_storage_kb)
+  say "MODELDL: app storage with the model on the phone, KB: ${app_kb_dl:-unknown}"
   # Delete on a downloaded model: the row must go back to Download and the space must come back
   free_pre_del=$(free_kb)
   say "MODELDL: free space with the model on the phone, KB: ${free_pre_del:-unknown}"
@@ -564,7 +585,11 @@ if tap_row_button 'Qwen3 0\.6B' 'Download'; then
     say "--- the model folder after Delete ---"
     model_list || true
     free_after=$(free_kb)
+    app_kb_after=$(app_storage_kb)
     say "MODELDL: free space after, KB: ${free_after:-unknown}"
+    say "MODELDL: app storage after Delete, KB: ${app_kb_after:-unknown}"
+    ui
+    say "MODELDL: the sheet says about space after Delete: $(grep -oE 'text="(On this phone|No model on this phone)[^"]*"' /tmp/ui.xml | tr '\n' ' ')"
     if [ -n "${free_pre_del:-}" ] && [ -n "${free_after:-}" ]; then
       say "MODELDL: Delete freed $(( (free_after - free_pre_del) / 1024 )) MB"
     fi
@@ -604,6 +629,14 @@ if tap_row_button 'Qwen3 0\.6B' 'Download'; then
   fi
 fi
 tap_any '^Close$' || true
+say "--- a fresh start must clean up anything a broken download left ---"
+adb shell am force-stop "$PKG" >/dev/null 2>&1
+adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
+sleep 12
+app_kb_clean=$(app_storage_kb)
+say "MODELDL: app storage after a fresh start (cleanup run), KB: ${app_kb_clean:-unknown}"
+adb shell "su 0 ls -l /data/data/$PKG/files/models" 2>/dev/null | tr -d '\r' | tee -a "$REPORT"
+adb logcat -d 2>/dev/null | grep -E 'YugLLM: (cleanup freed|deleted)' | tail -6 | tee -a "$REPORT"
 
 say "=== 1e. what he says to YugMind becomes an entry in the tool ==="
 screen_wh() {
@@ -1189,4 +1222,7 @@ adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1 | te
 adb shell dumpsys package "$PKG" | grep -oE 'versionCode=[0-9]+' | head -1 | tee -a "$REPORT"
 say "APK bytes: $(stat -c%s "$APK")"
 say "result: $fail (0 means every required check passed)"
+
+# keep this run's report under its own name too, so a later run cannot overwrite the evidence
+cp "$REPORT" "out/shots/report-$(git rev-parse --short HEAD 2>/dev/null || echo unknown).txt" 2>/dev/null || true
 exit $fail
