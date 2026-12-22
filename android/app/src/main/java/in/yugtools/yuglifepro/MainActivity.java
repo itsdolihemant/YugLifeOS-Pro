@@ -733,15 +733,31 @@ public class MainActivity extends AppCompatActivity {
                     if (out == null) throw new java.io.IOException("cannot open the file");
                     out.write(bytes);
                 }
-                Log.i(TAG, "backup saved to " + folder + "/" + name + " bytes=" + bytes.length);
-                return "{\"saved\":true,\"folder\":" + JSONObject.quote(folder) + ",\"name\":" + JSONObject.quote(name) + ",\"uri\":" + JSONObject.quote(uri.toString()) + "}";
+                // read it back before saying anything: a message about a file that is not there is a lie
+                long back = 0;
+                try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                    if (in == null) throw new java.io.IOException("cannot read it back");
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) back += n;
+                }
+                if (back != bytes.length) {
+                    Log.w(TAG, "backup verify failed: wrote " + back + " of " + bytes.length);
+                    return "{\"saved\":false,\"why\":" + JSONObject.quote("the phone stored " + back + " of " + bytes.length + " bytes") + "}";
+                }
+                Log.i(TAG, "backup saved and read back from " + folder + "/" + name + " bytes=" + back);
+                return "{\"saved\":true,\"verified\":true,\"bytes\":" + back + ",\"folder\":" + JSONObject.quote(folder) + ",\"name\":" + JSONObject.quote(name) + ",\"uri\":" + JSONObject.quote(uri.toString()) + "}";
             }
             java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), "YugLife OS/Backup");
             if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("cannot make the folder");
             java.io.File f = new java.io.File(dir, name);
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) { out.write(bytes); }
-            Log.i(TAG, "backup saved to " + f.getAbsolutePath() + " bytes=" + bytes.length);
-            return "{\"saved\":true,\"folder\":" + JSONObject.quote(folder) + ",\"name\":" + JSONObject.quote(name) + ",\"uri\":" + JSONObject.quote(Uri.fromFile(f).toString()) + "}";
+            if (f.length() != bytes.length) {
+                Log.w(TAG, "backup verify failed on " + f.getAbsolutePath() + ": " + f.length() + " of " + bytes.length);
+                return "{\"saved\":false,\"why\":" + JSONObject.quote("the file holds " + f.length() + " of " + bytes.length + " bytes") + "}";
+            }
+            Log.i(TAG, "backup saved and checked at " + f.getAbsolutePath() + " bytes=" + f.length());
+            return "{\"saved\":true,\"verified\":true,\"bytes\":" + f.length() + ",\"folder\":" + JSONObject.quote(folder) + ",\"name\":" + JSONObject.quote(name) + ",\"uri\":" + JSONObject.quote(Uri.fromFile(f).toString()) + "}";
         } catch (Exception e) {
             Log.w(TAG, "backup save failed: " + e);
             return "{\"saved\":false,\"why\":" + JSONObject.quote(String.valueOf(e)) + "}";
