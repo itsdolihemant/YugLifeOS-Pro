@@ -41,6 +41,21 @@ ui() {
   return 0
 }
 
+wake_screen() {   # the emulator display sleeps between sections; a black screenshot proves nothing
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+  adb shell wm dismiss-keyguard >/dev/null 2>&1
+  local i=0
+  while [ "$i" -lt 6 ]; do
+    case "$(adb shell dumpsys power 2>/dev/null | grep -m1 'mWakefulness=')" in
+      *Awake*) return 0 ;;
+    esac
+    adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+    sleep 1
+    i=$((i + 1))
+  done
+  return 0
+}
+
 shot() {
   adb exec-out screencap -p > "out/shots/$1.png" 2>/dev/null
   if [ ! -s "out/shots/$1.png" ] || [ "$(stat -c%s "out/shots/$1.png" 2>/dev/null || echo 0)" -lt 2000 ]; then
@@ -1218,9 +1233,10 @@ if [ -s "$oldapk" ]; then
   shot "90-old-build-open"
   adb shell am force-stop "$PKG" >/dev/null 2>&1
   adb install -r -t "$APK" >/dev/null 2>&1 && say "PASS: this build installed over the previous one, keeping its data" || { say "FAIL: this build did not install over the previous one"; fail=1; }
-  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+  wake_screen
   adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
   sleep 8
+  wake_screen
   ui
   shot "91-update-line"
   if ! has_text 'New version installed\.'; then
