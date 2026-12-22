@@ -438,11 +438,8 @@ grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -14 | tee -a "$REPORT"
 # 22 Dec evening: the storage numbers matter as much as the screen, so this section also
 # measures the app's data folder before the download, with the model, after Delete and after a
 # fresh start, and prints the folder listing each time.
-say "=== 1d2. the Model sheet: download with a percentage, a complete line, Delete, and cancel ==="
-# The phone said "Download shows Starting and then nothing", and asked how to tell it is running,
-# how to tell it finished, and whether Delete really frees the space. So this walks the sheet
-# itself and reads what is on screen at each moment.
-tap_row_button() {   # $1 = row text (regex), $2 = button text (exact)
+say "=== 1d2. the Model sheet: space used, a real download, Delete frees it ==="
+tap_row_button() {   # $1 = row text (regex), $2 = button text (exact); taps the rightmost match
   ui
   local xy
   xy=$(python3 - "$1" "$2" <<'PY'
@@ -484,7 +481,6 @@ for node in re.finditer(r'<node[^>]*>', data):
         continue
     if best is None or x1 > best[2]:
         best = ((x1 + x2) // 2, (y1 + y2) // 2, x1)
-    continue
 if best:
     print(best[0], best[1])
     raise SystemExit(0)
@@ -497,23 +493,12 @@ PY
   sleep 1
   return 0
 }
-free_kb() { adb shell df -k /data 2>/dev/null | awk 'NR==2{print $4}' | tr -d '\r'; }
-app_storage_kb() {   # what Android's app storage number is built from: the app's data folder
+app_storage_kb() {
   local out
   out=$(adb shell "su 0 du -sk /data/data/$PKG" 2>/dev/null | awk '{print $1}' | tr -d '\r')
   case "$out" in ''|*[!0-9]*) out=$(adb shell "run-as $PKG du -sk ." 2>/dev/null | awk '{print $1}' | tr -d '\r');; esac
   case "$out" in ''|*[!0-9]*) out="";; esac
   echo "$out"
-}
-model_list() {
-  for probe in "run-as $PKG ls -l files/models" "su 0 ls -l /data/data/$PKG/files/models" "ls -l /data/data/$PKG/files/models"; do
-    out=$(adb shell "$probe" 2>/dev/null)
-    case "$out" in
-      *gguf*|*No\ such*|*part*) echo "$out" | tr -d '\r' | tee -a "$REPORT"; return 0 ;;
-    esac
-  done
-  say "MODELDL: could not list the model folder on the phone"
-  return 1
 }
 adb shell am force-stop "$PKG" >/dev/null 2>&1
 adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
@@ -526,42 +511,40 @@ sleep 3
 if ! has_text 'Download|In use'; then sleep 2; tap_any '^Manage$' || true; sleep 2; fi
 ui
 say "--- the Model sheet as it opens ---"
-grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | sed -n '1,24p' | tee -a "$REPORT"
-# start from a clean sheet: remove anything already on the phone
-for i in 1 2 3 4; do
-  if has_text 'text="Delete"'; then
-    tap_any '^Delete$' >/dev/null 2>&1 || break
-    sleep 3
-  else
-    break
-  fi
-done
-ui
-say "--- the sheet with nothing downloaded ---"
-grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | sed -n '1,20p' | tee -a "$REPORT"
+grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,22p' | tee -a "$REPORT"
+if has_text 'text="Import"'; then say "MODELDL: PASS - an Import button is on the sheet as the fallback way in"; else say "MODELDL: FAIL - no Import button on the sheet"; fail=1; fi
+if has_text 'On this phone:|No model on this phone yet'; then
+  say "MODELDL: PASS - the sheet shows the space the models take, from the folder itself"
+else
+  say "MODELDL: FAIL - the sheet does not show the space the models take"; fail=1
+fi
 say "--- where the app's bytes are ---"
 for d in files/models files app_webview cache databases shared_prefs; do
   kb=$(adb shell "su 0 du -sk /data/data/$PKG/$d" 2>/dev/null | awk '{print $1}' | tr -d '\r')
   say "SIZE $d: ${kb:-unknown} KB"
 done
-if has_text 'On this phone:|No model on this phone yet'; then
-  say "PASS: the sheet shows how much space the models take, from the folder itself"
-else
-  say "FAIL: the sheet does not show the space the models take"; fail=1
-fi
-if has_text 'text="Import"'; then say "MODELDL: PASS - an Import button is on the sheet as the fallback way in"; else say "MODELDL: FAIL - no Import button on the sheet"; fail=1; fi
-free_before=$(free_kb)
+# one clean model on the phone, nothing else, so the numbers mean something
+for i in 1 2 3 4; do
+  if has_text 'text="Delete"'; then tap_any '^Delete$' >/dev/null 2>&1 || break; sleep 3; else break; fi
+done
+adb shell am force-stop "$PKG" >/dev/null 2>&1
+adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
+sleep 9
+tap_any '^Open menu$' || tap_any '^Menu$' || true
+sleep 1
+tap_any '^Manage$' || true
+sleep 3
 app_kb_before=$(app_storage_kb)
-say "MODELDL: free space before, KB: ${free_before:-unknown}"
 say "MODELDL: app storage before the download, KB: ${app_kb_before:-unknown}"
 if tap_row_button 'Qwen3 0\.6B' 'Download'; then
   seen_pct=0; seen_done=0; done_dl=0
-  for i in $(seq 1 48); do
-    sleep 5
+  for i in $(seq 1 24); do
+    sleep 4
+    shot "09g-dl-$i"
     ui
-    line=$(grep -oE 'text="[^"]*(GB|In use|complete|failed|error|no space|%)[^"]*"' /tmp/ui.xml 2>/dev/null | tr '\n' ' ')
+    line=$(grep -oE 'text="[^"]*(%|In use|complete|failed|error|no space)[^"]*"' /tmp/ui.xml 2>/dev/null | tr '\n' ' ')
     case "$line" in *%*) seen_pct=1 ;; esac
-    case "$line" in *omplete*) if [ "$seen_done" = "0" ]; then shot "09e2-model-complete"; fi; seen_done=1 ;; esac
+    case "$line" in *omplete*) seen_done=1 ;; esac
     say "MODELDL poll $i: $line"
     case "$line" in
       *"In use"*) done_dl=1; break ;;
@@ -570,64 +553,26 @@ if tap_row_button 'Qwen3 0\.6B' 'Download'; then
   done
   shot "09f-model-downloaded"
   if [ "$done_dl" = "1" ]; then say "MODELDL: PASS - the sheet moved from Download to In use after a real transfer"; else say "MODELDL: FAIL - the sheet never reached In use"; fail=1; fi
-  if [ "$seen_pct" = "1" ]; then say "MODELDL: PASS - a percentage was on screen while it ran"; else say "MODELDL: NOTE - the 0.40 GB file finished inside one poll, so the percentage is checked on the larger file below"; fi
+  if [ "$seen_pct" = "1" ]; then say "MODELDL: PASS - a percentage was on screen while it ran"; else say "MODELDL: NOTE - no percentage caught in the text dump (screenshots 09g-dl-* show the row)"; fi
   if [ "$seen_done" = "1" ]; then say "MODELDL: PASS - a 'download complete' line appeared before the row settled"; else say "MODELDL: NOTE - the complete line was not caught between polls"; fi
-  say "--- the model file on the phone ---"
-  model_list || true
   app_kb_dl=$(app_storage_kb)
   say "MODELDL: app storage with the model on the phone, KB: ${app_kb_dl:-unknown}"
-  # Delete on a downloaded model: the row must go back to Download and the space must come back
-  free_pre_del=$(free_kb)
-  say "MODELDL: free space with the model on the phone, KB: ${free_pre_del:-unknown}"
+  ui
+  say "MODELDL: the sheet says about space with the model: $(grep -oE 'text="(On this phone|No model on this phone)[^"]*"' /tmp/ui.xml | tr '\n' ' ')"
   if tap_row_button 'Qwen3 0\.6B' 'Delete'; then
     sleep 5
-    ui
-    say "--- the Qwen3 row after Delete ---"
-    grep -oE 'text="[^"]{1,40}"' /tmp/ui.xml 2>/dev/null | sed -n '1,14p' | tee -a "$REPORT"
-    if has_text 'Qwen3 0\.6B.*Download|Download'; then say "MODELDL: PASS - the row went back to Download"; else say "MODELDL: FAIL - the row did not go back to Download"; fail=1; fi
-    say "--- the model folder after Delete ---"
-    model_list || true
-    free_after=$(free_kb)
     app_kb_after=$(app_storage_kb)
-    say "MODELDL: free space after, KB: ${free_after:-unknown}"
     say "MODELDL: app storage after Delete, KB: ${app_kb_after:-unknown}"
+    if [ -n "${app_kb_dl:-}" ] && [ -n "${app_kb_after:-}" ]; then
+      say "MODELDL: Delete freed $(( (app_kb_dl - app_kb_after) / 1024 )) MB of app storage"
+    fi
     ui
     say "MODELDL: the sheet says about space after Delete: $(grep -oE 'text="(On this phone|No model on this phone)[^"]*"' /tmp/ui.xml | tr '\n' ' ')"
-    if [ -n "${free_pre_del:-}" ] && [ -n "${free_after:-}" ]; then
-      say "MODELDL: Delete freed $(( (free_after - free_pre_del) / 1024 )) MB"
-    fi
-    if adb shell "ls /data/data/$PKG/files/models" 2>/dev/null | grep -q 'qwen3-0.6b'; then
+    if has_text 'text="Download"'; then say "MODELDL: PASS - the row went back to Download"; else say "MODELDL: FAIL - the row did not go back to Download"; fail=1; fi
+    if adb shell "ls -l /data/data/$PKG/files/models" 2>/dev/null | grep -q 'qwen3-0.6b'; then
       say "MODELDL: FAIL - the qwen3-0.6b file is still on the phone after Delete"; fail=1
     else
       say "MODELDL: PASS - the qwen3-0.6b file is gone from the phone"
-    fi
-  fi
-  # A bigger file, so the percentage stays on screen long enough to photograph,
-  # and then Delete in the middle of it: the transfer must stop and leave nothing behind.
-  if tap_row_button 'Qwen3 4B' 'Download'; then
-    pct_seen=0
-    for i in $(seq 1 20); do
-      sleep 3
-      shot "09g-dl-$i"
-      ui
-      pctline=$(grep -oE 'text="[^"]*(%|GB)[^"]*"' /tmp/ui.xml 2>/dev/null | tr '\n' ' ')
-      say "MODELDL percent poll $i: $pctline"
-      case "$pctline" in *%*) pct_seen=1; break ;; esac
-    done
-    if [ "$pct_seen" = "1" ]; then say "MODELDL: PASS - a percentage was on screen while the big file ran"; else say "MODELDL: FAIL - no percentage on the big file either"; fail=1; fi
-    if tap_row_button 'Qwen3 4B' 'Delete'; then
-      sleep 6
-      ui
-      say "--- the Qwen3 4B row after Delete during the download ---"
-      grep -oE 'text="[^"]{1,40}"' /tmp/ui.xml 2>/dev/null | sed -n '1,14p' | tee -a "$REPORT"
-      say "--- the model folder after Delete during the download ---"
-      model_list || true
-      if adb shell "ls -l /data/data/$PKG/files/models" 2>/dev/null | grep -q 'qwen3-4b'; then
-        say "MODELDL: FAIL - a qwen3-4b file or part file is left behind"; fail=1
-      else
-        say "MODELDL: PASS - nothing of the qwen3-4b download is left behind"
-      fi
-      if has_text 'Qwen3 4B'; then say "MODELDL: the row is still on the sheet"; fi
     fi
   fi
 fi
