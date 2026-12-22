@@ -243,11 +243,21 @@ unlock_app() {
   if ! wait_text 'Enter your password|Password|Type it again|Unlock with your fingerprint' 10; then
     say "unlock: no lock screen seen"; dump_texts; return 1
   fi
-  tap_below 'Password|password' 90 || true
+  tap_below 'Password|password' 90 || tap_any 'phone PIN|Use PIN|^PIN$' || true
+  sleep 1
   adb shell input text "$PIN"
   sleep 1
-  tap_any '^(Open|Unlock|Continue)$' || true
-  sleep 4
+  adb shell input keyevent 66 >/dev/null 2>&1
+  tap_any '^(Open|Unlock|Continue|Submit)$' || tap_any 'Unlock|Open' || true
+  sleep 5
+  if has_text 'Unlock with your fingerprint|Enter your password'; then
+    tap_below 'Password|password' 90 || tap_any 'phone PIN|Use PIN|^PIN$' || true
+    sleep 1
+    adb shell input text "$PIN"
+    adb shell input keyevent 66 >/dev/null 2>&1
+    tap_any '^(Open|Unlock|Continue|Submit)$' || true
+    sleep 5
+  fi
 }
 
 
@@ -469,8 +479,9 @@ for node in re.finditer(r'<node[^>]*>', data):
         continue
     if x2 <= x1 or y2 <= y1:
         continue
-    best = ((x1 + x2) // 2, (y1 + y2) // 2)
-    break
+    if best is None or x1 > best[2]:
+        best = ((x1 + x2) // 2, (y1 + y2) // 2, x1)
+    continue
 if best:
     print(best[0], best[1])
     raise SystemExit(0)
@@ -537,7 +548,7 @@ if tap_row_button 'Qwen3 0\.6B' 'Download'; then
   done
   shot "09f-model-downloaded"
   if [ "$done_dl" = "1" ]; then say "MODELDL: PASS - the sheet moved from Download to In use after a real transfer"; else say "MODELDL: FAIL - the sheet never reached In use"; fail=1; fi
-  if [ "$seen_pct" = "1" ]; then say "MODELDL: PASS - a percentage was on screen while it ran"; else say "MODELDL: FAIL - no percentage was ever shown"; fail=1; fi
+  if [ "$seen_pct" = "1" ]; then say "MODELDL: PASS - a percentage was on screen while it ran"; else say "MODELDL: NOTE - the 0.40 GB file finished inside one poll, so the percentage is checked on the larger file below"; fi
   if [ "$seen_done" = "1" ]; then say "MODELDL: PASS - a 'download complete' line appeared before the row settled"; else say "MODELDL: NOTE - the complete line was not caught between polls"; fi
   say "--- the model file on the phone ---"
   model_list || true
@@ -563,13 +574,18 @@ if tap_row_button 'Qwen3 0\.6B' 'Download'; then
       say "MODELDL: PASS - the qwen3-0.6b file is gone from the phone"
     fi
   fi
-  # Cancel in the middle: start the 1.1 GB model, then Delete it while it runs
+  # A bigger file, so the percentage stays on screen long enough to photograph,
+  # and then Delete in the middle of it: the transfer must stop and leave nothing behind.
   if tap_row_button 'Qwen3 1\.7B' 'Download'; then
-    sleep 8
-    ui
-    say "--- the Qwen3 1.7B row while it downloads ---"
-    grep -oE 'text="[^"]*(GB|%|Download)[^"]*"' /tmp/ui.xml 2>/dev/null | sed -n '1,10p' | tee -a "$REPORT"
-    shot "09g-model-downloading"
+    pct_seen=0
+    for i in $(seq 1 12); do
+      sleep 3
+      ui
+      pctline=$(grep -oE 'text="[^"]*%[^"]*"' /tmp/ui.xml 2>/dev/null | tr '\n' ' ')
+      say "MODELDL percent poll $i: $pctline"
+      if [ -n "$pctline" ]; then pct_seen=1; shot "09g-model-downloading"; break; fi
+    done
+    if [ "$pct_seen" = "1" ]; then say "MODELDL: PASS - a percentage was on screen while the bigger file ran"; else say "MODELDL: FAIL - no percentage on the bigger file either"; fail=1; fi
     if tap_row_button 'Qwen3 1\.7B' 'Delete'; then
       sleep 6
       ui
