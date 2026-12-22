@@ -15,6 +15,7 @@
         if (answer) { var parsed = JSON.parse(answer); updated = !!parsed.updated; }
       }
     } catch (e) { updated = false; }
+    try { console.log("YLNUPDATE: updated=" + updated + " seen=" + seen); } catch (e) {}
     try { localStorage.setItem(KEY, BUILD); } catch (e) {}
     if (!updated) return;
     var show = function () {
