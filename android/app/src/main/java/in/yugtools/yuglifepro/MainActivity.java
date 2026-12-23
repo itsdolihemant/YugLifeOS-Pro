@@ -709,6 +709,9 @@ public class MainActivity extends AppCompatActivity {
      */
     /** True on the first open after an update: the phone ran a different version before this one. */
     private boolean firstOpenAfterUpdate = false;
+    /** The notice is owed for the whole app process: the page can load more than once per launch,
+     *  and the second load must not be told there was no update. */
+    private static boolean updateNoticeOwed = false;
 
     private void noteVersionForUpdateNotice() {
         try {
@@ -722,6 +725,8 @@ public class MainActivity extends AppCompatActivity {
             int last = sp.getInt("versionCode", -1);
             // a build that never recorded its version still counts: the data says the app was used
             firstOpenAfterUpdate = (last != -1) ? (last != now) : hadData;
+            if (firstOpenAfterUpdate) updateNoticeOwed = true;
+            if (updateNoticeOwed) firstOpenAfterUpdate = true;
             sp.edit().putInt("versionCode", now).apply();
             Log.i(TAG, "version code " + now + ", last " + last + ", first open after update " + firstOpenAfterUpdate);
         } catch (Exception e) {
