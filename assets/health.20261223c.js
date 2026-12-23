@@ -320,29 +320,39 @@
     return out;
   }
 
-  /* Two shapes, because the app has two: a home card (hcard/hhead/hlink/hsub) and a board
-     group (sgroup with rows). Same numbers, same Refresh at the top right. */
+  /* Two shapes, because the app has two: the home card, built from the same pieces as the
+     dashboard's own cards (icon chip, tinted background, small tiles), and the board group. */
   function cardHTML(kind) {
     var refresh = '<button class="hlink" type="button" data-hc-refresh="' + kind + '">' + esc(t('hc.refresh')) + '</button>';
     var row = todayRow();
     var at = hhmm(phone.read && phone.read.at);
-    var bits = [];
-    if (row && row.steps != null) bits.push(t('health.steps') + ' ' + num(row.steps));
-    if (row && row.sleepMinutes != null) bits.push(t('health.sleep') + ' ' + hours(row.sleepMinutes));
-    if (row && row.heartAvg != null) bits.push(t('hc.heart') + ' ' + row.heartAvg + ' bpm');
-    if (row && row.caloriesKcal != null) bits.push(t('hc.kcal') + ' ' + num(Math.round(row.caloriesKcal)));
-    if (row && row.distanceM != null) bits.push(t('hc.distance') + ' ' + km(row.distanceM));
     if (kind === 'home') {
-      var body;
-      if (bits.length) {
-        body = '<div class="hlist">' + bits.map(function (b) {
-          return '<div class="hsub">' + esc(b) + '</div>';
-        }).join('') + (at ? '<div class="hsub" style="opacity:.7">' + esc(t('hc.lastRead') + ' ' + at) + '</div>' : '') + '</div>';
-      } else {
-        body = '<div class="h-empty">' + esc(statusLine().text) + '</div>';
+      var cell = 'style="background:rgba(255,255,255,.72);border-radius:12px;padding:7px 9px;display:flex;flex-direction:column;gap:1px;min-width:0"';
+      var k = 'style="font-size:10.5px;font-weight:700;color:#64748b;line-height:1.2"';
+      var v = 'style="font-size:15px;font-weight:800;letter-spacing:-.2px;color:#0f172a;line-height:1.2"';
+      function tiles() {
+        if (!row) return '';
+        var out = [];
+        function one(label, value) {
+          if (value == null) return;
+          out.push('<div ' + cell + '><span ' + k + '>' + esc(label) + '</span><b class="tnum" ' + v + '>' + esc(value) + '</b></div>');
+        }
+        one(t('health.steps'), row.steps != null ? num(row.steps) : null);
+        one(t('health.sleep'), row.sleepMinutes != null ? hours(row.sleepMinutes) : null);
+        one(t('hc.heart'), row.heartAvg != null ? row.heartAvg + ' bpm' : null);
+        one(t('hc.kcal'), row.caloriesKcal != null ? num(Math.round(row.caloriesKcal)) : null);
+        one(t('hc.distance'), row.distanceM != null ? km(row.distanceM) : null);
+        if (!out.length) return '';
+        return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + out.join('') + '</div>';
       }
-      return '<section class="hcard glow" id="hcCard-home"><div class="hhead"><h2>' + esc(t('hc.card')) +
-        '</h2>' + refresh + '</div>' + body + '</section>';
+      var grid = tiles();
+      var foot = grid
+        ? (at ? '<span class="hsub">' + esc(t('hc.lastRead') + ' ' + at) + '</span>' : '')
+        : '<span class="hsub">' + esc(statusLine().text) + '</span>';
+      return '<section class="hcard glow t-b" id="hcCard-home">' +
+        '<div class="hhead"><span class="hchip" aria-hidden="true"><img class="hchip-img" src="assets/health-logo-128.jpg" alt="" width="30" height="30" loading="lazy" decoding="async"></span>' +
+        '<h2>' + esc(t('hc.card')) + '</h2>' + refresh + '</div>' +
+        grid + foot + '</section>';
     }
     return '<div class="sgroup" id="hcCard-' + kind + '">' +
       '<h2 style="display:flex;align-items:center;gap:8px">' + esc(t('hc.card')) +
