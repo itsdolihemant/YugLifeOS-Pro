@@ -1397,6 +1397,57 @@ say "--- what the app process costs while it is open ---"
 adb shell dumpsys meminfo "$PKG" 2>/dev/null | grep -E 'TOTAL PSS|TOTAL:' | head -2 | tee -a "$REPORT"
 adb shell ps -A 2>/dev/null | grep -E "yuglifepro" | head -4 | tee -a "$REPORT"
 
+say "=== 11. the Health card on Home and Insights, and one read per app open ==="
+adb logcat -c >/dev/null 2>&1
+adb shell am force-stop "$PKG" >/dev/null 2>&1
+sleep 1
+adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
+if wait_text 'Enter your password' 12; then unlock_app; sleep 2; fi
+wait_text 'Welcome|Total Net Worth' 20 || say "NOTE: the home page did not appear for the card check"
+sleep 6
+shot "95-home-health-card"
+ui
+say "--- the home screen, first lines ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -30 | tee -a "$REPORT"
+say "--- the Health card on Home ---"
+if has_text 'Health'; then say "PASS: a Health card is on the home screen"; else say "FAIL: no Health card on the home screen"; fail=1; fi
+if has_text 'Refresh'; then say "PASS: the Health card has a Refresh button"; else say "FAIL: no Refresh button on the home card"; fail=1; fi
+if has_text 'Steps'; then say "PASS: the card shows steps"; else say "NOTE: the card does not show a step count on this emulator (no step data in Health Connect)"; fi
+if has_text "Today.s tasks|Today’s tasks"; then say "FAIL: the Task card is still on the home screen"; fail=1; else say "PASS: the Task card is gone from the home screen"; fi
+reads_open=$(adb logcat -d 2>/dev/null | grep -c 'YugHealth: read hours=24')
+say "reads when the app opened: $reads_open"
+if [ "$reads_open" = 1 ]; then say "PASS: exactly one health read when the app opened"; else say "FAIL: expected one health read at app open, saw $reads_open"; fail=1; fi
+say "--- tapping Refresh on the home Health card ---"
+if tap_any 'Refresh'; then
+  sleep 6
+  reads_after=$(adb logcat -d 2>/dev/null | grep -c 'YugHealth: read hours=24')
+  say "reads after tapping Refresh: $reads_after"
+  if [ "$reads_after" = 2 ]; then say "PASS: the home Refresh button made one more read"; else say "FAIL: the home Refresh button did not make exactly one more read"; fail=1; fi
+else
+  say "FAIL: the home Refresh button could not be tapped"; fail=1
+fi
+say "--- the Insights board ---"
+if tap_any '^Insights$'; then
+  sleep 5
+  shot "96-insights-health-card"
+  ui
+  grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -24 | tee -a "$REPORT"
+  if has_text 'Health'; then say "PASS: a Health card is on the Insights board"; else say "FAIL: no Health card on Insights"; fail=1; fi
+  if has_text 'Refresh'; then say "PASS: the Insights Health card has a Refresh button"; else say "FAIL: no Refresh on the Insights card"; fail=1; fi
+  reads_before=$(adb logcat -d 2>/dev/null | grep -c 'YugHealth: read hours=24')
+  if tap_any 'Refresh'; then
+    sleep 6
+    reads_after2=$(adb logcat -d 2>/dev/null | grep -c 'YugHealth: read hours=24')
+    say "reads on Insights: $reads_before before, $reads_after2 after Refresh"
+    if [ "$reads_after2" -gt "$reads_before" ]; then say "PASS: the Insights Refresh button made a new read"; else say "FAIL: the Insights Refresh button did nothing"; fail=1; fi
+  else
+    say "FAIL: the Insights Refresh button could not be tapped"; fail=1
+  fi
+else
+  say "NOTE: the Insights tab could not be opened"
+fi
+adb logcat -d 2>/dev/null | grep -F 'YugHealth: read' | tail -6 | tee -a "$REPORT"
+
 say "=== version ==="
 adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1 | tee -a "$REPORT"
 adb shell dumpsys package "$PKG" | grep -oE 'versionCode=[0-9]+' | head -1 | tee -a "$REPORT"
