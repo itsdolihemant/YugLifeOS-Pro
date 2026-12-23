@@ -1425,11 +1425,16 @@ reads_open=$(adb logcat -d 2>/dev/null | grep -c 'YugHealth: read hours=24')
 say "reads when the app opened: $reads_open"
 if [ "$reads_open" = 1 ]; then say "PASS: exactly one health read when the app opened"; else say "FAIL: expected one health read at app open, saw $reads_open"; fail=1; fi
 say "--- the card itself, scrolled into view ---"
+# The card sits below the fold. Scroll inside the page, not from the very bottom of the screen:
+# a swipe that starts on the bottom bar taps the bar instead and leaves the home page.
 found=0
 i=0
-while [ $i -lt 8 ]; do
-  if tap_any 'Refresh'; then found=1; break; fi
-  adb shell input swipe 540 1500 540 700 >/dev/null 2>&1
+while [ $i -lt 10 ]; do
+  ui
+  if grep -qE 'text="(Refresh|Daily steps|Sleep)"' /tmp/ui.xml 2>/dev/null; then
+    if tap_any 'Refresh'; then found=1; break; fi
+  fi
+  adb shell input swipe 540 1150 540 450 250 >/dev/null 2>&1
   sleep 2
   i=$((i+1))
 done
