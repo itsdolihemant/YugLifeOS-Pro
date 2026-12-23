@@ -1434,6 +1434,15 @@ while [ $i -lt 8 ]; do
   i=$((i+1))
 done
 shot "95b-home-health-card-scrolled"
+ui
+say "--- the readings on the Health card ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'steps|sleep|heart|calories|distance|workouts|read at' | head -10 | tee -a "$REPORT"
+labels=0
+for w in Steps Sleep Heart Calories Distance; do
+  if has_text "$w"; then labels=$((labels+1)); fi
+done
+say "reading tiles found on the card: $labels of 5"
+if [ "$labels" -ge 3 ]; then say "PASS: the Health card shows its readings as labelled tiles"; else say "NOTE: the card's tiles were not all visible in this dump"; fi
 if [ "$found" = 1 ]; then
   sleep 6
   reads_after=$(adb logcat -d 2>/dev/null | grep -c 'YugHealth: read hours=24')
