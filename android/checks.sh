@@ -353,16 +353,49 @@ else
   open_tool '^Health' || say "NOTE: the Health & Fitness tile could not be opened"
 fi
 sleep 6
-if wait_text 'From your phone|Health Connect' 12; then
+
+# On a phone where Health Connect has never been opened, Android puts its own first-run screen
+# in front of the app. Walk it, the way he would, then come back to the app.
+hc_first_run() {
+  local round=0
+  while [ $round -lt 4 ]; do
+    round=$((round+1))
+    if has_text 'Get Started with Health Connect'; then
+      say "Health Connect first-run screen is up; tapping Get started"
+      tap_any 'Get started' '^Get started$' && sleep 4
+    fi
+    if has_text 'Allow all'; then
+      say "tapping Allow all"
+      tap_any '^Allow all$' 'Allow all' && sleep 2
+    fi
+    if grep -qE 'text="Allow"' /tmp/ui.xml 2>/dev/null; then
+      say "tapping Allow"
+      tap_any '^Allow$' && sleep 5
+    fi
+    if grep -qE 'text="Done"' /tmp/ui.xml 2>/dev/null; then
+      say "tapping Done"
+      tap_any '^Done$' && sleep 3
+    fi
+    has_text 'From your phone' && return 0
+  done
+  return 1
+}
+hc_first_run || say "NOTE: the Health Connect screens did not lead back to the app"
+sleep 4
+if has_text 'Get Started with Health Connect|Allow all|Share data with your apps'; then
+  say "still on a Health Connect screen; one more pass"
+  hc_first_run || true
+  sleep 4
+fi
+if wait_text 'From your phone|Health Connect' 10; then
   say "the health page is open and the From your phone card is on it"
 else
   say "NOTE: the health page did not open"
 fi
-if has_text 'Close menu'; then tap_any 'Close menu' >/dev/null 2>&1 || true; sleep 2; fi
 shot 40-health-page
 ui
 say "--- health page, top of the screen ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -14 | tee -a "$REPORT"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -16 | tee -a "$REPORT"
 say "--- the one line that says what the phone is doing ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'Health Connect|watch|steps|sleep|heart|Allow|Install' | head -6 | tee -a "$REPORT"
 say "--- typing fields on this tool (his rule: none) ---"
@@ -370,15 +403,17 @@ if grep -qE 'class="android.widget.EditText"' /tmp/ui.xml 2>/dev/null; then say 
 say "--- which Health Connect state shows ---"
 if has_text 'Health Connect is not on this phone yet'; then say "STATE: Health Connect is not installed on this phone - the line says so and offers Install"
 elif has_text 'You have not allowed this app to read health data'; then say "STATE: not allowed yet - the line says so and offers Allow"
-elif has_text 'Nothing has arrived from your watch yet'; then say "STATE: allowed, but nothing has arrived from the watch yet"
+elif has_text 'Nothing has arrived from your watch yet'; then say "STATE: allowed, and Health Connect has no readings yet - the line says exactly that"
 elif has_text 'Reading from Health Connect'; then say "STATE: reading numbers from Health Connect"
 elif has_text 'Health Connect did not answer'; then say "STATE: Health Connect did not answer"
 else say "STATE: none of the five Health Connect sentences is on screen"; fi
-say "--- what the shell answered, from its own log (proves the app asked the phone and got a reply) ---"
-adb logcat -d 2>/dev/null | grep -F 'YugHealth' | tail -12 | tee -a "$REPORT"
+say "--- what the shell answered, from its own log (the app asked, the phone replied) ---"
+adb logcat -d 2>/dev/null | grep -F 'YugHealth' | tail -6 | tee -a "$REPORT"
+say "--- the read answer in full, if a read happened ---"
+adb logcat -d 2>/dev/null | grep -F 'YugHealth: answer {"kind":"read"' | tail -2 | tee -a "$REPORT"
 say "--- the details page (Last 7 days) ---"
 if tap_any 'Last 7 days'; then
-  sleep 6
+  sleep 5
   shot 41-health-connect
   ui
   grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'Health Connect|watch|steps|sleep|heart|Allow|Install|Check again|7 days' | head -10 | tee -a "$REPORT"
@@ -1235,21 +1270,27 @@ if [ -s "$oldapk" ]; then
   adb shell am force-stop "$PKG" >/dev/null 2>&1
   adb install -r -t "$APK" >/dev/null 2>&1 && say "PASS: this build installed over the previous one, keeping its data" || { say "FAIL: this build did not install over the previous one"; fail=1; }
   wake_screen
+  adb logcat -c >/dev/null 2>&1
   adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
-  sleep 8
-  wake_screen
-  ui
-  shot "91-update-line"
-  if ! has_text 'New version installed\.'; then
-    unlock_app || true
+  # The line stays up for 45 seconds, so look for it from the first second instead of after a
+  # fixed wait: the app is slow to paint on this emulator and a late look missed it once.
+  notice=0
+  i=0
+  while [ $i -lt 16 ]; do
+    sleep 1
+    wake_screen
     ui
-  fi
-  ui
+    if has_text 'New version installed\.'; then notice=1; break; fi
+    if [ $i -eq 4 ]; then unlock_app || true; fi
+    i=$((i+1))
+  done
+  say "the notice was looked for $i times after the update"
+  shot "91-update-line"
   say "--- what the home screen says after the update ---"
   grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,12p' | tee -a "$REPORT"
   say "--- what the update check logged ---"
   adb logcat -d 2>/dev/null | grep -E 'YLNUPDATE|first open after update|version code' | tail -6 | tee -a "$REPORT"
-  if has_text 'New version installed\.'; then
+  if [ "$notice" = 1 ]; then
     say "PASS: the one-line notice appeared on the first open after the update"
   else
     say "FAIL: no one-line notice appeared after the update"; fail=1
