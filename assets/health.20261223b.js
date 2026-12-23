@@ -96,6 +96,9 @@
       if (row.steps != null) bits.push(t('health.steps') + ' ' + num(row.steps));
       if (row.sleepMinutes != null) bits.push(t('health.sleep') + ' ' + hours(row.sleepMinutes));
       if (row.heartAvg != null) bits.push(t('hc.heart') + ' ' + row.heartAvg + ' bpm');
+      if (row.caloriesKcal != null) bits.push(t('hc.kcal') + ' ' + num(Math.round(row.caloriesKcal)));
+      if (row.distanceM != null) bits.push(t('hc.distance') + ' ' + km(row.distanceM));
+      if (row.workouts != null && Number(row.workouts) > 0) bits.push(t('health.workouts') + ' ' + num(row.workouts));
     }
     var at = hhmm(r.at);
     var line = t('hc.reading');
@@ -114,6 +117,9 @@
     if (l.btn === 'hcAllow') buttons = btn('hcAllow', t('hc.allowBtn'));
     else if (l.btn === 'hcInstall') buttons = btn('hcInstall', t('hc.install'));
     else if (l.btn === 'hcAgain') buttons = btn('hcAgain', t('hc.checkAgain'), true);
+    if (current.path !== '/health/phone') {
+      buttons += '<button class="btn ghost small" type="button" data-go="/health/phone">' + esc(t('hc.days')) + '</button>';
+    }
     return '<section class="card"><div class="tnum" style="font-size:12px;opacity:.75">' + esc(t('hc.title')) + '</div>' +
       '<div id="hcLine" style="font-size:13px;line-height:1.45;margin:4px 0 0">' + esc(l.text) + '</div>' +
       (buttons ? '<div class="actions" style="margin:8px 0 0">' + buttons + '</div>' : '') + '</section>';
