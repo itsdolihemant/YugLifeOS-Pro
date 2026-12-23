@@ -1324,7 +1324,7 @@ if [ -s "$oldapk" ]; then
   say "--- what the home screen says after the update ---"
   grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,12p' | tee -a "$REPORT"
   say "--- what the update check logged ---"
-  adb logcat -d 2>/dev/null | grep -E 'YLNUPDATE|first open after update|version code' | tail -6 | tee -a "$REPORT"
+  adb logcat -d 2>/dev/null | grep -E 'YLNUPDATE|first open after update|version code' | tail -14 | tee -a "$REPORT"
   if [ "$notice" = 1 ]; then
     say "PASS: the one-line notice appeared on the first open after the update"
   else
