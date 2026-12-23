@@ -98,22 +98,22 @@ jobs:
       - name: Collect the APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk out/yuglifeos-pro-2.0.8.apk
+          cp android/app/build/outputs/apk/release/app-release.apk out/yuglifeos-pro-2.0.9.apk
           ls -l out
-          sha256sum out/yuglifeos-pro-2.0.8.apk
+          sha256sum out/yuglifeos-pro-2.0.9.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: yuglifeos-pro-apk
-          path: out/yuglifeos-pro-2.0.8.apk
+          path: out/yuglifeos-pro-2.0.9.apk
 
       - name: Publish the APK as a release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view yuglifeos-pro-v2.0.8 >/dev/null 2>&1 ||             gh release create yuglifeos-pro-v2.0.8 --prerelease               --title "YugLife OS Pro 2.0.8"               --notes "Signed test build, installed and opened on an Android 14 emulator before publishing."
-          gh release upload yuglifeos-pro-v2.0.8 out/yuglifeos-pro-2.0.8.apk --clobber
-          echo "asset url: https://github.com/itsdolihemant/YugLifeOS-Pro/releases/download/yuglifeos-pro-v2.0.8/yuglifeos-pro-2.0.8.apk"
+          gh release view yuglifeos-pro-v2.0.9 >/dev/null 2>&1 ||             gh release create yuglifeos-pro-v2.0.9 --prerelease               --title "YugLife OS Pro 2.0.9"               --notes "Signed test build, installed and opened on an Android 14 emulator before publishing."
+          gh release upload yuglifeos-pro-v2.0.9 out/yuglifeos-pro-2.0.9.apk --clobber
+          echo "asset url: https://github.com/itsdolihemant/YugLifeOS-Pro/releases/download/yuglifeos-pro-v2.0.9/yuglifeos-pro-2.0.9.apk"
           ls -l out
 
   open-on-a-phone:
@@ -158,10 +158,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -l out/shots || true
-          gh release upload yuglifeos-pro-v2.0.8 out/shots/* --clobber && echo 'screenshots attached'
-          gh release view yuglifeos-pro-v2.0.8 --json assets --jq '.assets[].name'
+          gh release upload yuglifeos-pro-v2.0.9 out/shots/* --clobber && echo 'screenshots attached'
+          gh release view yuglifeos-pro-v2.0.9 --json assets --jq '.assets[].name'
 
 # 2.0.8: Health reads 24 hours once per app run, Home shows a Health card instead of the Task card.
+# 2.0.9: the Health page drops the summary block; a refresh icon sits in the page header.
 # 2.0.7: Health & Fitness reads only from Health Connect; no typing anywhere on that tool.
 # 2.0.6: built after the Pages site was verified byte for byte.
 
