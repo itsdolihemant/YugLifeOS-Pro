@@ -1352,6 +1352,49 @@ else
   say "NOTE: the previous build could not be downloaded, so the update notice was not tested"
 fi
 
+say "=== 10. how long a tap takes to change the screen ==="
+# Two numbers: the app's own render time (it logs it) and the time from an adb tap to the screen
+# dump that shows the new screen. Same method every run, so the before and after are comparable.
+start_app
+if has_text 'Enter your password'; then unlock_app; sleep 2; fi
+wait_text 'Welcome|Total Net Worth|Tools' 15 || say "NOTE: the dashboard did not appear for the timing run"
+sleep 2
+adb logcat -c >/dev/null 2>&1
+n=0
+while [ $n -lt 3 ]; do
+  n=$((n+1))
+  t0=$(date +%s%N)
+  tap_any '^Tools$' >/dev/null 2>&1
+  i=0
+  while [ $i -lt 60 ]; do
+    if has_text 'Finance Manager|YugMind|YugPDF'; then break; fi
+    sleep 0.1; i=$((i+1))
+  done
+  t1=$(date +%s%N)
+  say "tap Tools -> tools grid: $(( (t1-t0)/1000000 )) ms"
+  t0=$(date +%s%N)
+  tap_any '^Home$' >/dev/null 2>&1
+  i=0
+  while [ $i -lt 60 ]; do
+    if has_text 'Welcome|Total Net Worth'; then break; fi
+    sleep 0.1; i=$((i+1))
+  done
+  t1=$(date +%s%N)
+  say "tap Home -> dashboard: $(( (t1-t0)/1000000 )) ms"
+  t0=$(date +%s%N)
+  tap_any '^Insights$' >/dev/null 2>&1
+  sleep 2
+  t1=$(date +%s%N)
+  say "tap Insights (screen dump after 2 s): $(( (t1-t0)/1000000 )) ms"
+  tap_any '^Home$' >/dev/null 2>&1
+  sleep 2
+done
+say "--- the app's own render time, from its log (route and milliseconds) ---"
+adb logcat -d 2>/dev/null | grep -F 'YLPERF' | tail -20 | tee -a "$REPORT"
+say "--- what the app process costs while it is open ---"
+adb shell dumpsys meminfo "$PKG" 2>/dev/null | grep -E 'TOTAL PSS|TOTAL:' | head -2 | tee -a "$REPORT"
+adb shell ps -A 2>/dev/null | grep -E "yuglifepro" | head -4 | tee -a "$REPORT"
+
 say "=== version ==="
 adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1 | tee -a "$REPORT"
 adb shell dumpsys package "$PKG" | grep -oE 'versionCode=[0-9]+' | head -1 | tee -a "$REPORT"
