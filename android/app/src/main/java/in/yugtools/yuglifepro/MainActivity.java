@@ -514,13 +514,13 @@ public class MainActivity extends AppCompatActivity {
                     return "{\"asked\":true}";
                 }
                 if ("healthRead".equals(method)) {
-                    int days = 7;
+                    int hours = 24;
                     try {
-                        if (arg != null && !arg.trim().isEmpty()) days = Integer.parseInt(arg.trim());
+                        if (arg != null && !arg.trim().isEmpty()) hours = Integer.parseInt(arg.trim());
                     } catch (Exception ignored) {
                     }
-                    Log.i("YugHealth", "read days=" + days);
-                    HealthRead.INSTANCE.read(MainActivity.this, days, MainActivity.this::deliverHealth);
+                    Log.i("YugHealth", "read hours=" + hours);
+                    HealthRead.INSTANCE.read(MainActivity.this, hours, MainActivity.this::deliverHealth);
                     return "{\"asked\":true}";
                 }
                 if ("openHealthConnect".equals(method)) {
