@@ -95,14 +95,16 @@ object HealthRead {
         }
     }
 
-    /** The last [days] days, newest first, each day carrying only what the phone actually has. */
-    fun read(ctx: Context, days: Int, cb: JsonCb) {
+    /** One window, ending now, [hours] long. A day counter (steps, calories, distance) is read from
+     *  midnight, because that is what "today" means to the person reading it; heart rate, sleep and
+     *  workouts are read over the whole window. Only what the phone actually holds is returned. */
+    fun read(ctx: Context, hours: Int, cb: JsonCb) {
         val s = status(ctx)
         if (s != READY) {
             cb.done(JSONObject().put("kind", "read").put("status", s).put("ready", false).put("ok", false).toString())
             return
         }
-        val span = if (days in 1..90) days else 7
+        val span = if (hours in 1..168) hours else 24
         scope.launch {
             val out = JSONObject().put("kind", "read").put("status", s).put("ready", true)
             try {
@@ -121,69 +123,66 @@ object HealthRead {
                 val rows = JSONArray()
                 var anyReading = false
                 val today = LocalDate.now(zone)
-                for (i in 0 until span) {
-                    val day = today.minusDays(i.toLong())
-                    val from = day.atStartOfDay(zone).toInstant()
-                    val to = day.plusDays(1).atStartOfDay(zone).toInstant()
-                    val row = JSONObject().put("date", day.toString())
+                val dayStart = today.atStartOfDay(zone).toInstant()
+                val now = Instant.now()
+                val from24 = now.minusSeconds(span.toLong() * 3600L)
+                val row = JSONObject().put("date", today.toString())
 
-                    val steps = metric { client.aggregate(
-                        AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(from, to))
-                    )[StepsRecord.COUNT_TOTAL] }
-                    if (steps != null) { row.put("steps", steps); anyReading = true } else row.put("steps", JSONObject.NULL)
+                val steps = metric { client.aggregate(
+                    AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(dayStart, now))
+                )[StepsRecord.COUNT_TOTAL] }
+                if (steps != null) { row.put("steps", steps); anyReading = true } else row.put("steps", JSONObject.NULL)
 
-                    val distance = metric { client.aggregate(
-                        AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), TimeRangeFilter.between(from, to))
-                    )[DistanceRecord.DISTANCE_TOTAL]?.inMeters }
-                    if (distance != null) { row.put("distanceM", distance); anyReading = true } else row.put("distanceM", JSONObject.NULL)
+                val distance = metric { client.aggregate(
+                    AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), TimeRangeFilter.between(dayStart, now))
+                )[DistanceRecord.DISTANCE_TOTAL]?.inMeters }
+                if (distance != null) { row.put("distanceM", distance); anyReading = true } else row.put("distanceM", JSONObject.NULL)
 
-                    val energy = metric { client.aggregate(
-                        AggregateRequest(setOf(TotalCaloriesBurnedRecord.ENERGY_TOTAL), TimeRangeFilter.between(from, to))
-                    )[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories }
-                    if (energy != null) { row.put("caloriesKcal", energy); anyReading = true } else row.put("caloriesKcal", JSONObject.NULL)
+                val energy = metric { client.aggregate(
+                    AggregateRequest(setOf(TotalCaloriesBurnedRecord.ENERGY_TOTAL), TimeRangeFilter.between(dayStart, now))
+                )[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories }
+                if (energy != null) { row.put("caloriesKcal", energy); anyReading = true } else row.put("caloriesKcal", JSONObject.NULL)
 
-                    val hrAvg = metric { client.aggregate(
-                        AggregateRequest(setOf(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MIN, HeartRateRecord.BPM_MAX),
-                            TimeRangeFilter.between(from, to))
-                    )[HeartRateRecord.BPM_AVG] }
-                    val hrMin = metric { client.aggregate(
-                        AggregateRequest(setOf(HeartRateRecord.BPM_MIN), TimeRangeFilter.between(from, to))
-                    )[HeartRateRecord.BPM_MIN] }
-                    val hrMax = metric { client.aggregate(
-                        AggregateRequest(setOf(HeartRateRecord.BPM_MAX), TimeRangeFilter.between(from, to))
-                    )[HeartRateRecord.BPM_MAX] }
-                    if (hrAvg != null) { row.put("heartAvg", hrAvg); anyReading = true } else row.put("heartAvg", JSONObject.NULL)
-                    row.put("heartMin", hrMin ?: JSONObject.NULL)
-                    row.put("heartMax", hrMax ?: JSONObject.NULL)
+                val hrAvg = metric { client.aggregate(
+                    AggregateRequest(setOf(HeartRateRecord.BPM_AVG), TimeRangeFilter.between(from24, now))
+                )[HeartRateRecord.BPM_AVG] }
+                val hrMin = metric { client.aggregate(
+                    AggregateRequest(setOf(HeartRateRecord.BPM_MIN), TimeRangeFilter.between(from24, now))
+                )[HeartRateRecord.BPM_MIN] }
+                val hrMax = metric { client.aggregate(
+                    AggregateRequest(setOf(HeartRateRecord.BPM_MAX), TimeRangeFilter.between(from24, now))
+                )[HeartRateRecord.BPM_MAX] }
+                if (hrAvg != null) { row.put("heartAvg", hrAvg); anyReading = true } else row.put("heartAvg", JSONObject.NULL)
+                row.put("heartMin", hrMin ?: JSONObject.NULL)
+                row.put("heartMax", hrMax ?: JSONObject.NULL)
 
-                    val sleepMinutes = metric {
-                        val sessions = client.readRecords(
-                            ReadRecordsRequest(SleepSessionRecord::class, timeRangeFilter = TimeRangeFilter.between(from, to))
-                        ).records
-                        if (sessions.isEmpty()) null else sessions.sumOf {
-                            java.time.Duration.between(it.startTime, it.endTime).toMinutes()
-                        }
+                val sleepMinutes = metric {
+                    val sessions = client.readRecords(
+                        ReadRecordsRequest(SleepSessionRecord::class, timeRangeFilter = TimeRangeFilter.between(from24, now))
+                    ).records
+                    if (sessions.isEmpty()) null else sessions.sumOf {
+                        java.time.Duration.between(it.startTime, it.endTime).toMinutes()
                     }
-                    if (sleepMinutes != null) { row.put("sleepMinutes", sleepMinutes); anyReading = true } else row.put("sleepMinutes", JSONObject.NULL)
-
-                    val workouts = metric {
-                        client.readRecords(
-                            ReadRecordsRequest(ExerciseSessionRecord::class, timeRangeFilter = TimeRangeFilter.between(from, to))
-                        ).records
-                    }
-                    if (workouts != null) {
-                        val titles = JSONArray()
-                        workouts.take(5).forEach { s -> titles.put(s.title ?: s.exerciseType.toString()) }
-                        row.put("workouts", workouts.size)
-                        row.put("workoutNames", titles)
-                        if (workouts.isNotEmpty()) anyReading = true
-                    } else {
-                        row.put("workouts", JSONObject.NULL)
-                        row.put("workoutNames", JSONArray())
-                    }
-
-                    rows.put(row)
                 }
+                if (sleepMinutes != null) { row.put("sleepMinutes", sleepMinutes); anyReading = true } else row.put("sleepMinutes", JSONObject.NULL)
+
+                val workouts = metric {
+                    client.readRecords(
+                        ReadRecordsRequest(ExerciseSessionRecord::class, timeRangeFilter = TimeRangeFilter.between(from24, now))
+                    ).records
+                }
+                if (workouts != null) {
+                    val titles = JSONArray()
+                    workouts.take(5).forEach { s -> titles.put(s.title ?: s.exerciseType.toString()) }
+                    row.put("workouts", workouts.size)
+                    row.put("workoutNames", titles)
+                    if (workouts.isNotEmpty()) anyReading = true
+                } else {
+                    row.put("workouts", JSONObject.NULL)
+                    row.put("workoutNames", JSONArray())
+                }
+
+                rows.put(row)
                 out.put("ok", true)
                 out.put("any", anyReading)
                 out.put("days", rows)
