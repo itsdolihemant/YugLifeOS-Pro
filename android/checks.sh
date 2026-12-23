@@ -1353,6 +1353,8 @@ else
 fi
 
 say "=== 10. how long a tap takes to change the screen ==="
+# Measured on the same emulator with the same taps every run, so the numbers before the
+# fix and after it are directly comparable.
 # Two numbers: the app's own render time (it logs it) and the time from an adb tap to the screen
 # dump that shows the new screen. Same method every run, so the before and after are comparable.
 start_app
