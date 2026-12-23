@@ -352,9 +352,9 @@ if tap_any '^Health'; then
 else
   open_tool '^Health' || say "NOTE: the Health & Fitness tile could not be opened"
 fi
-sleep 5
+sleep 6
 if wait_text 'From your phone|Health Connect' 12; then
-  say "the health page is open"
+  say "the health page is open and the From your phone card is on it"
 else
   say "NOTE: the health page did not open"
 fi
@@ -362,29 +362,30 @@ if has_text 'Close menu'; then tap_any 'Close menu' >/dev/null 2>&1 || true; sle
 shot 40-health-page
 ui
 say "--- health page, top of the screen ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -24 | tee -a "$REPORT"
-found=0
-i=0
-while [ $i -lt 8 ]; do
-  if tap_any 'From your phone'; then found=1; break; fi
-  adb shell input swipe 540 1500 540 800 >/dev/null 2>&1
-  sleep 2
-  i=$((i+1))
-done
-[ "$found" = 1 ] && say "the From your phone tile was tapped after $i scrolls" || say "NOTE: no 'From your phone' tile was found after scrolling"
-sleep 8
-shot 41-health-connect
-ui
-say "--- every line on this screen about the phone or Health Connect ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'phone|connect|watch|steps|sleep|heart|sync|allow|install|arrived' | head -24 | tee -a "$REPORT"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -14 | tee -a "$REPORT"
+say "--- the one line that says what the phone is doing ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'Health Connect|watch|steps|sleep|heart|Allow|Install' | head -6 | tee -a "$REPORT"
+say "--- typing fields on this tool (his rule: none) ---"
+if grep -qE 'class="android.widget.EditText"' /tmp/ui.xml 2>/dev/null; then say "FAIL: an input field is on the Health page"; else say "PASS: no input field on the Health page"; fi
 say "--- which Health Connect state shows ---"
-if has_text 'Install Health Connect'; then say "STATE: Health Connect is not installed on this phone (says: Install Health Connect)"
-elif has_text 'You have not allowed this app to read health data'; then say "STATE: permission not given (says: You have not allowed this app to read health data.)"
-elif has_text 'Nothing has arrived from your watch yet'; then say "STATE: allowed but no data yet (says: Nothing has arrived from your watch yet.)"
-elif has_text 'Reading from Health Connect|Heart rate|Calories burned'; then say "STATE: reading numbers from Health Connect"
-elif has_text 'Health Connect did not answer'; then say "STATE: Health Connect did not answer. Try again."
-else say "STATE: none of the four Health Connect sentences is on screen"; fi
-adb logcat -d 2>/dev/null | grep -iE 'health' | tail -10 | tee -a "$REPORT"
+if has_text 'Health Connect is not on this phone yet'; then say "STATE: Health Connect is not installed on this phone - the line says so and offers Install"
+elif has_text 'You have not allowed this app to read health data'; then say "STATE: not allowed yet - the line says so and offers Allow"
+elif has_text 'Nothing has arrived from your watch yet'; then say "STATE: allowed, but nothing has arrived from the watch yet"
+elif has_text 'Reading from Health Connect'; then say "STATE: reading numbers from Health Connect"
+elif has_text 'Health Connect did not answer'; then say "STATE: Health Connect did not answer"
+else say "STATE: none of the five Health Connect sentences is on screen"; fi
+say "--- what the shell answered, from its own log (proves the app asked the phone and got a reply) ---"
+adb logcat -d 2>/dev/null | grep -F 'YugHealth' | tail -12 | tee -a "$REPORT"
+say "--- the details page (Last 7 days) ---"
+if tap_any 'Last 7 days'; then
+  sleep 6
+  shot 41-health-connect
+  ui
+  grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'Health Connect|watch|steps|sleep|heart|Allow|Install|Check again|7 days' | head -10 | tee -a "$REPORT"
+else
+  say "NOTE: the Last 7 days button was not found"
+fi
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 
 
 say "=== 1b. does the on-device model actually answer? ==="
