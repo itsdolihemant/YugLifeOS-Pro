@@ -1399,6 +1399,11 @@ adb shell dumpsys meminfo "$PKG" 2>/dev/null | grep -E 'TOTAL PSS|TOTAL:' | head
 adb shell ps -A 2>/dev/null | grep -E "yuglifepro" | head -4 | tee -a "$REPORT"
 
 say "=== 11. the Health card on Home and Insights, and one read per app open ==="
+# section 9 reinstalls the app, which drops the permissions granted earlier: grant them again so
+# the read this section counts is possible at all.
+for hp in READ_STEPS READ_SLEEP READ_HEART_RATE READ_TOTAL_CALORIES_BURNED READ_DISTANCE READ_EXERCISE; do
+  adb shell pm grant "$PKG" "android.permission.health.$hp" >/dev/null 2>&1
+done
 adb logcat -c >/dev/null 2>&1
 adb shell am force-stop "$PKG" >/dev/null 2>&1
 sleep 1
@@ -1419,8 +1424,17 @@ if has_text "Today.s tasks|Today’s tasks"; then say "FAIL: the Task card is st
 reads_open=$(adb logcat -d 2>/dev/null | grep -c 'YugHealth: read hours=24')
 say "reads when the app opened: $reads_open"
 if [ "$reads_open" = 1 ]; then say "PASS: exactly one health read when the app opened"; else say "FAIL: expected one health read at app open, saw $reads_open"; fail=1; fi
-say "--- tapping Refresh on the home Health card ---"
-if tap_any 'Refresh'; then
+say "--- the card itself, scrolled into view ---"
+found=0
+i=0
+while [ $i -lt 8 ]; do
+  if tap_any 'Refresh'; then found=1; break; fi
+  adb shell input swipe 540 1500 540 700 >/dev/null 2>&1
+  sleep 2
+  i=$((i+1))
+done
+shot "95b-home-health-card-scrolled"
+if [ "$found" = 1 ]; then
   sleep 6
   reads_after=$(adb logcat -d 2>/dev/null | grep -c 'YugHealth: read hours=24')
   say "reads after tapping Refresh: $reads_after"
