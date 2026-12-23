@@ -1358,8 +1358,9 @@ say "=== 10. how long a tap takes to change the screen ==="
 # Two numbers: the app's own render time (it logs it) and the time from an adb tap to the screen
 # dump that shows the new screen. Same method every run, so the before and after are comparable.
 start_app
-if has_text 'Enter your password'; then unlock_app; sleep 2; fi
-wait_text 'Welcome|Total Net Worth|Tools' 15 || say "NOTE: the dashboard did not appear for the timing run"
+unlock_app || true
+sleep 3
+wait_text 'Welcome|Total Net Worth|Tools' 20 || say "NOTE: the dashboard did not appear for the timing run"
 sleep 2
 adb logcat -c >/dev/null 2>&1
 n=0
@@ -1402,8 +1403,9 @@ adb logcat -c >/dev/null 2>&1
 adb shell am force-stop "$PKG" >/dev/null 2>&1
 sleep 1
 adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
-if wait_text 'Enter your password' 12; then unlock_app; sleep 2; fi
-wait_text 'Welcome|Total Net Worth' 20 || say "NOTE: the home page did not appear for the card check"
+sleep 8
+unlock_app || true
+wait_text 'Welcome|Total Net Worth' 25 || say "NOTE: the home page did not appear for the card check"
 sleep 6
 shot "95-home-health-card"
 ui
