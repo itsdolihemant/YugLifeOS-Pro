@@ -1311,12 +1311,19 @@ if [ -s "$oldapk" ]; then
   # fixed wait: the app is slow to paint on this emulator and a late look missed it once.
   notice=0
   i=0
-  while [ $i -lt 16 ]; do
+  # The screen reader does not list the line even while the page holds it, so the pixels are the
+  # evidence: photograph the top of the screen inside the 45 seconds the line is up.
+  sleep 5
+  wake_screen
+  shot "91a-update-line-early"
+  sleep 6
+  wake_screen
+  shot "91b-update-line-early-2"
+  while [ $i -lt 12 ]; do
     sleep 1
-    wake_screen
     ui
     if has_text 'New version installed\.'; then notice=1; break; fi
-    if [ $i -eq 4 ]; then unlock_app || true; fi
+    if [ $i -eq 2 ]; then unlock_app || true; fi
     i=$((i+1))
   done
   say "the notice was looked for $i times after the update"
