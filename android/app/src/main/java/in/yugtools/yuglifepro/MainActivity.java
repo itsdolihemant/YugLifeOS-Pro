@@ -329,6 +329,7 @@ public class MainActivity extends AppCompatActivity {
     /** Health answers arrive later than the call that asked for them, so they land here. */
     private void deliverHealth(String json) {
         final String body = json == null ? "{}" : json;
+        Log.i("YugHealth", "answer " + body);
         runOnUiThread(() -> {
             if (web != null) {
                 web.evaluateJavascript("window.YugHealthResult && window.YugHealthResult("
@@ -495,13 +496,16 @@ public class MainActivity extends AppCompatActivity {
                     return "{\"asked\":true}";
                 }
                 if ("healthStatus".equals(method)) {
-                    return HealthRead.INSTANCE.statusJson(MainActivity.this);
+                    String st = HealthRead.INSTANCE.statusJson(MainActivity.this);
+                    Log.i("YugHealth", "status " + st);
+                    return st;
                 }
                 if ("healthGranted".equals(method)) {
                     HealthRead.INSTANCE.granted(MainActivity.this, MainActivity.this::deliverHealth);
                     return "{\"asked\":true}";
                 }
                 if ("healthAsk".equals(method)) {
+                    Log.i("YugHealth", "ask: opening the Health Connect permission screen");
                     runOnUiThread(() -> {
                         if (healthLauncher != null) {
                             healthLauncher.launch(new HashSet<>(HealthRead.INSTANCE.getPermissions()));
@@ -515,6 +519,7 @@ public class MainActivity extends AppCompatActivity {
                         if (arg != null && !arg.trim().isEmpty()) days = Integer.parseInt(arg.trim());
                     } catch (Exception ignored) {
                     }
+                    Log.i("YugHealth", "read days=" + days);
                     HealthRead.INSTANCE.read(MainActivity.this, days, MainActivity.this::deliverHealth);
                     return "{\"asked\":true}";
                 }
