@@ -771,7 +771,15 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** Runs off the main thread: copying the WebView data can take seconds and must never
+     *  freeze the first screen after an update (that showed up as "isn't responding"). */
     private void ensurePreUpdateBackup() {
+        new Thread(() -> {
+            try { doPreUpdateBackup(); } catch (Throwable t) { Log.w(TAG, "pre-update backup: " + t); }
+        }, "ylp-preupdate").start();
+    }
+
+    private void doPreUpdateBackup() {
         try {
             java.io.File dataDir = getFilesDir().getParentFile();
             if (dataDir == null) return;
