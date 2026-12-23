@@ -330,6 +330,8 @@
     if (row && row.steps != null) bits.push(t('health.steps') + ' ' + num(row.steps));
     if (row && row.sleepMinutes != null) bits.push(t('health.sleep') + ' ' + hours(row.sleepMinutes));
     if (row && row.heartAvg != null) bits.push(t('hc.heart') + ' ' + row.heartAvg + ' bpm');
+    if (row && row.caloriesKcal != null) bits.push(t('hc.kcal') + ' ' + num(Math.round(row.caloriesKcal)));
+    if (row && row.distanceM != null) bits.push(t('hc.distance') + ' ' + km(row.distanceM));
     if (kind === 'home') {
       var body;
       if (bits.length) {
