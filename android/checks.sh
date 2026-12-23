@@ -340,7 +340,31 @@ if ! setup_app; then
 fi
 shot 30-setup-done
 
+cat > /tmp/hc_nodes.py <<'PYNODES'
+import re
+import sys
+data = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    t = re.search(r'text="([^"]*)"', tag)
+    d = re.search(r'content-desc="([^"]*)"', tag)
+    b = re.search(r'bounds="([^"]*)"', tag)
+    c = 'clickable="true"' in tag
+    label = (t.group(1) if t else '') or (d.group(1) if d else '')
+    if label or c:
+        print(('CLICK ' if c else '      ') + label[:60] + ' ' + (b.group(1) if b else ''))
+PYNODES
+
 say "=== 1a. Health & Fitness and Health Connect ==="
+# Health Connect's own permission screens belong to a separate app; on a clean emulator they sit
+# in front of our page. Grant the six read permissions from adb first, so what this section
+# exercises is the app's own read call, not Google's onboarding.
+say "--- granting the six Health Connect read permissions ---"
+for hp in READ_STEPS READ_SLEEP READ_HEART_RATE READ_TOTAL_CALORIES_BURNED READ_DISTANCE READ_EXERCISE; do
+  out=$(adb shell pm grant "$PKG" "android.permission.health.$hp" 2>&1)
+  say "pm grant $hp -> ${out:-ok}"
+done
+adb shell dumpsys package "$PKG" 2>/dev/null | grep -iE 'health[.]READ' | head -8 | tee -a "$REPORT"
 start_app
 if has_text 'Enter your password'; then unlock_app; sleep 2; fi
 wait_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance|Tools' 12 || say "NOTE: the app dashboard did not appear"
@@ -356,13 +380,20 @@ sleep 6
 
 # On a phone where Health Connect has never been opened, Android puts its own first-run screen
 # in front of the app. Walk it, the way he would, then come back to the app.
+hc_dump() {
+  ui
+  say "--- Health Connect screen nodes (label, clickable, bounds) ---"
+  python3 /tmp/hc_nodes.py /tmp/ui.xml | tee -a "$REPORT"
+}
+
 hc_first_run() {
   local round=0
   while [ $round -lt 4 ]; do
     round=$((round+1))
     if has_text 'Get Started with Health Connect'; then
-      say "Health Connect first-run screen is up; tapping Get started"
-      tap_any 'Get started' '^Get started$' && sleep 4
+      say "Health Connect first-run screen is up"
+      hc_dump
+      tap_any 'Get started' '^Get started$' 'GET STARTED' && sleep 4
     fi
     if has_text 'Allow all'; then
       say "tapping Allow all"
@@ -370,7 +401,11 @@ hc_first_run() {
     fi
     if grep -qE 'text="Allow"' /tmp/ui.xml 2>/dev/null; then
       say "tapping Allow"
-      tap_any '^Allow$' && sleep 5
+      tap_any '^Allow$' '^Allow all$' && sleep 5
+    fi
+    if grep -qE 'text="(Next|Continue|Got it)"' /tmp/ui.xml 2>/dev/null; then
+      say "tapping the next button on the Health Connect screen"
+      tap_any '^Next$' '^Continue$' '^Got it$' && sleep 3
     fi
     if grep -qE 'text="Done"' /tmp/ui.xml 2>/dev/null; then
       say "tapping Done"
