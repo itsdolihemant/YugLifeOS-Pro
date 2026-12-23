@@ -342,7 +342,13 @@
         one(t('hc.heart'), row.heartAvg != null ? row.heartAvg + ' bpm' : null);
         one(t('hc.kcal'), row.caloriesKcal != null ? num(Math.round(row.caloriesKcal)) : null);
         one(t('hc.distance'), row.distanceM != null ? km(row.distanceM) : null);
+        one(t('health.workouts'), (row.workouts != null && Number(row.workouts) > 0) ? num(row.workouts) : null);
         if (!out.length) return '';
+        /* an odd number of tiles leaves a gap: let the last one take the whole row instead */
+        if (out.length % 2 === 1) {
+          var last = out.pop();
+          out.push(last.replace('<div style="', '<div style="grid-column:1 / -1;'));
+        }
         return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + out.join('') + '</div>';
       }
       var grid = tiles();
