@@ -21,6 +21,17 @@
   var phone = { status: null, granted: null, read: null, err: '' };
   var askedOnce = false;
   var current = { path: '/health' };
+  /* Health Connect answers cost real time on a phone - one query per record type per day. So the
+     answer is kept, and only asked for again when it is old or when he taps Check again. */
+  var cache = { days: 0, at: 0, ttl: 60000 };
+  function cacheFresh(days) {
+    return !!(phone.read && phone.read.ok && cache.days >= days && (Date.now() - cache.at) < cache.ttl);
+  }
+  function daysFor(path) {
+    if (path === '/health/phone') return 7;
+    for (var i = 0; i < METRICS.length; i++) if (METRICS[i].path === path) return 7;
+    return 1;
+  }
 
   function todayISO() {
     var d = new Date();
@@ -239,8 +250,10 @@
     wire();
   }
 
-  async function load(mayAsk) {
+  async function load(mayAsk, days) {
     var N = bridge();
+    days = days || daysFor(current.path);
+    if (!mayAsk && cacheFresh(days)) { repaint(); return; }
     phone.granted = null;
     phone.read = null;
     phone.err = '';
@@ -251,12 +264,16 @@
       if (phone.status && phone.status.ready) {
         phone.granted = await N.health.granted();
         if (phone.granted && phone.granted.allGranted) {
-          phone.read = await N.health.read(7);
+          phone.read = await N.health.read(days);
+          if (phone.read && phone.read.ok) cache = { days: days, at: Date.now(), ttl: cache.ttl };
         } else if (mayAsk && !askedOnce) {
           askedOnce = true;
           try { await N.health.ask(); } catch (e) {}
           phone.granted = await N.health.granted();
-          if (phone.granted && phone.granted.allGranted) phone.read = await N.health.read(7);
+          if (phone.granted && phone.granted.allGranted) {
+            phone.read = await N.health.read(days);
+            if (phone.read && phone.read.ok) cache = { days: days, at: Date.now(), ttl: cache.ttl };
+          }
         }
       }
     } catch (e) {
@@ -267,9 +284,9 @@
 
   function wire() {
     var allow = document.getElementById('hcAllow');
-    if (allow) allow.onclick = function () { load(true); };
+    if (allow) allow.onclick = function () { cache = { days: 0, at: 0, ttl: cache.ttl }; load(true); };
     var again = document.getElementById('hcAgain');
-    if (again) again.onclick = function () { load(false); };
+    if (again) again.onclick = function () { cache = { days: 0, at: 0, ttl: cache.ttl }; load(false); };
     var install = document.getElementById('hcInstall');
     if (install) install.onclick = function () {
       var N = bridge();
@@ -279,7 +296,7 @@
 
   function wireRoute(path) {
     wire();
-    load(true);
+    load(true, daysFor(path));
   }
 
   /* ---------------- what the rest of the app asks for ---------------- */
@@ -287,7 +304,10 @@
     init: function (c) { ctx = c; },
     view: view,
     wire: wireRoute,
-    refresh: async function () { await load(false); },
+    /* The home screen used to await this, and this used to ask Health Connect for seven days of
+       six record types before anything was drawn. That was the one-to-two second wait on every
+       tap back to Home. The home shows no health numbers, so there is nothing to fetch here. */
+    refresh: function () { return; },
     /* Nothing is typed here any more, so the home screen has no weight or reminder to show. */
     dash: function () { return null; },
     upcoming: function () { return []; },
