@@ -11,7 +11,6 @@ on:
     branches: [main]
     paths:
       - 'android/**'
-      - '.github/workflows/build-pro-apk.yml'
 
 permissions:
   contents: write
@@ -22,6 +21,12 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+      - name: Read the version from the app
+        id: v
+        run: |
+          VN=$(grep -o 'versionName "[^"]*"' android/app/build.gradle | head -1 | cut -d'"' -f2)
+          echo "name=$VN" >> "$GITHUB_OUTPUT"
+          echo "building $VN"
 
       - uses: actions/setup-java@v4
         with:
@@ -98,22 +103,22 @@ jobs:
       - name: Collect the APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk out/yuglifeos-pro-2.1.2.apk
+          cp android/app/build/outputs/apk/release/app-release.apk out/yuglifeos-pro-${{ steps.v.outputs.name }}.apk
           ls -l out
-          sha256sum out/yuglifeos-pro-2.1.2.apk
+          sha256sum out/yuglifeos-pro-${{ steps.v.outputs.name }}.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: yuglifeos-pro-apk
-          path: out/yuglifeos-pro-2.1.2.apk
+          path: out/yuglifeos-pro-${{ steps.v.outputs.name }}.apk
 
       - name: Publish the APK as a release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view yuglifeos-pro-v2.1.2 >/dev/null 2>&1 ||             gh release create yuglifeos-pro-v2.1.2 --prerelease               --title "YugLife OS Pro 2.1.2"               --notes "Signed test build, installed and opened on an Android 14 emulator before publishing."
-          gh release upload yuglifeos-pro-v2.1.2 out/yuglifeos-pro-2.1.2.apk --clobber
-          echo "asset url: https://github.com/itsdolihemant/YugLifeOS-Pro/releases/download/yuglifeos-pro-v2.1.2/yuglifeos-pro-2.1.2.apk"
+          gh release view yuglifeos-pro-v${{ steps.v.outputs.name }} >/dev/null 2>&1 ||             gh release create yuglifeos-pro-v${{ steps.v.outputs.name }} --prerelease               --title "YugLife OS Pro ${{ steps.v.outputs.name }}"               --notes "Signed test build, installed and opened on an Android 14 emulator before publishing."
+          gh release upload yuglifeos-pro-v${{ steps.v.outputs.name }} out/yuglifeos-pro-${{ steps.v.outputs.name }}.apk --clobber
+          echo "asset url: https://github.com/itsdolihemant/YugLifeOS-Pro/releases/download/yuglifeos-pro-v${{ steps.v.outputs.name }}/yuglifeos-pro-${{ steps.v.outputs.name }}.apk"
           ls -l out
 
   open-on-a-phone:
@@ -158,8 +163,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -l out/shots || true
-          gh release upload yuglifeos-pro-v2.1.2 out/shots/* --clobber && echo 'screenshots attached'
-          gh release view yuglifeos-pro-v2.1.2 --json assets --jq '.assets[].name'
+          gh release upload yuglifeos-pro-v${{ steps.v.outputs.name }} out/shots/* --clobber && echo 'screenshots attached'
+          gh release view yuglifeos-pro-v${{ steps.v.outputs.name }} --json assets --jq '.assets[].name'
 
 # 2.0.8: Health reads 24 hours once per app run, Home shows a Health card instead of the Task card.
 # 2.0.9: the Health page drops the summary block; a refresh icon sits in the page header.
