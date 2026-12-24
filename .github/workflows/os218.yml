@@ -1,0 +1,31 @@
+name: os 218
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/os 218.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the patch
+        run: |
+          echo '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' | base64 -d | gunzip > /tmp/p.py
+          python3 /tmp/p.py
+
+      - name: Commit and rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name itsdolihemant
+          git config user.email itsdolihemant@users.noreply.github.com
+          git add -A
+          git commit -m "WorkTime Pro: C-Off running balance, name, tiles; 2.1.8"
+          git push
+          sleep 5
+          gh workflow run build-pro-apk.yml --ref main
