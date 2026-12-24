@@ -1383,25 +1383,18 @@ if [ -s "$oldapk" ]; then
   wake_screen
   adb logcat -c >/dev/null 2>&1
   adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
-  # The line stays up for 45 seconds, so look for it from the first second instead of after a
-  # fixed wait: the app is slow to paint on this emulator and a late look missed it once.
+  # The line is now a system toast: it is up for about four seconds, so the proof is the app's
+  # own log line plus a photograph taken inside those seconds. The app is slow to paint here,
+  # so the first look comes four seconds in and the loop keeps looking while the toast lives.
   notice=0
   i=0
-  # The screen reader does not list the line even while the page holds it, so the pixels are the
-  # evidence: photograph the top of the screen inside the 45 seconds the line is up.
-  sleep 12
-  wake_screen
-  unlock_app || true
-  sleep 2
-  shot "91a-update-line-early"
-  sleep 10
-  wake_screen
-  shot "91b-update-line-early-2"
-  while [ $i -lt 12 ]; do
+  while [ "$i" -lt 24 ]; do
+    if adb logcat -d 2>/dev/null | grep -q 'update notice shown'; then notice=1; fi
+    if [ "$i" -eq 3 ]; then wake_screen; unlock_app || true; fi
+    if [ "$i" -eq 5 ]; then shot "91a-update-line-early"; fi
+    if [ "$i" -eq 8 ]; then shot "91b-update-line-early-2"; fi
+    if [ "$notice" = "1" ] && [ "$i" -ge 9 ]; then break; fi
     sleep 1
-    ui
-    if has_text 'New version installed\.'; then notice=1; break; fi
-    if [ $i -eq 2 ]; then unlock_app || true; fi
     i=$((i+1))
   done
   say "the notice was looked for $i times after the update"
@@ -1409,11 +1402,11 @@ if [ -s "$oldapk" ]; then
   say "--- what the home screen says after the update ---"
   grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,12p' | tee -a "$REPORT"
   say "--- what the update check logged ---"
-  adb logcat -d 2>/dev/null | grep -E 'YLNUPDATE|first open after update|version code' | tail -14 | tee -a "$REPORT"
+  adb logcat -d 2>/dev/null | grep -E 'first open after update|update notice' | tail -8 | tee -a "$REPORT"
   if [ "$notice" = 1 ]; then
-    say "PASS: the one-line notice appeared on the first open after the update"
+    say "PASS: the app showed the one-time notice on the first open after the update"
   else
-    say "FAIL: no one-line notice appeared after the update"; fail=1
+    say "FAIL: no one-time notice appeared after the update"; fail=1
   fi
   adb shell am force-stop "$PKG" >/dev/null 2>&1
   adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
