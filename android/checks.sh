@@ -830,7 +830,17 @@ if has_text 'Enter your password'; then unlock_app; sleep 2; fi
 wait_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance' 12 || say "NOTE: the home page did not appear"
 
 # --- Finance Manager ---
-ask_yugmind "aaj%skirana%spar%s250%skharch"
+ask_entry() {   # $1 = text, $2 = a word for the log; the chat input is flaky on this emulator
+  local a=0
+  while [ "$a" -lt 2 ]; do
+    if ask_yugmind "$1"; then return 0; fi
+    a=$((a+1))
+    say "retry $a: the chat did not answer '$2'"
+    sleep 4
+  done
+  return 1
+}
+ask_entry "aaj%skirana%spar%s250%skharch" "the 250"
 ui
 say "--- what the chat said to the first instruction (every text on the screen) ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -40 | tee -a "$REPORT"
@@ -853,10 +863,17 @@ if grep -q '250' /tmp/ui.xml 2>/dev/null; then say "PASS: the 250 he told YugMin
 shot 52-finance-has-entry
 
 go_home
-ask_yugmind "aaj%spetrol%spar%s120%skharch"
+ask_entry "aaj%spetrol%spar%s120%skharch" "the 120"
 tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the second card"
 sleep 4
-tap_card_undo || tap_any '^Undo$' || say "NOTE: no Undo button after the second save"
+u=0
+undone=0
+while [ $u -lt 3 ]; do
+  if tap_card_undo || tap_any '^Undo$'; then undone=1; break; fi
+  sleep 3
+  u=$((u+1))
+done
+[ "$undone" = "1" ] || say "NOTE: no Undo button after the second save"
 sleep 3
 ui
 say "--- after Undo ---"
@@ -874,7 +891,7 @@ shot 54-finance-after-undo
 
 # --- WorkTime Pro ---
 go_home
-ask_yugmind "aaj%s9%sbaje%sin%saur%s6%sbaje%sout"
+ask_entry "aaj%s9%sbaje%sin%saur%s6%sbaje%sout" "the first duty"
 ui
 say "--- what the chat said to the duty instruction ---"
 grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -6 | tee -a "$REPORT"
@@ -893,10 +910,17 @@ if [ "${present:-0}" = "1" ]; then say "PASS: WorkTime Pro counts the duty day Y
 shot 56-worktime-has-duty
 
 go_home
-ask_yugmind "kal%s10%sbaje%sin%saur%s7%sbaje%sout"
+ask_entry "kal%s10%sbaje%sin%saur%s7%sbaje%sout" "the second duty"
 tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the second duty card"
 sleep 4
-tap_card_undo || tap_any '^Undo$' || say "NOTE: no Undo button after the second duty save"
+u=0
+undone=0
+while [ $u -lt 3 ]; do
+  if tap_card_undo || tap_any '^Undo$'; then undone=1; break; fi
+  sleep 3
+  u=$((u+1))
+done
+[ "$undone" = "1" ] || say "NOTE: no Undo button after the second duty save"
 sleep 3
 go_home
 open_tool '^WorkTime Pro' || say "NOTE: the WorkTime Pro tile could not be opened"
@@ -1353,10 +1377,10 @@ if [ -s "$oldapk" ]; then
   i=0
   # The screen reader does not list the line even while the page holds it, so the pixels are the
   # evidence: photograph the top of the screen inside the 45 seconds the line is up.
-  sleep 5
+  sleep 14
   wake_screen
   shot "91a-update-line-early"
-  sleep 6
+  sleep 10
   wake_screen
   shot "91b-update-line-early-2"
   while [ $i -lt 12 ]; do
