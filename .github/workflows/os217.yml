@@ -1,0 +1,31 @@
+name: os 217
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/os217.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply 2.1.7
+        run: |
+          echo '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' | base64 -d | gunzip > /tmp/p.py
+          python3 /tmp/p.py
+
+      - name: Commit and rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name itsdolihemant
+          git config user.email itsdolihemant@users.noreply.github.com
+          git add -A
+          git commit -m "WorkTime Pro: C-Off is a count, not hours; 2.1.7"
+          git push
+          sleep 5
+          gh workflow run build-pro-apk.yml --ref main
