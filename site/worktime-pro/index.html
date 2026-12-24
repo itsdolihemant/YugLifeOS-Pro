@@ -291,7 +291,7 @@
                         <div class="stat-item" id="statOT"><div class="stat-num" style="color:#60a5fa" id="cnt-OT">0h</div><div class="stat-txt">Overtime</div></div>
                         <div class="stat-item"><div class="stat-num" style="color: var(--warning);" id="cnt-L">0</div><div class="stat-txt">Leaves</div></div>
                         <div class="stat-item"><div class="stat-num" style="color: var(--danger);" id="cnt-A">0</div><div class="stat-txt">Absent</div></div>
-                        <div class="stat-item" id="statCoff" style="display:none"><div class="stat-num" style="color:#2dd4bf" id="cnt-COFF">0h</div><div class="stat-txt">C-Off</div></div>
+                        <div class="stat-item" id="statCoff" style="display:none"><div class="stat-num" style="color:#2dd4bf" id="cnt-COFF">0</div><div class="stat-txt">C-Off</div></div>
                     </div>
 
                     <div class="card">
@@ -435,9 +435,9 @@
                                 <label class="form-label">Lunch Deduction Time (Hours)</label>
                                 <input type="number" step="0.25" min="0" id="pCoffLunchTime" class="form-control" value="0.5" oninput="updateCoffCalc()">
                             </div>
-                            <div id="coffCalc" style="margin-top:8px; font-size:0.85rem; color:var(--primary); font-weight:700;">Daily paid hours: 8</div>
+                            <div id="coffCalc" style="margin-top:8px; font-size:0.85rem; color:var(--primary); font-weight:700;">C-Off rule: 1 C-Off for every 0 h worked after duty</div>
                             <div style="font-size:0.72rem; color:var(--text-muted); line-height:1.5; margin-top:6px;">
-                                Daily paid hours = Duty Hours - C-Off Hours - Lunch (if on). Overtime is not calculated while C-Off Mode is on.
+                                C-Off is a count, not hours. After the duty hours, every full C-Off block of extra work earns 1 C-Off, rounded down: 6 extra hours is 1, 11 is still 1, 12 is 2. Lunch comes off the worked hours first. Overtime is not calculated while C-Off Mode is on.
                             </div>
                         </div>
                     </div>
@@ -773,7 +773,7 @@
             for(let i=0; i<firstDay; i++) grid.innerHTML+=`<div></div>`;
 
             const coffOn = isCoffMode();
-            let stats = { p:0, a:0, l:0, h:0, otHrs:0, payDays:0, coffHrs:0 };
+            let stats = { p:0, a:0, l:0, h:0, otHrs:0, payDays:0, coffCount:0 };
 
             for(let d=1; d<=daysInMonth; d++) {
                 const dateKey = `${monthKey}-${String(d).padStart(2,'0')}`;
@@ -782,9 +782,13 @@
                 let cls = '';
 
                 if (r) {
+                    const extraHrs = (typeof r.coffExtra === 'number') ? r.coffExtra : (r.ot || 0);
                     dayOT = r.ot || 0;
-                    if(coffOn) dayOT = 0;
-                    if(coffOn && (r.status==='P' || r.status==='HD')) stats.coffHrs += (parseFloat(app.data.profile.coffHours) || 0);
+                    if(coffOn) {
+                        dayOT = 0;
+                        const coffTh = parseFloat(app.data.profile.coffHours) || 0;
+                        if(coffTh > 0 && (r.status==='P' || r.status==='HD')) stats.coffCount += Math.floor(extraHrs / coffTh);
+                    }
                     if(r.status==='P' || r.status==='HD') {
                         const val = r.status==='HD'?0.5:1;
                         stats.p += val; stats.payDays += val;
@@ -840,7 +844,7 @@
             const coffTile = document.getElementById('statCoff');
             if(coffTile) {
                 coffTile.style.display = coffOn ? 'block' : 'none';
-                if(coffOn) document.getElementById('cnt-COFF').innerText = (Math.round((stats.coffHrs||0) * 10) / 10) + 'h';
+                if(coffOn) document.getElementById('cnt-COFF').innerText = String(stats.coffCount || 0);
             }
         }
 
@@ -915,7 +919,9 @@
             if(isNormal) {
                 const enteredOT = parseFloat(document.getElementById('normalHoursInput').value) || 0;
                 ot = coffNow ? 0 : enteredOT;
-                app.data.attendance[date] = { status: st, ot: parseFloat(ot.toFixed(2)) };
+                const rec = { status: st, ot: parseFloat(ot.toFixed(2)) };
+                if(coffNow) rec.coffExtra = parseFloat(enteredOT.toFixed(2));
+                app.data.attendance[date] = rec;
             } else {
                 const i1=document.getElementById('in1').value, o1=document.getElementById('out1').value;
                 const i2=document.getElementById('in2').value, o2=document.getElementById('out2').value;
@@ -932,9 +938,12 @@
                 else if(st==='P'||st==='HD') if(worked > duty) rawOT = worked - duty;
 
                 ot = Math.floor(rawOT / 0.5) * 0.5;
+                const extraHrs = ot;
                 if(coffNow) ot = 0;
 
-                app.data.attendance[date] = { status:st, in1:i1, out1:o1, in2:i2, out2:o2, lunch, ot:parseFloat(ot.toFixed(2)) };
+                const rec = { status:st, in1:i1, out1:o1, in2:i2, out2:o2, lunch, ot:parseFloat(ot.toFixed(2)) };
+                if(coffNow) rec.coffExtra = parseFloat(extraHrs.toFixed(2));
+                app.data.attendance[date] = rec;
             }
 
             saveData(); alert("Entry Saved Successfully!"); renderDashboard();
@@ -1002,9 +1011,9 @@
             if(!el) return;
             const d = parseFloat(document.getElementById('pCoffDuty').value) || 0;
             const c = parseFloat(document.getElementById('pCoffHours').value) || 0;
-            const l = document.getElementById('pCoffLunch').checked ? (parseFloat(document.getElementById('pCoffLunchTime').value) || 0) : 0;
-            const paid = Math.max(0, d - c - l);
-            el.innerText = 'Daily paid hours: ' + (Math.round(paid * 100) / 100);
+            if(!(c > 0)) { el.innerText = 'C-Off rule: set the C-Off hours above'; return; }
+            el.innerText = 'C-Off rule: 1 C-Off for every ' + c + ' h worked after duty (' + d + ' h). '
+                + (d + c) + ' h in total = 1 C-Off, ' + (d + 2 * c) + ' h = 2 C-Off.';
         }
 
         function isCoffMode() {

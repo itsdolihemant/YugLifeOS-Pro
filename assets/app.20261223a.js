@@ -1059,8 +1059,8 @@
         for (var u = 0, p = 0, h = 1; h <= l; h++) {
             var v = r + "-" + String(h).padStart(2, "0"), m = a[v];
             if (!m) continue;
-            var dOT = Number(m.ot) || 0;
-            coffOn && (dOT = 0, "P" !== m.status && "HD" !== m.status || (coff += ch));
+            var dOT = Number(m.ot) || 0, exOT = "number" == typeof m.coffExtra ? m.coffExtra : dOT;
+            coffOn && (dOT = 0, ch > 0 && ("P" !== m.status && "HD" !== m.status || (coff += Math.floor(exOT / ch))));
             p += dOT;
             "P" === m.status || "HD" === m.status ? u += "HD" === m.status ? .5 : 1 : "CO" === m.status || c[m.status] ? u += 1 : "H" !== m.status && "WO" !== m.status || !d(v) || (u += 1);
         }
@@ -1068,7 +1068,7 @@
         return {
             duty: u,
             ot: Math.round(10 * p) / 10,
-            coff: Math.round(10 * coff) / 10,
+            coff: coff,
             coffOn: coffOn,
             amount: x + S,
             any: !!(g || u || p)
@@ -1178,7 +1178,7 @@
         }() : "") + "</div>" : "") + (zt("tasks") ? function() { return window.YLP_HEALTH && window.YLP_HEALTH.card ? window.YLP_HEALTH.card("home") : ""; }() : "") + (zt("work") || zt("special") ? '<div class="h-2">' + (zt("work") ? function() {
             var t = at(), e = '<img class="hchip-img" src="assets/yugtime-logo-128.jpg" alt="" width="30" height="30" loading="lazy" decoding="async">';
             if (!t || !t.any) return F("o", e, r("x.worktime"), r("x.not.marked"), r("x.mark.duty.in.worktime"), !0);
-            var a = t.coffOn ? r("x.dyn.duty.coff", {
+            var a = t.coffOn ? r("x.dyn.duty.coff.n", {
                 duty: t.duty,
                 coff: t.coff
             }) : r("x.dyn.duty.ot", {
@@ -1656,7 +1656,7 @@
         } catch (t) {
             y = null;
         }
-        s += '<div class="sgroup"><h2>' + r("x.work.this.month") + "</h2>" + (y && y.any ? Yt(r("x.duty.days"), String(y.duty)) + (y.coffOn ? Yt(r("x.coff.hours"), String(y.coff) + E("extra.hour", " h")) : Yt(r("x.overtime"), String(y.ot) + E("extra.hour", " h"))) + Yt(r("x.salary.so.far"), g(y.amount)) : '<div class="srow static"><span class="txt"><b>' + h(r("x.no.attendance.marked.this")) + "</b><span>" + h(r("x.mark.duty.in.worktime2")) + "</span></span></div>") + "</div>";
+        s += '<div class="sgroup"><h2>' + r("x.work.this.month") + "</h2>" + (y && y.any ? Yt(r("x.duty.days"), String(y.duty)) + (y.coffOn ? Yt(r("x.coff.count"), String(y.coff)) : Yt(r("x.overtime"), String(y.ot) + E("extra.hour", " h"))) + Yt(r("x.salary.so.far"), g(y.amount)) : '<div class="srow static"><span class="txt"><b>' + h(r("x.no.attendance.marked.this")) + "</b><span>" + h(r("x.mark.duty.in.worktime2")) + "</span></span></div>") + "</div>";
         var k = [];
         try {
             k = await gt();
