@@ -1,0 +1,44 @@
+name: os 216b
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/card216b.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deepen the card colour
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('site/worktime-pro/light.css')
+          s = p.read_text()
+          EXTRA = '''
+          /* 2.1.6b: a touch more colour in the cards */
+          .card { background: linear-gradient(180deg, #ffffff 0%, #eef2ff 100%) padding-box, linear-gradient(115deg, #c7d2fe, #a5b4fc, #bae6fd, #ddd6fe, #c7d2fe) border-box; background-size: auto, 300% 300%; }
+          .stat-item, .leave-card { background: #e6ecff; border-color: #dbe3ff; }
+          '''
+          if '2.1.6b' not in s:
+              s = s.rstrip() + '\n' + EXTRA
+          p.write_text(s)
+          print('css', len(s))
+
+          PY
+
+      - name: Commit and rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name itsdolihemant
+          git config user.email itsdolihemant@users.noreply.github.com
+          git add -A
+          git commit -m "WorkTime Pro: card colour; 2.1.6"
+          git push
+          sleep 5
+          gh workflow run build-pro-apk.yml --ref main
