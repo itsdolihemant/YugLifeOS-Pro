@@ -1,0 +1,44 @@
+name: os footer 2.1.5
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/footer215.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Give the footer its own band
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('site/worktime-pro/light.css')
+          s = p.read_text()
+          FIX = '''
+          /* Footer band: solid, and the scroll area keeps clear of it */
+          .yug-footer { position: absolute; bottom: 80px; left: 0; width: 100%; background: #eef2f9; border-top: 1px solid #e2e8f0; padding: 8px 0 6px; }
+          .main-content { padding-bottom: 190px; }
+          '''
+          if 'padding-bottom: 190px' not in s:
+              s = s.rstrip() + '\n' + FIX
+          p.write_text(s)
+          print('light.css %d bytes, footer fix: %s' % (len(s), 'padding-bottom: 190px' in s))
+
+          PY
+
+      - name: Commit and rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name itsdolihemant
+          git config user.email itsdolihemant@users.noreply.github.com
+          git add -A
+          git commit -m "WorkTime Pro: footer band, content clear of it; 2.1.5"
+          git push
+          sleep 5
+          gh workflow run build-pro-apk.yml --ref main
