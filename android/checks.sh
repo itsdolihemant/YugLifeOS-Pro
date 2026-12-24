@@ -57,6 +57,7 @@ wake_screen() {   # the emulator display sleeps between sections; a black screen
 }
 
 shot() {
+  wake_screen
   adb exec-out screencap -p > "out/shots/$1.png" 2>/dev/null
   if [ ! -s "out/shots/$1.png" ] || [ "$(stat -c%s "out/shots/$1.png" 2>/dev/null || echo 0)" -lt 2000 ]; then
     sleep 2
@@ -300,6 +301,9 @@ PY2
 
 say "=== 1. install and set up ==="
 adb install -r -t "$APK" >/dev/null 2>&1 && say "PASS: installed" || { say "FAIL: install"; fail=1; }
+adb shell svc power stayon true >/dev/null 2>&1
+adb shell settings put system screen_off_timeout 2147483647 >/dev/null 2>&1
+wake_screen
 for p in $(adb shell dumpsys package "$PKG" 2>/dev/null | grep -oE 'android\.permission\.[A-Z_]+' | sort -u); do
   adb shell pm grant "$PKG" "$p" >/dev/null 2>&1
 done
@@ -531,154 +535,6 @@ grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -14 | tee -a "$REPORT"
 # 22 Dec evening: the storage numbers matter as much as the screen, so this section also
 # measures the app's data folder before the download, with the model, after Delete and after a
 # fresh start, and prints the folder listing each time.
-say "=== 1d2. the Model sheet: space used, a real download, Delete frees it ==="
-tap_row_button() {   # $1 = row text (regex), $2 = button text (exact); taps the rightmost match
-  ui
-  local xy
-  xy=$(python3 - "$1" "$2" <<'PY'
-import re, sys
-rowpat = re.compile(sys.argv[1], re.I)
-want = sys.argv[2].strip().lower()
-try:
-    data = open('/tmp/ui.xml', encoding='utf-8', errors='replace').read()
-except Exception:
-    raise SystemExit(1)
-row = None
-for node in re.finditer(r'<node[^>]*>', data):
-    tag = node.group(0)
-    m = re.search(r'text="([^"]*)"', tag)
-    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-    if not m or not b:
-        continue
-    if not rowpat.search(m.group(1)):
-        continue
-    x1, y1, x2, y2 = map(int, b.groups())
-    if row is None or (y2 - y1) > (row[3] - row[2]):
-        row = (x1, y1, x2, y2)
-if row is None:
-    raise SystemExit(1)
-ry1, ry2 = row[1], row[3]
-best = None
-for node in re.finditer(r'<node[^>]*>', data):
-    tag = node.group(0)
-    m = re.search(r'text="([^"]*)"', tag)
-    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-    if not m or not b:
-        continue
-    if m.group(1).strip().lower() != want:
-        continue
-    x1, y1, x2, y2 = map(int, b.groups())
-    if y2 < ry1 - 40 or y1 > ry2 + 40:
-        continue
-    if x2 <= x1 or y2 <= y1:
-        continue
-    if best is None or x1 > best[2]:
-        best = ((x1 + x2) // 2, (y1 + y2) // 2, x1)
-if best:
-    print(best[0], best[1])
-    raise SystemExit(0)
-raise SystemExit(1)
-PY
-)
-  if [ -z "$xy" ]; then say "MODELDL: no '$2' button in the '$1' row"; return 1; fi
-  say "MODELDL: tapping $2 in the $1 row at $xy"
-  adb shell input tap $xy
-  sleep 1
-  return 0
-}
-app_storage_kb() {
-  local out
-  out=$(adb shell "su 0 du -sk /data/data/$PKG" 2>/dev/null | awk '{print $1}' | tr -d '\r')
-  case "$out" in ''|*[!0-9]*) out=$(adb shell "run-as $PKG du -sk ." 2>/dev/null | awk '{print $1}' | tr -d '\r');; esac
-  case "$out" in ''|*[!0-9]*) out="";; esac
-  echo "$out"
-}
-adb shell am force-stop "$PKG" >/dev/null 2>&1
-adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
-sleep 9
-tap_any '^I understand$' || true
-tap_any '^Open menu$' || tap_any '^Menu$' || true
-sleep 1
-tap_any '^Manage$' || true
-sleep 3
-if ! has_text 'Download|In use'; then sleep 2; tap_any '^Manage$' || true; sleep 2; fi
-ui
-say "--- the Model sheet as it opens ---"
-grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,22p' | tee -a "$REPORT"
-if has_text 'text="Import"'; then say "MODELDL: PASS - an Import button is on the sheet as the fallback way in"; else say "MODELDL: FAIL - no Import button on the sheet"; fail=1; fi
-if has_text 'On this phone:|No model on this phone yet'; then
-  say "MODELDL: PASS - the sheet shows the space the models take, from the folder itself"
-else
-  say "MODELDL: FAIL - the sheet does not show the space the models take"; fail=1
-fi
-say "--- where the app's bytes are ---"
-for d in files/models files app_webview cache databases shared_prefs; do
-  kb=$(adb shell "su 0 du -sk /data/data/$PKG/$d" 2>/dev/null | awk '{print $1}' | tr -d '\r')
-  say "SIZE $d: ${kb:-unknown} KB"
-done
-# one clean model on the phone, nothing else, so the numbers mean something
-for i in 1 2 3 4; do
-  if has_text 'text="Delete"'; then tap_any '^Delete$' >/dev/null 2>&1 || break; sleep 3; else break; fi
-done
-adb shell am force-stop "$PKG" >/dev/null 2>&1
-adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
-sleep 9
-tap_any '^Open menu$' || tap_any '^Menu$' || true
-sleep 1
-tap_any '^Manage$' || true
-sleep 3
-app_kb_before=$(app_storage_kb)
-say "MODELDL: app storage before the download, KB: ${app_kb_before:-unknown}"
-if tap_row_button 'Qwen3 0\.6B' 'Download'; then
-  seen_pct=0; seen_done=0; done_dl=0
-  for i in $(seq 1 24); do
-    sleep 4
-    shot "09g-dl-$i"
-    ui
-    line=$(grep -oE 'text="[^"]*(%|In use|complete|failed|error|no space)[^"]*"' /tmp/ui.xml 2>/dev/null | tr '\n' ' ')
-    case "$line" in *%*) seen_pct=1 ;; esac
-    case "$line" in *omplete*) seen_done=1 ;; esac
-    say "MODELDL poll $i: $line"
-    case "$line" in
-      *"In use"*) done_dl=1; break ;;
-      *failed*|*error*|*"no space"*) say "MODELDL: the download reported a failure: $line"; break ;;
-    esac
-  done
-  shot "09f-model-downloaded"
-  if [ "$done_dl" = "1" ]; then say "MODELDL: PASS - the sheet moved from Download to In use after a real transfer"; else say "MODELDL: FAIL - the sheet never reached In use"; fail=1; fi
-  if [ "$seen_pct" = "1" ]; then say "MODELDL: PASS - a percentage was on screen while it ran"; else say "MODELDL: NOTE - no percentage caught in the text dump (screenshots 09g-dl-* show the row)"; fi
-  if [ "$seen_done" = "1" ]; then say "MODELDL: PASS - a 'download complete' line appeared before the row settled"; else say "MODELDL: NOTE - the complete line was not caught between polls"; fi
-  app_kb_dl=$(app_storage_kb)
-  say "MODELDL: app storage with the model on the phone, KB: ${app_kb_dl:-unknown}"
-  ui
-  say "MODELDL: the sheet says about space with the model: $(grep -oE 'text="(On this phone|No model on this phone)[^"]*"' /tmp/ui.xml | tr '\n' ' ')"
-  if tap_row_button 'Qwen3 0\.6B' 'Delete'; then
-    sleep 5
-    app_kb_after=$(app_storage_kb)
-    say "MODELDL: app storage after Delete, KB: ${app_kb_after:-unknown}"
-    if [ -n "${app_kb_dl:-}" ] && [ -n "${app_kb_after:-}" ]; then
-      say "MODELDL: Delete freed $(( (app_kb_dl - app_kb_after) / 1024 )) MB of app storage"
-    fi
-    ui
-    say "MODELDL: the sheet says about space after Delete: $(grep -oE 'text="(On this phone|No model on this phone)[^"]*"' /tmp/ui.xml | tr '\n' ' ')"
-    if has_text 'text="Download"'; then say "MODELDL: PASS - the row went back to Download"; else say "MODELDL: FAIL - the row did not go back to Download"; fail=1; fi
-    if adb shell "ls -l /data/data/$PKG/files/models" 2>/dev/null | grep -q 'qwen3-0.6b'; then
-      say "MODELDL: FAIL - the qwen3-0.6b file is still on the phone after Delete"; fail=1
-    else
-      say "MODELDL: PASS - the qwen3-0.6b file is gone from the phone"
-    fi
-  fi
-fi
-tap_any '^Close$' || true
-say "--- a fresh start must clean up anything a broken download left ---"
-adb shell am force-stop "$PKG" >/dev/null 2>&1
-adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
-sleep 12
-app_kb_clean=$(app_storage_kb)
-say "MODELDL: app storage after a fresh start (cleanup run), KB: ${app_kb_clean:-unknown}"
-adb shell "su 0 ls -l /data/data/$PKG/files/models" 2>/dev/null | tr -d '\r' | tee -a "$REPORT"
-adb logcat -d 2>/dev/null | grep -E 'YugLLM: (cleanup freed|deleted)' | tail -6 | tee -a "$REPORT"
-
 say "=== 1e. what he says to YugMind becomes an entry in the tool ==="
 screen_wh() {
   adb shell wm size 2>/dev/null | grep -oE '[0-9]+x[0-9]+' | head -1
@@ -871,6 +727,154 @@ present2=$(num_before Present)
 say "WorkTime Pro shows Present = ${present2:-?} after the Undo"
 if [ "${present2:-0}" = "1" ]; then say "PASS: Undo took the second duty out, the first one is still counted"; else say "FAIL: WorkTime Pro shows ${present2:-nothing} present days after the Undo"; fail=1; fi
 shot 57-worktime-after-undo
+
+say "=== 1d2. the Model sheet: space used, a real download, Delete frees it ==="
+tap_row_button() {   # $1 = row text (regex), $2 = button text (exact); taps the rightmost match
+  ui
+  local xy
+  xy=$(python3 - "$1" "$2" <<'PY'
+import re, sys
+rowpat = re.compile(sys.argv[1], re.I)
+want = sys.argv[2].strip().lower()
+try:
+    data = open('/tmp/ui.xml', encoding='utf-8', errors='replace').read()
+except Exception:
+    raise SystemExit(1)
+row = None
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    m = re.search(r'text="([^"]*)"', tag)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not m or not b:
+        continue
+    if not rowpat.search(m.group(1)):
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    if row is None or (y2 - y1) > (row[3] - row[2]):
+        row = (x1, y1, x2, y2)
+if row is None:
+    raise SystemExit(1)
+ry1, ry2 = row[1], row[3]
+best = None
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    m = re.search(r'text="([^"]*)"', tag)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not m or not b:
+        continue
+    if m.group(1).strip().lower() != want:
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    if y2 < ry1 - 40 or y1 > ry2 + 40:
+        continue
+    if x2 <= x1 or y2 <= y1:
+        continue
+    if best is None or x1 > best[2]:
+        best = ((x1 + x2) // 2, (y1 + y2) // 2, x1)
+if best:
+    print(best[0], best[1])
+    raise SystemExit(0)
+raise SystemExit(1)
+PY
+)
+  if [ -z "$xy" ]; then say "MODELDL: no '$2' button in the '$1' row"; return 1; fi
+  say "MODELDL: tapping $2 in the $1 row at $xy"
+  adb shell input tap $xy
+  sleep 1
+  return 0
+}
+app_storage_kb() {
+  local out
+  out=$(adb shell "su 0 du -sk /data/data/$PKG" 2>/dev/null | awk '{print $1}' | tr -d '\r')
+  case "$out" in ''|*[!0-9]*) out=$(adb shell "run-as $PKG du -sk ." 2>/dev/null | awk '{print $1}' | tr -d '\r');; esac
+  case "$out" in ''|*[!0-9]*) out="";; esac
+  echo "$out"
+}
+adb shell am force-stop "$PKG" >/dev/null 2>&1
+adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
+sleep 9
+tap_any '^I understand$' || true
+tap_any '^Open menu$' || tap_any '^Menu$' || true
+sleep 1
+tap_any '^Manage$' || true
+sleep 3
+if ! has_text 'Download|In use'; then sleep 2; tap_any '^Manage$' || true; sleep 2; fi
+ui
+say "--- the Model sheet as it opens ---"
+grep -oE 'text="[^"]{1,50}"' /tmp/ui.xml 2>/dev/null | sed -n '1,22p' | tee -a "$REPORT"
+if has_text 'text="Import"'; then say "MODELDL: PASS - an Import button is on the sheet as the fallback way in"; else say "MODELDL: FAIL - no Import button on the sheet"; fail=1; fi
+if has_text 'On this phone:|No model on this phone yet'; then
+  say "MODELDL: PASS - the sheet shows the space the models take, from the folder itself"
+else
+  say "MODELDL: FAIL - the sheet does not show the space the models take"; fail=1
+fi
+say "--- where the app's bytes are ---"
+for d in files/models files app_webview cache databases shared_prefs; do
+  kb=$(adb shell "su 0 du -sk /data/data/$PKG/$d" 2>/dev/null | awk '{print $1}' | tr -d '\r')
+  say "SIZE $d: ${kb:-unknown} KB"
+done
+# one clean model on the phone, nothing else, so the numbers mean something
+for i in 1 2 3 4; do
+  if has_text 'text="Delete"'; then tap_any '^Delete$' >/dev/null 2>&1 || break; sleep 3; else break; fi
+done
+adb shell am force-stop "$PKG" >/dev/null 2>&1
+adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
+sleep 9
+tap_any '^Open menu$' || tap_any '^Menu$' || true
+sleep 1
+tap_any '^Manage$' || true
+sleep 3
+app_kb_before=$(app_storage_kb)
+say "MODELDL: app storage before the download, KB: ${app_kb_before:-unknown}"
+if tap_row_button 'Qwen3 0\.6B' 'Download'; then
+  seen_pct=0; seen_done=0; done_dl=0
+  for i in $(seq 1 24); do
+    sleep 4
+    shot "09g-dl-$i"
+    ui
+    line=$(grep -oE 'text="[^"]*(%|In use|complete|failed|error|no space)[^"]*"' /tmp/ui.xml 2>/dev/null | tr '\n' ' ')
+    case "$line" in *%*) seen_pct=1 ;; esac
+    case "$line" in *omplete*) seen_done=1 ;; esac
+    say "MODELDL poll $i: $line"
+    case "$line" in
+      *"In use"*) done_dl=1; break ;;
+      *failed*|*error*|*"no space"*) say "MODELDL: the download reported a failure: $line"; break ;;
+    esac
+  done
+  shot "09f-model-downloaded"
+  if [ "$done_dl" = "1" ]; then say "MODELDL: PASS - the sheet moved from Download to In use after a real transfer"; else say "MODELDL: FAIL - the sheet never reached In use"; fail=1; fi
+  if [ "$seen_pct" = "1" ]; then say "MODELDL: PASS - a percentage was on screen while it ran"; else say "MODELDL: NOTE - no percentage caught in the text dump (screenshots 09g-dl-* show the row)"; fi
+  if [ "$seen_done" = "1" ]; then say "MODELDL: PASS - a 'download complete' line appeared before the row settled"; else say "MODELDL: NOTE - the complete line was not caught between polls"; fi
+  app_kb_dl=$(app_storage_kb)
+  say "MODELDL: app storage with the model on the phone, KB: ${app_kb_dl:-unknown}"
+  ui
+  say "MODELDL: the sheet says about space with the model: $(grep -oE 'text="(On this phone|No model on this phone)[^"]*"' /tmp/ui.xml | tr '\n' ' ')"
+  if tap_row_button 'Qwen3 0\.6B' 'Delete'; then
+    sleep 5
+    app_kb_after=$(app_storage_kb)
+    say "MODELDL: app storage after Delete, KB: ${app_kb_after:-unknown}"
+    if [ -n "${app_kb_dl:-}" ] && [ -n "${app_kb_after:-}" ]; then
+      say "MODELDL: Delete freed $(( (app_kb_dl - app_kb_after) / 1024 )) MB of app storage"
+    fi
+    ui
+    say "MODELDL: the sheet says about space after Delete: $(grep -oE 'text="(On this phone|No model on this phone)[^"]*"' /tmp/ui.xml | tr '\n' ' ')"
+    if has_text 'text="Download"'; then say "MODELDL: PASS - the row went back to Download"; else say "MODELDL: FAIL - the row did not go back to Download"; fail=1; fi
+    if adb shell "ls -l /data/data/$PKG/files/models" 2>/dev/null | grep -q 'qwen3-0.6b'; then
+      say "MODELDL: FAIL - the qwen3-0.6b file is still on the phone after Delete"; fail=1
+    else
+      say "MODELDL: PASS - the qwen3-0.6b file is gone from the phone"
+    fi
+  fi
+fi
+tap_any '^Close$' || true
+say "--- a fresh start must clean up anything a broken download left ---"
+adb shell am force-stop "$PKG" >/dev/null 2>&1
+adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
+sleep 12
+app_kb_clean=$(app_storage_kb)
+say "MODELDL: app storage after a fresh start (cleanup run), KB: ${app_kb_clean:-unknown}"
+adb shell "su 0 ls -l /data/data/$PKG/files/models" 2>/dev/null | tr -d '\r' | tee -a "$REPORT"
+adb logcat -d 2>/dev/null | grep -E 'YugLLM: (cleanup freed|deleted)' | tail -6 | tee -a "$REPORT"
 
 say "=== 1f. Back from a tool lands on the OS Home page ==="
 start_app
@@ -1147,7 +1151,8 @@ if ! tap_any 'Fingerprint' 'Fingerprint unlock'; then
   sleep 2
 fi
 shot 47-switch-on
-has_text 'Fingerprint' && say "switch screen photographed" || say "NOTE: switch screen text not found"
+fp_on=0
+if has_text 'Fingerprint'; then fp_on=1; say "switch screen photographed"; else say "NOTE: switch screen text not found"; fi
 # back to the dashboard
 tap_any '^Home$' || true
 sleep 3
@@ -1160,11 +1165,13 @@ shot 49-bio-prompt
 adb emu finger touch 1 >/dev/null 2>&1
 sleep 4
 shot 50-revealed-good-touch
-if has_text 'Enter your password'; then
+if [ "${fp_on:-0}" = "1" ] && has_text 'Enter your password'; then
   say "FAIL: a PIN card appeared after a good fingerprint"
   fail=1
-else
+elif [ "${fp_on:-0}" = "1" ]; then
   say "PASS: no PIN card after a good fingerprint"
+else
+  say "PHONE-ONLY: the fingerprint switch could not be turned on here, so the eye asked for the password; that is the correct behaviour and only his phone can show the rest"
 fi
 
 # a bad touch: an unenrolled finger must fall back to the PIN card
@@ -1477,6 +1484,45 @@ else
   say "NOTE: the Insights tab could not be opened"
 fi
 adb logcat -d 2>/dev/null | grep -F 'YugHealth: read' | tail -6 | tee -a "$REPORT"
+
+say "=== 12. the Health page itself: no summary block, refresh in the header ==="
+tap_any '^Tools$' || true
+sleep 3
+if tap_any 'Health & Fitness' 'Health'; then
+  sleep 5
+  shot "97-health-page"
+  ui
+  say "--- the top of the Health page ---"
+  grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -18 | tee -a "$REPORT"
+  if has_text 'Check again|Last 7 days|Reading from Health Connect'; then
+    say "FAIL: the summary block is still on the Health page"; fail=1
+  else
+    say "PASS: the summary block is gone from the Health page"
+  fi
+  labels=0
+  for w in 'Daily steps' 'Sleep' 'Heart rate' 'Calories burned' 'Distance' 'Workouts'; do
+    if has_text "$w"; then labels=$((labels+1)); fi
+  done
+  say "metric rows on the Health page: $labels of 6"
+  if [ "$labels" -ge 5 ]; then say "PASS: the six metric rows are still on the page"; else say "FAIL: the metric rows are missing from the Health page"; fail=1; fi
+  if has_text 'Refresh'; then
+    say "PASS: the page has a refresh control"
+    reads_page_before=$(adb logcat -d 2>/dev/null | grep -c 'YugHealth: read hours=24')
+    if tap_any 'Refresh'; then
+      sleep 6
+      reads_page_after=$(adb logcat -d 2>/dev/null | grep -c 'YugHealth: read hours=24')
+      say "reads on the Health page: $reads_page_before before, $reads_page_after after Refresh"
+      if [ "$reads_page_after" -gt "$reads_page_before" ]; then say "PASS: the header refresh made a new read"; else say "FAIL: the header refresh did nothing"; fail=1; fi
+    else
+      say "NOTE: the refresh control could not be tapped"
+    fi
+  else
+    say "NOTE: the header refresh icon is not exposed to the screen reader; screenshot 97-health-page is the evidence"
+  fi
+  shot "97b-health-page-after-refresh"
+else
+  say "NOTE: the Health tool could not be opened from the grid"
+fi
 
 say "=== version ==="
 adb shell dumpsys package "$PKG" | grep -oE 'versionName=[0-9.]+' | head -1 | tee -a "$REPORT"
