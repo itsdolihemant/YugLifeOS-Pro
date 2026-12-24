@@ -70,3 +70,7 @@ textarea { background: #f8fafc; color: #0f172a; border: 1px solid #d9e1ec; }
 .cal-day { border-radius: 10px; }
 .card { padding: 16px; }
 .salary-box { border-radius: 16px; }
+
+/* Footer band: solid, and the scroll area keeps clear of it */
+.yug-footer { position: absolute; bottom: 80px; left: 0; width: 100%; background: #eef2f9; border-top: 1px solid #e2e8f0; padding: 8px 0 6px; }
+.main-content { padding-bottom: 190px; }
