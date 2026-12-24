@@ -1,0 +1,74 @@
+name: coff-213 C-off in WorkTime Pro
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/coff-213.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add the Comp Off (C-Off) status to WorkTime Pro
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('site/worktime-pro/index.html')
+          s = p.read_text()
+
+          def rep(s, old, new, n=1):
+              c = s.count(old)
+              assert c == n, (old[:60], c)
+              return s.replace(old, new)
+
+          s = rep(s, ".st-WO { background: rgba(234, 179, 8, 0.2); color: #facc15; }",
+                  ".st-WO { background: rgba(234, 179, 8, 0.2); color: #facc15; }\n        .st-CO { background: rgba(20, 184, 166, 0.2); color: #2dd4bf; }")
+          s = rep(s, '<option value="SL">Sick Leave (SL)</option>',
+                  '<option value="SL">Sick Leave (SL)</option>\n                                <option value="CO">Comp Off (C-Off)</option>')
+          s = rep(s, "'SL':'Sick Leave' };", "'SL':'Sick Leave', 'CO':'Comp Off' };")
+          s = rep(s, "                    else if(r.status==='A') {\n                        stats.a++; cls = 'st-A';\n                    } ",
+                  "                    else if(r.status==='CO') {\n                        stats.payDays++; cls = 'st-CO';\n                    } \n                    else if(r.status==='A') {\n                        stats.a++; cls = 'st-A';\n                    } ")
+          s = rep(s, "if(['A','CL','EL','SL'].includes(st))", "if(['A','CL','EL','SL','CO'].includes(st))", 2)
+          s = rep(s, "if (['P','HD','CL','EL','SL'].includes(r.status)) return true;",
+                  "if (['P','HD','CL','EL','SL','CO'].includes(r.status)) return true;")
+          s = rep(s, "let payDays=0, holiday=0, otHrs=0, cCL=0, cEL=0, cSL=0;",
+                  "let payDays=0, holiday=0, otHrs=0, cCL=0, cEL=0, cSL=0, cCO=0;")
+          s = rep(s, "                    if(r.status==='SL') { cSL++; payDays++; }",
+                  "                    if(r.status==='SL') { cSL++; payDays++; }\n                    if(r.status==='CO') { cCO++; payDays++; }")
+          if "[`S.L.: ${cSL}`" in s:
+              s = rep(s, "                    [`S.L.: ${cSL}`, `SPLALL. : 0`, ``, ``, ``],",
+                      "                    [`S.L.: ${cSL}`, `SPLALL. : 0`, ``, ``, ``],\n                    [`C.OFF: ${cCO}`, ``, ``, ``, ``],")
+          else:
+              s = rep(s, "                ['Sick Leave', String(cSL)],",
+                      "                ['Sick Leave', String(cSL)],\n                ...(cCO ? [['Comp Off', String(cCO)]] : []),")
+          s = rep(s, '<span style="color:#c084fc">\u25cf H</span>',
+                  '<span style="color:#c084fc">\u25cf H</span>\n                            <span style="color:#2dd4bf">\u25cf C-OFF</span>')
+          p.write_text(s)
+          print('patched, %d bytes' % len(s))
+
+          PY
+
+      - name: Bump the version to 2.1.3
+        run: |
+          sed -i 's/versionName "2.1.2"/versionName "2.1.3"/; s/versionCode 13/versionCode 14/' android/app/build.gradle
+          sed -i 's/2\\.1\\.2/2.1.3/g' .github/workflows/build-pro-apk.yml
+          grep -n 'versionName\|versionCode' android/app/build.gradle
+
+      - name: Commit and push
+        run: |
+          git config user.name itsdolihemant
+          git config user.email itsdolihemant@users.noreply.github.com
+          git add -A
+          git commit -m "WorkTime Pro: Comp Off (C-Off) day status; version 2.1.3"
+          git push
+
+      - name: Start the 2.1.3 APK build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 5
+          gh workflow run build-pro-apk.yml --ref main
