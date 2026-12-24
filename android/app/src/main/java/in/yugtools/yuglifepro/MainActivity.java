@@ -158,6 +158,7 @@ public class MainActivity extends AppCompatActivity {
                 view.evaluateJavascript(
                         "requestAnimationFrame(function(){document.title=document.title;});", null);
                 view.postOnAnimation(() -> reveal("page finished"));
+                showUpdateNoticeOnce();
             }
 
             @Override
@@ -731,6 +732,25 @@ public class MainActivity extends AppCompatActivity {
             Log.i(TAG, "version code " + now + ", last " + last + ", first open after update " + firstOpenAfterUpdate);
         } catch (Exception e) {
             Log.w(TAG, "version check: " + e);
+        }
+    }
+
+    /**
+     * The one short line after an update.
+     *
+     * It used to be a bar the page drew over itself. The page logged that the bar existed, but it
+     * never appeared on the phone's screen, so he never saw it. Android's own toast is drawn by
+     * the system above the app: it cannot be covered by the page and it needs no layout.
+     * Once per launch, and only when the phone ran an older version before this one.
+     */
+    private void showUpdateNoticeOnce() {
+        if (!updateNoticeOwed) return;
+        updateNoticeOwed = false;
+        try {
+            android.widget.Toast.makeText(this, "New version installed.", android.widget.Toast.LENGTH_LONG).show();
+            Log.i(TAG, "update notice shown");
+        } catch (Exception e) {
+            Log.w(TAG, "update notice: " + e);
         }
     }
 
