@@ -1,0 +1,98 @@
+name: os 2.1.6
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/fix216.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the 2.1.6 fixes
+        run: |
+          python3 - <<'PY'
+          import pathlib
+
+          CSS = '''
+          /* 2.1.6: readable hero text, tinted cards, subtle animated card edge, roomier labels */
+          .salary-box { color: #ffffff; }
+          .salary-label, .salary-sub { color: rgba(255, 255, 255, 0.95); }
+          .salary-val { color: #ffffff; text-shadow: 0 2px 10px rgba(15, 23, 42, 0.25); }
+          .card {
+              border: 1px solid transparent;
+              background:
+                  linear-gradient(180deg, #ffffff 0%, #f6f8ff 100%) padding-box,
+                  linear-gradient(115deg, #c7d2fe, #a5b4fc, #bae6fd, #ddd6fe, #c7d2fe) border-box;
+              background-size: auto, 300% 300%;
+              animation: cardEdge 12s ease-in-out infinite;
+          }
+          @keyframes cardEdge {
+              0% { background-position: 0% 50%, 0% 50%; }
+              50% { background-position: 0% 50%, 100% 50%; }
+              100% { background-position: 0% 50%, 0% 50%; }
+          }
+          .stat-item, .leave-card { background: #eef2ff; border-color: #e0e7ff; }
+          .form-label { display: block; font-size: 0.8rem; line-height: 1.45; margin: 0 0 8px; padding-top: 2px; color: #475569; }
+          .form-group { margin-bottom: 16px; }
+          .form-control { margin-top: 0; }
+          '''
+
+          def rep(s, old, new, n=1):
+              c = s.count(old)
+              assert c == n, ('COUNT %d != %d for %r' % (c, n, old[:70]))
+              return s.replace(old, new)
+
+          c = pathlib.Path('site/worktime-pro/light.css')
+          cs = c.read_text()
+          if '2.1.6:' not in cs:
+              cs = cs.rstrip() + '\n' + CSS
+          c.write_text(cs)
+
+          p = pathlib.Path('site/worktime-pro/index.html')
+          s = p.read_text()
+          s = rep(s, '<span>OT: +\u20b9<span id="dashOTAmt">0</span></span>',
+                  '<span id="heroOT">OT: +\u20b9<span id="dashOTAmt">0</span></span>')
+          s = rep(s, '<div class="stat-item"><div class="stat-num" style="color:#60a5fa" id="cnt-OT">0h</div><div class="stat-txt">Overtime</div></div>',
+                  '<div class="stat-item" id="statOT"><div class="stat-num" style="color:#60a5fa" id="cnt-OT">0h</div><div class="stat-txt">Overtime</div></div>')
+          s = rep(s, "            const coffTile = document.getElementById('statCoff');",
+                  "            const heroOT = document.getElementById('heroOT');\n"
+                  "            if(heroOT) heroOT.style.display = coffOn ? 'none' : '';\n"
+                  "            const otTile = document.getElementById('statOT');\n"
+                  "            if(otTile) otTile.style.display = coffOn ? 'none' : '';\n"
+                  "            const coffTile = document.getElementById('statCoff');")
+          p.write_text(s)
+          print('css %d, html %d' % (len(cs), len(s)))
+
+          PY
+
+      - name: Version 2.1.6
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path('android/app/build.gradle')
+          s = p.read_text()
+          m = re.search(r'versionCode (\d+)', s)
+          vc = int(m.group(1)) + 1
+          s = re.sub(r'versionCode \d+', 'versionCode %d' % vc, s, count=1)
+          s = re.sub(r'versionName "[^"]*"', 'versionName "2.1.6"', s, count=1)
+          p.write_text(s)
+          print([l.strip() for l in s.split('\n') if 'versionName' in l or 'versionCode' in l])
+
+          PY
+
+      - name: Commit and rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name itsdolihemant
+          git config user.email itsdolihemant@users.noreply.github.com
+          git add -A
+          git commit -m "WorkTime Pro: hero text, card look, no OT in C-Off mode, label spacing; 2.1.6"
+          git push
+          sleep 5
+          gh workflow run build-pro-apk.yml --ref main
