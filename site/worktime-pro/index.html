@@ -275,7 +275,7 @@
                         <div class="salary-label">Estimated Net Salary (<span id="dispHeaderUsername">User</span>)</div>
                         <div class="salary-val" id="dashSal">₹0</div>
                         <div class="salary-sub">
-                            <span>OT: +₹<span id="dashOTAmt">0</span></span>
+                            <span id="heroOT">OT: +₹<span id="dashOTAmt">0</span></span>
                             <span>Paid Days: <span id="cnt-TotalPaid">0</span></span>
                         </div>
                     </div>
@@ -288,7 +288,7 @@
 
                     <div class="stats-grid">
                         <div class="stat-item"><div class="stat-num" style="color: #4ade80;" id="cnt-P">0</div><div class="stat-txt">Present</div></div>
-                        <div class="stat-item"><div class="stat-num" style="color:#60a5fa" id="cnt-OT">0h</div><div class="stat-txt">Overtime</div></div>
+                        <div class="stat-item" id="statOT"><div class="stat-num" style="color:#60a5fa" id="cnt-OT">0h</div><div class="stat-txt">Overtime</div></div>
                         <div class="stat-item"><div class="stat-num" style="color: var(--warning);" id="cnt-L">0</div><div class="stat-txt">Leaves</div></div>
                         <div class="stat-item"><div class="stat-num" style="color: var(--danger);" id="cnt-A">0</div><div class="stat-txt">Absent</div></div>
                         <div class="stat-item" id="statCoff" style="display:none"><div class="stat-num" style="color:#2dd4bf" id="cnt-COFF">0h</div><div class="stat-txt">C-Off</div></div>
@@ -833,6 +833,10 @@
             document.getElementById('cnt-L').innerText = stats.l;
             document.getElementById('cnt-A').innerText = stats.a;
             document.getElementById('cnt-OT').innerText = stats.otHrs.toFixed(1)+'h';
+            const heroOT = document.getElementById('heroOT');
+            if(heroOT) heroOT.style.display = coffOn ? 'none' : '';
+            const otTile = document.getElementById('statOT');
+            if(otTile) otTile.style.display = coffOn ? 'none' : '';
             const coffTile = document.getElementById('statCoff');
             if(coffTile) {
                 coffTile.style.display = coffOn ? 'block' : 'none';
