@@ -1,0 +1,56 @@
+name: fix213 names and restore 2.1.2
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/fix-213b.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put the real 2.1.2 APK back on its release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -x
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17755739943/zip > /tmp/a.zip
+          ls -l /tmp/a.zip
+          mkdir -p /tmp/old && cd /tmp/old && unzip -o -q /tmp/a.zip && ls
+          apk=$(ls *.apk | head -1)
+          echo "artifact apk: $apk"
+          unzip -p "$apk" AndroidManifest.xml | strings -e l | grep -E '^2\.1\.[0-9]$' || true
+          cp "$apk" yuglifeos-pro-2.1.2.apk
+          sha256sum yuglifeos-pro-2.1.2.apk
+          gh release upload yuglifeos-pro-v2.1.2 yuglifeos-pro-2.1.2.apk --clobber
+
+      - name: Name the build 2.1.3 in the build workflow
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('.github/workflows/build-pro-apk.yml')
+          s = p.read_text()
+          for a, b in (('yuglifeos-pro-2.1.2.apk', 'yuglifeos-pro-2.1.3.apk'),
+                       ('yuglifeos-pro-v2.1.2', 'yuglifeos-pro-v2.1.3'),
+                       ('YugLife OS Pro 2.1.2', 'YugLife OS Pro 2.1.3')):
+              s = s.replace(a, b)
+          p.write_text(s)
+          print([l for l in s.split('\n') if '2.1.3' in l][:6])
+          PY
+
+      - name: Commit and start the clean 2.1.3 build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name itsdolihemant
+          git config user.email itsdolihemant@users.noreply.github.com
+          git add -A
+          git commit -m "Build workflow: publish as 2.1.3" || true
+          git push || true
+          sleep 5
+          gh workflow run build-pro-apk.yml --ref main
