@@ -1,0 +1,72 @@
+/* WorkTime Pro - light theme. Look only: no layout, data or calculation changes. */
+:root {
+  --primary: #4f46e5;
+  --bg-dark: #f5f7fb;
+  --bg-card: #ffffff;
+  --card-bg: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --border: #e6ebf3;
+  --gradient: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+}
+body, .page-wrapper, .app-container { background: #eef2f9; color: #0f172a; }
+.app-container { box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); }
+.app-header { background: #ffffff; border-bottom: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(16,24,40,0.06); }
+.brand { color: #4f46e5; }
+.hamburger { color: #334155; }
+.header-mode-badge { background: #eef2ff; border-color: #c7d2fe; color: #4338ca; }
+.header-mode-badge:hover { background: #4f46e5; color: #ffffff; }
+.side-nav { background: #ffffff; border-right: 1px solid #e9eef6; box-shadow: 6px 0 24px rgba(15,23,42,0.10); }
+.nav-list li { color: #334155; border-bottom: 1px solid #f1f5f9; }
+.nav-list li:hover { background: #f8fafc; color: #0f172a; }
+.nav-list li span.icon { color: #4f46e5; }
+.side-overlay { background: rgba(15,23,42,0.35); }
+.main-content { background: #eef2f9; }
+.bottom-nav { background: #ffffff; border-top: 1px solid #e2e8f0; box-shadow: 0 -2px 12px rgba(16,24,40,0.06); }
+.nav-item { color: #94a3b8; }
+.nav-item.active { color: #4f46e5; }
+.yug-footer { background: linear-gradient(to top, #eef2f9, rgba(238,242,249,0)); }
+.card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,24,40,0.04), 0 10px 24px -16px rgba(16,24,40,0.25); }
+.card-title { color: #0f172a; }
+.card-header { border-bottom: 1px solid #eef2f7; }
+.salary-box { box-shadow: 0 8px 20px rgba(79,70,229,0.22); }
+.stat-item, .leave-card { background: #f1f5fb; border: 1px solid #e8eef7; }
+.stat-txt, .leave-card small { color: #64748b; }
+.leave-card strong { color: #2563eb; }
+#cnt-P { color: #16a34a !important; }
+#cnt-OT { color: #2563eb !important; }
+#cnt-L { color: #b45309 !important; }
+#cnt-A { color: #dc2626 !important; }
+#cnt-COFF { color: #0f766e !important; }
+.cal-head { color: #94a3b8; }
+.cal-day { background: #f1f5fb; color: #334155; border: 1px solid #e8eef7; }
+.cal-day.today { border-color: #4f46e5; }
+.st-P { background: #dcfce7; color: #15803d; }
+.st-A { background: #fee2e2; color: #b91c1c; }
+.st-HD { background: #dbeafe; color: #1d4ed8; }
+.st-L, .st-WO { background: #fef3c7; color: #b45309; }
+.st-H { background: #f3e8ff; color: #7e22ce; }
+.st-CO { background: #ccfbf1; color: #0f766e; }
+.form-label { color: #475569; }
+.form-control { background: #ffffff; border: 1px solid #d9e1ec; color: #0f172a; }
+.form-control::placeholder { color: #94a3b8; }
+.form-control:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+select.form-control { background-color: #ffffff; color: #0f172a; }
+.btn-outline { background: #ffffff; border: 1px solid #d9e1ec; color: #334155; }
+.btn-danger { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.modal { background: rgba(15,23,42,0.45); }
+.modal-box { background: #ffffff; box-shadow: 0 20px 50px rgba(15,23,42,0.25); }
+textarea { background: #f8fafc; color: #0f172a; border: 1px solid #d9e1ec; }
+.template-option-card { background: #ffffff; border: 1px solid #e2e8f0; }
+.template-option-card:hover, .template-option-card.selected { border-color: #4f46e5; background: #eef2ff; }
+.shift-label, .credit-label { color: #64748b; }
+.switch .slider { background: #cbd5e1; }
+.ygseo-wrap { color: #475569 !important; }
+.ygseo-wrap h2, .ygseo-faq summary { color: #0f172a !important; }
+.ygseo-faq details { border-color: #e2e8f0 !important; background: #ffffff !important; }
+
+.stats-grid { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
+.stat-item, .leave-card { border-radius: 12px; }
+.cal-day { border-radius: 10px; }
+.card { padding: 16px; }
+.salary-box { border-radius: 16px; }
