@@ -96,3 +96,7 @@ textarea { background: #f8fafc; color: #0f172a; border: 1px solid #d9e1ec; }
 .form-label { display: block; font-size: 0.8rem; line-height: 1.45; margin: 0 0 8px; padding-top: 2px; color: #475569; }
 .form-group { margin-bottom: 16px; }
 .form-control { margin-top: 0; }
+
+/* 2.1.6b: a touch more colour in the cards */
+.card { background: linear-gradient(180deg, #ffffff 0%, #eef2ff 100%) padding-box, linear-gradient(115deg, #c7d2fe, #a5b4fc, #bae6fd, #ddd6fe, #c7d2fe) border-box; background-size: auto, 300% 300%; }
+.stat-item, .leave-card { background: #e6ecff; border-color: #dbe3ff; }
