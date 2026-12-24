@@ -100,3 +100,38 @@ textarea { background: #f8fafc; color: #0f172a; border: 1px solid #d9e1ec; }
 /* 2.1.6b: a touch more colour in the cards */
 .card { background: linear-gradient(180deg, #ffffff 0%, #eef2ff 100%) padding-box, linear-gradient(115deg, #c7d2fe, #a5b4fc, #bae6fd, #ddd6fe, #c7d2fe) border-box; background-size: auto, 300% 300%; }
 .stat-item, .leave-card { background: #e6ecff; border-color: #dbe3ff; }
+
+/* 2.1.6c: the card edge speaks the same language as the OS home cards: one thin ring,
+   a slow hue drift, and nothing else moving. */
+.card {
+    border: 1px solid transparent;
+    background: linear-gradient(180deg, #ffffff 0%, #eef2ff 100%);
+    background-size: auto;
+    animation: none;
+    position: relative;
+    isolation: isolate;
+}
+.card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.4px;
+    background: conic-gradient(from 210deg, #60a5fa, #34d399, #a78bfa, #fbbf24, #60a5fa);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 0.5;
+    pointer-events: none;
+    z-index: -1;
+    animation: cardhue 16s linear infinite;
+    will-change: filter;
+}
+@keyframes cardhue {
+    from { filter: hue-rotate(0deg); }
+    to { filter: hue-rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .card::before { animation: none; opacity: 0.42; }
+}
