@@ -435,10 +435,6 @@
                                 <label class="form-label">Lunch Deduction Time (Hours)</label>
                                 <input type="number" step="0.25" min="0" id="pCoffLunchTime" class="form-control" value="0.5" oninput="updateCoffCalc()">
                             </div>
-                            <div id="coffCalc" style="margin-top:8px; font-size:0.85rem; color:var(--primary); font-weight:700;">C-Off rule: 1 C-Off for every 0 h worked after duty</div>
-                            <div style="font-size:0.72rem; color:var(--text-muted); line-height:1.5; margin-top:6px;">
-                                C-Off is a count, not hours. After the duty hours, every full C-Off block of extra work earns 1 C-Off, rounded down: 6 extra hours is 1, 11 is still 1, 12 is 2. Lunch comes off the worked hours first. Overtime is not calculated while C-Off Mode is on.
-                            </div>
                         </div>
                     </div>
 
@@ -574,10 +570,10 @@
             data: {
                 template: 'advance',
                 profile: { 
-                    comp:'YugTools', addr:'Clouds', name:'Gaurav', father:'', id:'001', desg:'Developer', dept:'IT', uan:'', pfno:'', join:'', bank:'',
+                    comp:'YugTools', addr:'Clouds', name:'Yug', father:'', id:'001', desg:'Developer', dept:'IT', uan:'', pfno:'', join:'', bank:'',
                     basic: 13000, gross: 28000, duty: 8, lunchDur: 0.5, otBasis: 'GROSS'
                 },
-                leaves: { cl:5, el:10, sl:5 },
+                leaves: { cl:0, el:0, sl:0 },
                 attendance: {}
             },
             viewDate: new Date()
@@ -600,6 +596,13 @@
                 }
             }
             if(!app.data.template) app.data.template = 'advance';
+            if(app.data.profile && app.data.profile.name === 'Gaurav') { app.data.profile.name = 'Yug'; saveData(); }
+            if(!app.data.leavesReset) {
+                const L0 = app.data.leaves || {};
+                if(Number(L0.cl) === 5 && Number(L0.el) === 10 && Number(L0.sl) === 5) app.data.leaves = { cl:0, el:0, sl:0 };
+                app.data.leavesReset = true;
+                saveData();
+            }
             document.getElementById('dispHeaderUsername').innerText = app.data.profile.name || 'User';
         }
 
@@ -652,7 +655,8 @@
             
             if(type === 'about') {
                 title = "About Us";
-                content = "WorkTime Pro is an advanced, 100% offline attendance and salary management tool designed for employees.";
+                content = "WorkTime Pro is an advanced, 100% offline attendance and salary management tool designed for employees."
+                    + "<br><br><b>C-Off Mode:</b> after the duty hours, every full C-Off block of extra work earns 1 C-Off, rounded down. A day marked Comp Off (C-Off) uses 1 C-Off from the running balance. Overtime is not calculated while C-Off Mode is on.";
             } else if(type === 'privacy') {
                 title = "Privacy Policy";
                 content = "This application operates completely offline. All data is stored locally on your device's internal storage.";
@@ -782,13 +786,8 @@
                 let cls = '';
 
                 if (r) {
-                    const extraHrs = (typeof r.coffExtra === 'number') ? r.coffExtra : (r.ot || 0);
                     dayOT = r.ot || 0;
-                    if(coffOn) {
-                        dayOT = 0;
-                        const coffTh = parseFloat(app.data.profile.coffHours) || 0;
-                        if(coffTh > 0 && (r.status==='P' || r.status==='HD')) stats.coffCount += Math.floor(extraHrs / coffTh);
-                    }
+                    if(coffOn) dayOT = 0;
                     if(r.status==='P' || r.status==='HD') {
                         const val = r.status==='HD'?0.5:1;
                         stats.p += val; stats.payDays += val;
@@ -805,9 +804,7 @@
                         stats.a++; cls = 'st-A';
                     } 
                     else if(r.status==='H' || r.status==='WO') {
-                        if(checkPrevDayPaid(dateKey)) {
-                            stats.h++; stats.payDays++;
-                        }
+                        if(checkPrevDayPaid(dateKey)) stats.payDays++;
                         cls = r.status==='H'?'st-H':'st-WO';
                     }
                 }
@@ -816,6 +813,8 @@
                 const otDisplay = dayOT > 0 ? `<div class="ot-badge">+${dayOT}h</div>` : '';
                 grid.innerHTML += `<div class="cal-day ${cls}" onclick="showDateDetails('${dateKey}')"><b>${d}</b>${otDisplay}</div>`;
             }
+
+            stats.coffBalance = coffLedger().balance;
 
             const prof = app.data.profile;
             const gross = parseFloat(prof.gross) || 0;
@@ -844,7 +843,7 @@
             const coffTile = document.getElementById('statCoff');
             if(coffTile) {
                 coffTile.style.display = coffOn ? 'block' : 'none';
-                if(coffOn) document.getElementById('cnt-COFF').innerText = String(stats.coffCount || 0);
+                if(coffOn) document.getElementById('cnt-COFF').innerText = String(stats.coffBalance || 0);
             }
         }
 
@@ -1019,6 +1018,24 @@
         function isCoffMode() {
             const v = app.data.profile.coffMode;
             return v === true || v === 'true';
+        }
+
+        // C-Off is a running balance: earned from extra work after duty, minus the days
+        // marked Comp Off (C-Off). It counts every month, not only the one on screen.
+        function coffLedger() {
+            const th = parseFloat(app.data.profile.coffHours) || 0;
+            const att = app.data.attendance || {};
+            let earned = 0, used = 0;
+            Object.keys(att).forEach(function(k) {
+                const r = att[k];
+                if(!r) return;
+                if(r.status === 'CO') { used += 1; return; }
+                if(th > 0 && (r.status === 'P' || r.status === 'HD')) {
+                    const extra = (typeof r.coffExtra === 'number') ? r.coffExtra : (r.ot || 0);
+                    earned += Math.floor(extra / th);
+                }
+            });
+            return { earned: earned, used: used, balance: earned - used };
         }
 
         function loadProfileUI() {

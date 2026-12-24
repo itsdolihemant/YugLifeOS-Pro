@@ -1059,10 +1059,23 @@
         for (var u = 0, p = 0, h = 1; h <= l; h++) {
             var v = r + "-" + String(h).padStart(2, "0"), m = a[v];
             if (!m) continue;
-            var dOT = Number(m.ot) || 0, exOT = "number" == typeof m.coffExtra ? m.coffExtra : dOT;
-            coffOn && (dOT = 0, ch > 0 && ("P" !== m.status && "HD" !== m.status || (coff += Math.floor(exOT / ch))));
+            var dOT = Number(m.ot) || 0;
+            coffOn && (dOT = 0);
             p += dOT;
             "P" === m.status || "HD" === m.status ? u += "HD" === m.status ? .5 : 1 : "CO" === m.status || c[m.status] ? u += 1 : "H" !== m.status && "WO" !== m.status || !d(v) || (u += 1);
+        }
+        if (coffOn && ch > 0) {
+            var earned = 0, used = 0;
+            Object.keys(a).forEach(function(k) {
+                var r2 = a[k];
+                if (!r2) return;
+                if ("CO" === r2.status) { used += 1; return; }
+                if ("P" === r2.status || "HD" === r2.status) {
+                    var ex = "number" == typeof r2.coffExtra ? r2.coffExtra : (Number(r2.ot) || 0);
+                    earned += Math.floor(ex / ch);
+                }
+            });
+            coff = earned - used;
         }
         var g = parseFloat(n.gross) || 0, f = parseFloat(n.basic) || 0, b = "BASIC" === n.otBasis ? f : g, y = g / l, k = Math.floor(parseFloat(n.duty) || 0), w = k > 0 ? b / l / k : 0, x = Math.round(u * y), S = Math.round(p * w);
         return {
