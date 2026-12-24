@@ -284,6 +284,7 @@
                         <div class="stat-item"><div class="stat-num" style="color:#60a5fa" id="cnt-OT">0h</div><div class="stat-txt">Overtime</div></div>
                         <div class="stat-item"><div class="stat-num" style="color: var(--warning);" id="cnt-L">0</div><div class="stat-txt">Leaves</div></div>
                         <div class="stat-item"><div class="stat-num" style="color: var(--danger);" id="cnt-A">0</div><div class="stat-txt">Absent</div></div>
+                        <div class="stat-item" id="statCoff" style="display:none"><div class="stat-num" style="color:#2dd4bf" id="cnt-COFF">0h</div><div class="stat-txt">C-Off</div></div>
                     </div>
 
                     <div class="card">
@@ -405,6 +406,32 @@
                                 <option value="GROSS">Gross Salary (Recommended)</option>
                                 <option value="BASIC">Basic Salary</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">C-Off Mode (Staff)</span></div>
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                            <label class="form-label" style="margin:0">C-Off Mode</label>
+                            <input type="checkbox" id="pCoffMode" onchange="toggleCoffSettings()" style="width:24px;height:24px;accent-color:var(--primary)">
+                        </div>
+                        <div id="coffSettings" style="display:none">
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+                                <div class="form-group"><label class="form-label">Duty Hours</label><input type="number" step="0.5" min="0" id="pCoffDuty" class="form-control" value="8" oninput="updateCoffCalc()"></div>
+                                <div class="form-group"><label class="form-label">C-Off Hours</label><input type="number" step="0.5" min="0" id="pCoffHours" class="form-control" value="0" oninput="updateCoffCalc()"></div>
+                            </div>
+                            <div style="display:flex; align-items:center; justify-content:space-between; margin:6px 0 8px;">
+                                <label class="form-label" style="margin:0">Lunch Deduction</label>
+                                <input type="checkbox" id="pCoffLunch" onchange="toggleCoffSettings()" style="width:24px;height:24px;accent-color:var(--primary)">
+                            </div>
+                            <div class="form-group" id="coffLunchBox" style="display:none">
+                                <label class="form-label">Lunch Deduction Time (Hours)</label>
+                                <input type="number" step="0.25" min="0" id="pCoffLunchTime" class="form-control" value="0.5" oninput="updateCoffCalc()">
+                            </div>
+                            <div id="coffCalc" style="margin-top:8px; font-size:0.85rem; color:var(--primary); font-weight:700;">Daily paid hours: 8</div>
+                            <div style="font-size:0.72rem; color:var(--text-muted); line-height:1.5; margin-top:6px;">
+                                Daily paid hours = Duty Hours - C-Off Hours - Lunch (if on). Overtime is not calculated while C-Off Mode is on.
+                            </div>
                         </div>
                     </div>
 
@@ -738,7 +765,8 @@
             const firstDay = new Date(y, m, 1).getDay();
             for(let i=0; i<firstDay; i++) grid.innerHTML+=`<div></div>`;
 
-            let stats = { p:0, a:0, l:0, h:0, otHrs:0, payDays:0 };
+            const coffOn = isCoffMode();
+            let stats = { p:0, a:0, l:0, h:0, otHrs:0, payDays:0, coffHrs:0 };
 
             for(let d=1; d<=daysInMonth; d++) {
                 const dateKey = `${monthKey}-${String(d).padStart(2,'0')}`;
@@ -748,6 +776,8 @@
 
                 if (r) {
                     dayOT = r.ot || 0;
+                    if(coffOn) dayOT = 0;
+                    if(coffOn && (r.status==='P' || r.status==='HD')) stats.coffHrs += (parseFloat(app.data.profile.coffHours) || 0);
                     if(r.status==='P' || r.status==='HD') {
                         const val = r.status==='HD'?0.5:1;
                         stats.p += val; stats.payDays += val;
@@ -796,6 +826,11 @@
             document.getElementById('cnt-L').innerText = stats.l;
             document.getElementById('cnt-A').innerText = stats.a;
             document.getElementById('cnt-OT').innerText = stats.otHrs.toFixed(1)+'h';
+            const coffTile = document.getElementById('statCoff');
+            if(coffTile) {
+                coffTile.style.display = coffOn ? 'block' : 'none';
+                if(coffOn) document.getElementById('cnt-COFF').innerText = (Math.round((stats.coffHrs||0) * 10) / 10) + 'h';
+            }
         }
 
         function checkPrevDayPaid(dStr) {
@@ -864,10 +899,11 @@
 
             let worked = 0;
             let ot = 0;
+            const coffNow = isCoffMode();
 
             if(isNormal) {
                 const enteredOT = parseFloat(document.getElementById('normalHoursInput').value) || 0;
-                ot = enteredOT;
+                ot = coffNow ? 0 : enteredOT;
                 app.data.attendance[date] = { status: st, ot: parseFloat(ot.toFixed(2)) };
             } else {
                 const i1=document.getElementById('in1').value, o1=document.getElementById('out1').value;
@@ -885,6 +921,7 @@
                 else if(st==='P'||st==='HD') if(worked > duty) rawOT = worked - duty;
 
                 ot = Math.floor(rawOT / 0.5) * 0.5;
+                if(coffNow) ot = 0;
 
                 app.data.attendance[date] = { status:st, in1:i1, out1:o1, in2:i2, out2:o2, lunch, ot:parseFloat(ot.toFixed(2)) };
             }
@@ -940,6 +977,30 @@
             saveData(); document.getElementById('creditModal').classList.remove('open'); renderDashboard(); alert("Leaves Account Credited!");
         }
 
+
+        function toggleCoffSettings() {
+            const on = document.getElementById('pCoffMode').checked;
+            document.getElementById('coffSettings').style.display = on ? 'block' : 'none';
+            const l = document.getElementById('pCoffLunch').checked;
+            document.getElementById('coffLunchBox').style.display = (on && l) ? 'block' : 'none';
+            updateCoffCalc();
+        }
+
+        function updateCoffCalc() {
+            const el = document.getElementById('coffCalc');
+            if(!el) return;
+            const d = parseFloat(document.getElementById('pCoffDuty').value) || 0;
+            const c = parseFloat(document.getElementById('pCoffHours').value) || 0;
+            const l = document.getElementById('pCoffLunch').checked ? (parseFloat(document.getElementById('pCoffLunchTime').value) || 0) : 0;
+            const paid = Math.max(0, d - c - l);
+            el.innerText = 'Daily paid hours: ' + (Math.round(paid * 100) / 100);
+        }
+
+        function isCoffMode() {
+            const v = app.data.profile.coffMode;
+            return v === true || v === 'true';
+        }
+
         function loadProfileUI() {
             const p = app.data.profile;
             const ids = ['pComp','pAddr','pName','pFather','pID','pDesg','pDept','pUAN','pPFNo','pJoin','pBank','pBasic','pGross','pDuty','pOTBasis','pLunchDur'];
@@ -949,6 +1010,12 @@
                 const el = document.getElementById(id);
                 if(el) el.value = p[key] || '';
             });
+            document.getElementById('pCoffMode').checked = (p.coffMode === true || p.coffMode === 'true');
+            document.getElementById('pCoffDuty').value = (p.coffDuty === undefined || p.coffDuty === '') ? 8 : p.coffDuty;
+            document.getElementById('pCoffHours').value = (p.coffHours === undefined || p.coffHours === '') ? 0 : p.coffHours;
+            document.getElementById('pCoffLunch').checked = (p.coffLunch === true || p.coffLunch === 'true');
+            document.getElementById('pCoffLunchTime').value = (p.coffLunchTime === undefined || p.coffLunchTime === '') ? 0.5 : p.coffLunchTime;
+            toggleCoffSettings();
         }
 
         function saveProfile() {
@@ -958,6 +1025,11 @@
                 const key = id === 'pID' ? 'id' : (id === 'pUAN' ? 'uan' : (id === 'pPFNo' ? 'pfno' : (id === 'pOTBasis' ? 'otBasis' : (id === 'pLunchDur' ? 'lunchDur' : k))));
                 app.data.profile[key] = document.getElementById(id).value;
             });
+            app.data.profile.coffMode = document.getElementById('pCoffMode').checked;
+            app.data.profile.coffDuty = document.getElementById('pCoffDuty').value;
+            app.data.profile.coffHours = document.getElementById('pCoffHours').value;
+            app.data.profile.coffLunch = document.getElementById('pCoffLunch').checked;
+            app.data.profile.coffLunchTime = document.getElementById('pCoffLunchTime').value;
             saveData(); 
             document.getElementById('dispHeaderUsername').innerText = app.data.profile.name || 'User';
             alert("Profile settings saved setup configuration!"); 
@@ -1011,6 +1083,7 @@
                 }
             }
 
+            if(isCoffMode()) otHrs = 0;
             const gross = parseFloat(prof.gross), basic = parseFloat(prof.basic);
             const basis = prof.otBasis==='BASIC'?basic:gross;
             const perDay = gross/daysInMonth;
