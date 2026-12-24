@@ -1,0 +1,72 @@
+name: os 2.1.5 switches
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sw215.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make the two C-Off switches real switches
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('site/worktime-pro/index.html')
+          s = p.read_text()
+
+          CSS = '''        .switch { position: relative; display: inline-block; width: 48px; height: 28px; flex: 0 0 auto; }
+                  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+                  .switch .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #334155; transition: .25s; border-radius: 28px; }
+                  .switch .slider:before { content: ""; position: absolute; height: 22px; width: 22px; left: 3px; bottom: 3px; background: #ffffff; transition: .25s; border-radius: 50%; }
+                  .switch input:checked + .slider { background: var(--primary); }
+                  .switch input:checked + .slider:before { transform: translateX(20px); }
+          '''
+
+          def rep(s, old, new, n=1):
+              c = s.count(old)
+              assert c == n, ('COUNT %d != %d for %r' % (c, n, old[:70]))
+              return s.replace(old, new)
+
+          s = rep(s, "        .nav-item.active { color: var(--primary); }\n",
+                  "        .nav-item.active { color: var(--primary); }\n" + CSS)
+          s = rep(s, '<input type="checkbox" id="pCoffMode" onchange="toggleCoffSettings()" style="width:24px;height:24px;accent-color:var(--primary)">',
+                  '<label class="switch"><input type="checkbox" id="pCoffMode" onchange="toggleCoffSettings()"><span class="slider"></span></label>')
+          s = rep(s, '<input type="checkbox" id="pCoffLunch" onchange="toggleCoffSettings()" style="width:24px;height:24px;accent-color:var(--primary)">',
+                  '<label class="switch"><input type="checkbox" id="pCoffLunch" onchange="toggleCoffSettings()"><span class="slider"></span></label>')
+          p.write_text(s)
+          print('patched %d bytes, switches: %d' % (len(s), s.count('class="switch"')))
+
+          PY
+
+      - name: Version 2.1.5
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path('android/app/build.gradle')
+          s = p.read_text()
+          m = re.search(r'versionCode (\d+)', s)
+          vc = int(m.group(1)) + 1
+          s = re.sub(r'versionCode \d+', 'versionCode %d' % vc, s, count=1)
+          s = re.sub(r'versionName "[^"]*"', 'versionName "2.1.5"', s, count=1)
+          p.write_text(s)
+          print([l.strip() for l in s.split('\n') if 'versionName' in l or 'versionCode' in l])
+
+          PY
+
+      - name: Commit and start the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name itsdolihemant
+          git config user.email itsdolihemant@users.noreply.github.com
+          git add -A
+          git commit -m "WorkTime Pro: C-Off switches look like switches; 2.1.5"
+          git push
+          sleep 5
+          gh workflow run build-pro-apk.yml --ref main
