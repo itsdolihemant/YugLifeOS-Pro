@@ -1,0 +1,178 @@
+name: os 2.1.4 coff mode
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/coff214.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add C-Off Mode to the bundled WorkTime Pro
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('site/worktime-pro/index.html')
+          s = p.read_text()
+
+          def rep(s, old, new, n=1):
+              c = s.count(old)
+              assert c == n, ('COUNT %d != %d for %r' % (c, n, old[:70]))
+              return s.replace(old, new)
+
+          CARD = '''                    <div class="card">
+                                  <div class="card-header"><span class="card-title">C-Off Mode (Staff)</span></div>
+                                  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                                      <label class="form-label" style="margin:0">C-Off Mode</label>
+                                      <input type="checkbox" id="pCoffMode" onchange="toggleCoffSettings()" style="width:24px;height:24px;accent-color:var(--primary)">
+                                  </div>
+                                  <div id="coffSettings" style="display:none">
+                                      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+                                          <div class="form-group"><label class="form-label">Duty Hours</label><input type="number" step="0.5" min="0" id="pCoffDuty" class="form-control" value="8" oninput="updateCoffCalc()"></div>
+                                          <div class="form-group"><label class="form-label">C-Off Hours</label><input type="number" step="0.5" min="0" id="pCoffHours" class="form-control" value="0" oninput="updateCoffCalc()"></div>
+                                      </div>
+                                      <div style="display:flex; align-items:center; justify-content:space-between; margin:6px 0 8px;">
+                                          <label class="form-label" style="margin:0">Lunch Deduction</label>
+                                          <input type="checkbox" id="pCoffLunch" onchange="toggleCoffSettings()" style="width:24px;height:24px;accent-color:var(--primary)">
+                                      </div>
+                                      <div class="form-group" id="coffLunchBox" style="display:none">
+                                          <label class="form-label">Lunch Deduction Time (Hours)</label>
+                                          <input type="number" step="0.25" min="0" id="pCoffLunchTime" class="form-control" value="0.5" oninput="updateCoffCalc()">
+                                      </div>
+                                      <div id="coffCalc" style="margin-top:8px; font-size:0.85rem; color:var(--primary); font-weight:700;">Daily paid hours: 8</div>
+                                      <div style="font-size:0.72rem; color:var(--text-muted); line-height:1.5; margin-top:6px;">
+                                          Daily paid hours = Duty Hours - C-Off Hours - Lunch (if on). Overtime is not calculated while C-Off Mode is on.
+                                      </div>
+                                  </div>
+                              </div>
+
+          '''
+
+          JS_HELPERS = '''
+                  function toggleCoffSettings() {
+                      const on = document.getElementById('pCoffMode').checked;
+                      document.getElementById('coffSettings').style.display = on ? 'block' : 'none';
+                      const l = document.getElementById('pCoffLunch').checked;
+                      document.getElementById('coffLunchBox').style.display = (on && l) ? 'block' : 'none';
+                      updateCoffCalc();
+                  }
+
+                  function updateCoffCalc() {
+                      const el = document.getElementById('coffCalc');
+                      if(!el) return;
+                      const d = parseFloat(document.getElementById('pCoffDuty').value) || 0;
+                      const c = parseFloat(document.getElementById('pCoffHours').value) || 0;
+                      const l = document.getElementById('pCoffLunch').checked ? (parseFloat(document.getElementById('pCoffLunchTime').value) || 0) : 0;
+                      const paid = Math.max(0, d - c - l);
+                      el.innerText = 'Daily paid hours: ' + (Math.round(paid * 100) / 100);
+                  }
+
+                  function isCoffMode() {
+                      const v = app.data.profile.coffMode;
+                      return v === true || v === 'true';
+                  }
+          '''
+
+          s = rep(s, '                    <div class="card">\n                        <div class="card-header"><span class="card-title">Company & Personal</span></div>',
+                  CARD + '                    <div class="card">\n                        <div class="card-header"><span class="card-title">Company & Personal</span></div>')
+          s = rep(s, '        function loadProfileUI() {', JS_HELPERS + '\n        function loadProfileUI() {')
+          s = rep(s, "                const el = document.getElementById(id);\n                if(el) el.value = p[key] || '';\n            });\n        }",
+                  "                const el = document.getElementById(id);\n                if(el) el.value = p[key] || '';\n            });\n"
+                  "            document.getElementById('pCoffMode').checked = (p.coffMode === true || p.coffMode === 'true');\n"
+                  "            document.getElementById('pCoffDuty').value = (p.coffDuty === undefined || p.coffDuty === '') ? 8 : p.coffDuty;\n"
+                  "            document.getElementById('pCoffHours').value = (p.coffHours === undefined || p.coffHours === '') ? 0 : p.coffHours;\n"
+                  "            document.getElementById('pCoffLunch').checked = (p.coffLunch === true || p.coffLunch === 'true');\n"
+                  "            document.getElementById('pCoffLunchTime').value = (p.coffLunchTime === undefined || p.coffLunchTime === '') ? 0.5 : p.coffLunchTime;\n"
+                  "            toggleCoffSettings();\n        }")
+          s = rep(s, "                app.data.profile[key] = document.getElementById(id).value;\n            });\n            saveData(); ",
+                  "                app.data.profile[key] = document.getElementById(id).value;\n            });\n"
+                  "            app.data.profile.coffMode = document.getElementById('pCoffMode').checked;\n"
+                  "            app.data.profile.coffDuty = document.getElementById('pCoffDuty').value;\n"
+                  "            app.data.profile.coffHours = document.getElementById('pCoffHours').value;\n"
+                  "            app.data.profile.coffLunch = document.getElementById('pCoffLunch').checked;\n"
+                  "            app.data.profile.coffLunchTime = document.getElementById('pCoffLunchTime').value;\n"
+                  "            saveData(); ")
+          s = rep(s, "            let stats = { p:0, a:0, l:0, h:0, otHrs:0, payDays:0 };",
+                  "            const coffOn = isCoffMode();\n            let stats = { p:0, a:0, l:0, h:0, otHrs:0, payDays:0, coffHrs:0 };")
+          s = rep(s, "                    dayOT = r.ot || 0;",
+                  "                    dayOT = r.ot || 0;\n                    if(coffOn) dayOT = 0;\n                    if(coffOn && (r.status==='P' || r.status==='HD')) stats.coffHrs += (parseFloat(app.data.profile.coffHours) || 0);")
+          s = rep(s, '                        <div class="stat-item"><div class="stat-num" style="color: var(--danger);" id="cnt-A">0</div><div class="stat-txt">Absent</div></div>',
+                  '                        <div class="stat-item"><div class="stat-num" style="color: var(--danger);" id="cnt-A">0</div><div class="stat-txt">Absent</div></div>\n'
+                  '                        <div class="stat-item" id="statCoff" style="display:none"><div class="stat-num" style="color:#2dd4bf" id="cnt-COFF">0h</div><div class="stat-txt">C-Off</div></div>')
+          s = rep(s, "            document.getElementById('cnt-OT').innerText = stats.otHrs.toFixed(1)+'h';",
+                  "            document.getElementById('cnt-OT').innerText = stats.otHrs.toFixed(1)+'h';\n"
+                  "            const coffTile = document.getElementById('statCoff');\n"
+                  "            if(coffTile) {\n"
+                  "                coffTile.style.display = coffOn ? 'block' : 'none';\n"
+                  "                if(coffOn) document.getElementById('cnt-COFF').innerText = (Math.round((stats.coffHrs||0) * 10) / 10) + 'h';\n"
+                  "            }")
+          s = rep(s, "            let worked = 0;\n            let ot = 0;\n",
+                  "            let worked = 0;\n            let ot = 0;\n            const coffNow = isCoffMode();\n")
+          s = rep(s, "                const enteredOT = parseFloat(document.getElementById('normalHoursInput').value) || 0;\n                ot = enteredOT;",
+                  "                const enteredOT = parseFloat(document.getElementById('normalHoursInput').value) || 0;\n                ot = coffNow ? 0 : enteredOT;")
+          s = rep(s, "                ot = Math.floor(rawOT / 0.5) * 0.5;",
+                  "                ot = Math.floor(rawOT / 0.5) * 0.5;\n                if(coffNow) ot = 0;")
+          s = rep(s, "            const gross = parseFloat(prof.gross), basic = parseFloat(prof.basic);",
+                  "            if(isCoffMode()) otHrs = 0;\n            const gross = parseFloat(prof.gross), basic = parseFloat(prof.basic);")
+
+          p.write_text(s)
+          print('patched %d bytes' % len(s))
+
+          PY
+
+      - name: Version 2.1.4
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path('android/app/build.gradle')
+          s = p.read_text()
+          m = re.search(r'versionCode (\d+)', s)
+          vc = int(m.group(1)) + 1
+          s = re.sub(r'versionCode \d+', 'versionCode %d' % vc, s, count=1)
+          s = re.sub(r'versionName "[^"]*"', 'versionName "2.1.4"', s, count=1)
+          p.write_text(s)
+          print([l.strip() for l in s.split('\n') if 'versionName' in l or 'versionCode' in l])
+
+          PY
+
+      - name: Let the build workflow read the version itself
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          EXPR = '$' + '{{ steps.v.outputs.name }}'
+          p = pathlib.Path('.github/workflows/build-pro-apk.yml')
+          s = p.read_text()
+          anchor = '      - uses: actions/checkout@v4\n'
+          step = ("      - name: Read the version from the app\n"
+                  "        id: v\n"
+                  "        run: |\n"
+                  "          VN=$(grep -o 'versionName \"[^\"]*\"' android/app/build.gradle | head -1 | cut -d'\"' -f2)\n"
+                  "          echo \"name=$VN\" >> \"$GITHUB_OUTPUT\"\n"
+                  "          echo \"building $VN\"\n")
+          assert s.count(anchor) >= 1
+          s = s.replace(anchor, anchor + step, 1)
+          import re as _re
+          s = _re.sub(r'yuglifeos-pro-\d+\.\d+\.\d+\.apk', 'yuglifeos-pro-' + EXPR + '.apk', s)
+          s = _re.sub(r'yuglifeos-pro-v\d+\.\d+\.\d+', 'yuglifeos-pro-v' + EXPR, s)
+          s = _re.sub(r'YugLife OS Pro \d+\.\d+\.\d+', 'YugLife OS Pro ' + EXPR, s)
+          p.write_text(s)
+          print([l.strip() for l in s.split('\n') if 'EXPR' in l or 'steps.v' in l][:8])
+
+          PY
+
+      - name: Commit and start the 2.1.4 build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name itsdolihemant
+          git config user.email itsdolihemant@users.noreply.github.com
+          git add -A
+          git commit -m "WorkTime Pro: C-Off Mode for staff; version 2.1.4"
+          git push
+          sleep 5
+          gh workflow run build-pro-apk.yml --ref main
