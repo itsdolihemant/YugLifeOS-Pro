@@ -1,0 +1,29 @@
+name: os 216c
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/os216c.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply 2.1.6c
+        run: |
+          echo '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' | base64 -d | gunzip > /tmp/p.py
+          python3 /tmp/p.py
+
+      - name: Commit and rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name itsdolihemant
+          git config user.email itsdolihemant@users.noreply.github.com
+          git add -A
+          git commit -m "WorkTime Pro: C-Off on the Home card, OS-style card edge; 2.1.6"
+          git push
