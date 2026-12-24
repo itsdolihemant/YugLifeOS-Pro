@@ -119,6 +119,12 @@
         .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-muted); font-size: 0.7rem; cursor: pointer; transition: 0.3s; padding: 5px; text-decoration: none; }
         .nav-item span.icon { font-size: 1.3rem; margin-bottom: 3px; }
         .nav-item.active { color: var(--primary); }
+        .switch { position: relative; display: inline-block; width: 48px; height: 28px; flex: 0 0 auto; }
+        .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+        .switch .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #334155; transition: .25s; border-radius: 28px; }
+        .switch .slider:before { content: ""; position: absolute; height: 22px; width: 22px; left: 3px; bottom: 3px; background: #ffffff; transition: .25s; border-radius: 50%; }
+        .switch input:checked + .slider { background: var(--primary); }
+        .switch input:checked + .slider:before { transform: translateX(20px); }
 
         .yug-footer {
             position: absolute; bottom: 80px; left: 0; width: 100%; text-align: center; 
@@ -413,7 +419,7 @@
                         <div class="card-header"><span class="card-title">C-Off Mode (Staff)</span></div>
                         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
                             <label class="form-label" style="margin:0">C-Off Mode</label>
-                            <input type="checkbox" id="pCoffMode" onchange="toggleCoffSettings()" style="width:24px;height:24px;accent-color:var(--primary)">
+                            <label class="switch"><input type="checkbox" id="pCoffMode" onchange="toggleCoffSettings()"><span class="slider"></span></label>
                         </div>
                         <div id="coffSettings" style="display:none">
                             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
@@ -422,7 +428,7 @@
                             </div>
                             <div style="display:flex; align-items:center; justify-content:space-between; margin:6px 0 8px;">
                                 <label class="form-label" style="margin:0">Lunch Deduction</label>
-                                <input type="checkbox" id="pCoffLunch" onchange="toggleCoffSettings()" style="width:24px;height:24px;accent-color:var(--primary)">
+                                <label class="switch"><input type="checkbox" id="pCoffLunch" onchange="toggleCoffSettings()"><span class="slider"></span></label>
                             </div>
                             <div class="form-group" id="coffLunchBox" style="display:none">
                                 <label class="form-label">Lunch Deduction Time (Hours)</label>
