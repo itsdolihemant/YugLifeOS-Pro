@@ -57,12 +57,16 @@ wake_screen() {   # the emulator display sleeps between sections; a black screen
 }
 
 shot() {
-  wake_screen
-  adb exec-out screencap -p > "out/shots/$1.png" 2>/dev/null
-  if [ ! -s "out/shots/$1.png" ] || [ "$(stat -c%s "out/shots/$1.png" 2>/dev/null || echo 0)" -lt 2000 ]; then
-    sleep 2
+  size=0
+  n=0
+  while [ "$n" -lt 4 ]; do
+    wake_screen
     adb exec-out screencap -p > "out/shots/$1.png" 2>/dev/null
-  fi
+    size=$(stat -c%s "out/shots/$1.png" 2>/dev/null || echo 0)
+    [ "$size" -ge 20000 ] && break
+    sleep 2
+    n=$((n + 1))
+  done
   size=$(stat -c%s "out/shots/$1.png" 2>/dev/null || echo 0)
   say "shot: $1 ($size bytes)"
   if [ "$size" -lt 2000 ]; then say "EMPTY CAPTURE: $1"; fi
@@ -535,199 +539,6 @@ grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -14 | tee -a "$REPORT"
 # 22 Dec evening: the storage numbers matter as much as the screen, so this section also
 # measures the app's data folder before the download, with the model, after Delete and after a
 # fresh start, and prints the folder listing each time.
-say "=== 1e. what he says to YugMind becomes an entry in the tool ==="
-screen_wh() {
-  adb shell wm size 2>/dev/null | grep -oE '[0-9]+x[0-9]+' | head -1
-}
-tap_nav() {  # $1 = which bar item: centre or tools
-  local wh W H
-  wh=$(screen_wh); W=${wh%x*}; H=${wh#*x}
-  [ -n "$W" ] && [ -n "$H" ] || { W=1080; H=2400; }
-  if [ "$1" = "centre" ]; then adb shell input tap $((W*5/10)) $((H*913/1000));
-  elif [ "$1" = "tools" ]; then adb shell input tap $((W*296/1000)) $((H*913/1000));
-  else adb shell input tap $((W*97/1000)) $((H*913/1000)); fi
-}
-
-open_tool() {  # $1 = an anchored regex that only that tile's own text matches
-  tap_nav tools
-  sleep 3
-  if ! has_text 'Every department in one app|Smart Utilities|YugResume'; then
-    tap_nav tools
-    sleep 3
-  fi
-  if ! has_text 'Every department in one app|Smart Utilities|YugResume'; then
-    say "NOTE: the Tools grid did not open"; return 1
-  fi
-  # start from the top of the grid, then look down for the tile
-  adb shell input swipe 540 900 540 1500 >/dev/null 2>&1
-  sleep 1
-  adb shell input swipe 540 900 540 1500 >/dev/null 2>&1
-  sleep 1
-  k=1
-  while [ $k -le 4 ]; do
-    if tap_any "$1" >/dev/null 2>&1; then sleep 5; return 0; fi
-    adb shell input swipe 540 1400 540 900 >/dev/null 2>&1
-    sleep 2
-    k=$((k+1))
-  done
-  say "NOTE: could not find the tile: $1"
-  return 1
-}
-
-tap_card_save() {  # the card is one text node, so its Save button is tapped by position inside it
-  ui
-  python3 - <<'PY2' > /tmp/xy.txt
-import re
-try:
-    data=open('/tmp/ui.xml',encoding='utf-8',errors='replace').read()
-except Exception:
-    raise SystemExit
-for m in re.finditer(r'<node[^>]*>', data):
-    tag=m.group(0)
-    t=re.search(r'text="([^"]*)"',tag); b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',tag)
-    if not t or not b: continue
-    if 'save it' not in t.group(1) and 'save karun' not in t.group(1): continue
-    x1,y1,x2,y2=map(int,b.groups())
-    print(x1+(x2-x1)//4, y2-26); break
-PY2
-  xy=$(cat /tmp/xy.txt 2>/dev/null)
-  if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; return 0; fi
-  return 1
-}
-tap_card_undo() {  # Undo sits at the end of the line that says the entry was saved
-  ui
-  python3 - <<'PY2' > /tmp/xy2.txt
-import re
-try:
-    data=open('/tmp/ui.xml',encoding='utf-8',errors='replace').read()
-except Exception:
-    raise SystemExit
-for m in re.finditer(r'<node[^>]*>', data):
-    tag=m.group(0)
-    t=re.search(r'text="([^"]*)"',tag); b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',tag)
-    if not t or not b: continue
-    if 'Undo' not in t.group(1): continue
-    x1,y1,x2,y2=map(int,b.groups())
-    print(x2-34, (y1+y2)//2); break
-PY2
-  xy=$(cat /tmp/xy2.txt 2>/dev/null)
-  if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; return 0; fi
-  return 1
-}
-
-ask_yugmind() {  # $1 = what to type, with %s for spaces
-  adb shell am force-stop "$PKG" >/dev/null 2>&1
-  adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
-  sleep 9
-  dismiss_dialogs
-  tap_any '^I understand$' >/dev/null 2>&1 || true
-  sleep 2
-  if ! type_in_chat "$1"; then
-    local wh W H
-    wh=$(screen_wh); W=${wh%x*}; H=${wh#*x}
-    [ -n "$W" ] && [ -n "$H" ] || { W=1080; H=2400; }
-    adb shell input tap $((W*35/100)) $((H*94/100)) >/dev/null 2>&1
-    sleep 1
-    adb shell input text "$1" >/dev/null 2>&1
-    sleep 2
-  fi
-  if ! tap_any '^Send$' >/dev/null 2>&1; then adb shell input keyevent 66 >/dev/null 2>&1; fi
-  if wait_text 'save it|save karun|Saved' 25; then return 0; fi
-  say "NOTE: the chat did not offer to save the instruction"
-  return 1
-}
-
-go_home() {
-  if ! has_text 'Good (morning|afternoon|evening)|Welcome|Net Worth|Dashboard'; then
-    adb shell am force-stop "$PKG" >/dev/null 2>&1
-    adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
-    sleep 10
-    dismiss_dialogs
-    if has_text 'Enter your password'; then unlock_app; sleep 2; fi
-  fi
-}
-start_app
-if has_text 'Enter your password'; then unlock_app; sleep 2; fi
-wait_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance' 12 || say "NOTE: the home page did not appear"
-
-# --- Finance Manager ---
-ask_yugmind "aaj%skirana%spar%s250%skharch"
-ui
-say "--- what the chat said to the first instruction ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -6 | tee -a "$REPORT"
-shot 50-ai-card-finance
-tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the card"
-sleep 4
-ui
-say "--- after Save ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -4 | tee -a "$REPORT"
-shot 51-ai-saved-finance
-go_home
-open_tool '^Finance Manager' || say "NOTE: the Finance Manager tile could not be opened"
-sleep 12
-ui
-say "--- Finance Manager after the instruction ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE '250|120|net worth|expense|income|kirana|household' | head -8 | tee -a "$REPORT"
-if grep -q '250' /tmp/ui.xml 2>/dev/null; then say "PASS: the 250 he told YugMind about is inside Finance Manager"; else say "FAIL: the 250 never reached Finance Manager"; fail=1; fi
-shot 52-finance-has-entry
-
-go_home
-ask_yugmind "aaj%spetrol%spar%s120%skharch"
-tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the second card"
-sleep 4
-tap_card_undo || tap_any '^Undo$' || say "NOTE: no Undo button after the second save"
-sleep 3
-ui
-say "--- after Undo ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -3 | tee -a "$REPORT"
-shot 53-ai-undone-finance
-go_home
-open_tool '^Finance Manager' || say "NOTE: the Finance Manager tile could not be opened"
-sleep 12
-ui
-say "--- Finance Manager after Undo ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE '250|120|net worth|expense' | head -8 | tee -a "$REPORT"
-if grep -q '120' /tmp/ui.xml 2>/dev/null; then say "FAIL: the 120 is still in Finance Manager after Undo"; fail=1; else say "PASS: Undo took the 120 out of Finance Manager, and the 250 is still there"; fi
-if grep -q '250' /tmp/ui.xml 2>/dev/null; then say "PASS: the first entry survived the Undo of the second"; else say "FAIL: the first entry disappeared too"; fail=1; fi
-shot 54-finance-after-undo
-
-# --- WorkTime Pro ---
-go_home
-ask_yugmind "aaj%s9%sbaje%sin%saur%s6%sbaje%sout"
-ui
-say "--- what the chat said to the duty instruction ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -6 | tee -a "$REPORT"
-shot 55-ai-card-worktime
-tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the duty card"
-sleep 4
-go_home
-open_tool '^WorkTime Pro' || say "NOTE: the WorkTime Pro tile could not be opened"
-sleep 12
-ui
-say "--- WorkTime Pro after the duty instruction ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'present|overtime|leaves|absent|^text="[0-9]+"$' | head -10 | tee -a "$REPORT"
-present=$(num_before Present)
-say "WorkTime Pro shows Present = ${present:-?}"
-if [ "${present:-0}" = "1" ]; then say "PASS: WorkTime Pro counts the duty day YugMind saved"; else say "FAIL: WorkTime Pro shows ${present:-nothing} present days after the duty was saved"; fail=1; fi
-shot 56-worktime-has-duty
-
-go_home
-ask_yugmind "kal%s10%sbaje%sin%saur%s7%sbaje%sout"
-tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the second duty card"
-sleep 4
-tap_card_undo || tap_any '^Undo$' || say "NOTE: no Undo button after the second duty save"
-sleep 3
-go_home
-open_tool '^WorkTime Pro' || say "NOTE: the WorkTime Pro tile could not be opened"
-sleep 12
-ui
-say "--- WorkTime Pro after Undo ---"
-grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'present|overtime' | head -6 | tee -a "$REPORT"
-present2=$(num_before Present)
-say "WorkTime Pro shows Present = ${present2:-?} after the Undo"
-if [ "${present2:-0}" = "1" ]; then say "PASS: Undo took the second duty out, the first one is still counted"; else say "FAIL: WorkTime Pro shows ${present2:-nothing} present days after the Undo"; fail=1; fi
-shot 57-worktime-after-undo
-
 say "=== 1d2. the Model sheet: space used, a real download, Delete frees it ==="
 tap_row_button() {   # $1 = row text (regex), $2 = button text (exact); taps the rightmost match
   ui
@@ -876,6 +687,228 @@ say "MODELDL: app storage after a fresh start (cleanup run), KB: ${app_kb_clean:
 adb shell "su 0 ls -l /data/data/$PKG/files/models" 2>/dev/null | tr -d '\r' | tee -a "$REPORT"
 adb logcat -d 2>/dev/null | grep -E 'YugLLM: (cleanup freed|deleted)' | tail -6 | tee -a "$REPORT"
 
+ensure_model() {   # the entry checks need a model on the phone; the sheet section deletes it
+  adb shell am force-stop "$PKG" >/dev/null 2>&1
+  adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
+  sleep 9
+  tap_any '^I understand$' || true
+  tap_any '^Open menu$' || tap_any '^Menu$' || true
+  sleep 1
+  tap_any '^Manage$' || true
+  sleep 3
+  if ! has_text 'Download|In use'; then sleep 2; tap_any '^Manage$' || true; sleep 2; fi
+  ui
+  if has_text 'In use'; then say "MODEL: a model is already on the phone"; return 0; fi
+  if ! tap_row_button 'Qwen3 0\.6B' 'Download'; then say "MODEL: no Download button in the Qwen row"; return 1; fi
+  m=0
+  while [ $m -lt 40 ]; do
+    sleep 5
+    ui
+    if has_text 'In use'; then say "MODEL: the model is back on the phone"; return 0; fi
+    m=$((m + 1))
+  done
+  say "MODEL: the download did not settle"
+  return 1
+}
+
+ensure_model || say "NOTE: the entries below may fail without a model"
+say "=== 1e. what he says to YugMind becomes an entry in the tool ==="
+screen_wh() {
+  adb shell wm size 2>/dev/null | grep -oE '[0-9]+x[0-9]+' | head -1
+}
+tap_nav() {  # $1 = which bar item: centre or tools
+  local wh W H
+  wh=$(screen_wh); W=${wh%x*}; H=${wh#*x}
+  [ -n "$W" ] && [ -n "$H" ] || { W=1080; H=2400; }
+  if [ "$1" = "centre" ]; then adb shell input tap $((W*5/10)) $((H*913/1000));
+  elif [ "$1" = "tools" ]; then adb shell input tap $((W*296/1000)) $((H*913/1000));
+  else adb shell input tap $((W*97/1000)) $((H*913/1000)); fi
+}
+
+open_tool() {  # $1 = an anchored regex that only that tile's own text matches
+  tap_nav tools
+  sleep 3
+  if ! has_text 'Every department in one app|Smart Utilities|YugResume'; then
+    tap_nav tools
+    sleep 3
+  fi
+  if ! has_text 'Every department in one app|Smart Utilities|YugResume'; then
+    say "NOTE: the Tools grid did not open"; return 1
+  fi
+  # start from the top of the grid, then look down for the tile
+  adb shell input swipe 540 900 540 1500 >/dev/null 2>&1
+  sleep 1
+  adb shell input swipe 540 900 540 1500 >/dev/null 2>&1
+  sleep 1
+  k=1
+  while [ $k -le 4 ]; do
+    if tap_any "$1" >/dev/null 2>&1; then sleep 5; return 0; fi
+    adb shell input swipe 540 1400 540 900 >/dev/null 2>&1
+    sleep 2
+    k=$((k+1))
+  done
+  say "NOTE: could not find the tile: $1"
+  return 1
+}
+
+tap_card_save() {  # the card is one text node, so its Save button is tapped by position inside it
+  ui
+  # first: a real button node that says Save / Save it / Save karo
+  if tap_any '^(Save|Save it|Save karo|सेव करें|सेव करा)$'; then sleep 2; return 0; fi
+  python3 - <<'PY2' > /tmp/xy.txt
+import re
+try:
+    data=open('/tmp/ui.xml',encoding='utf-8',errors='replace').read()
+except Exception:
+    raise SystemExit
+for m in re.finditer(r'<node[^>]*>', data):
+    tag=m.group(0)
+    t=re.search(r'text="([^"]*)"',tag); b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',tag)
+    if not t or not b: continue
+    if 'save it' not in t.group(1) and 'save karun' not in t.group(1): continue
+    x1,y1,x2,y2=map(int,b.groups())
+    print(x1+(x2-x1)//4, y2-26); break
+PY2
+  xy=$(cat /tmp/xy.txt 2>/dev/null)
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; return 0; fi
+  return 1
+}
+tap_card_undo() {  # Undo sits at the end of the line that says the entry was saved
+  ui
+  python3 - <<'PY2' > /tmp/xy2.txt
+import re
+try:
+    data=open('/tmp/ui.xml',encoding='utf-8',errors='replace').read()
+except Exception:
+    raise SystemExit
+for m in re.finditer(r'<node[^>]*>', data):
+    tag=m.group(0)
+    t=re.search(r'text="([^"]*)"',tag); b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',tag)
+    if not t or not b: continue
+    if 'Undo' not in t.group(1): continue
+    x1,y1,x2,y2=map(int,b.groups())
+    print(x2-34, (y1+y2)//2); break
+PY2
+  xy=$(cat /tmp/xy2.txt 2>/dev/null)
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; return 0; fi
+  return 1
+}
+
+ask_yugmind() {  # $1 = what to type, with %s for spaces
+  adb shell am force-stop "$PKG" >/dev/null 2>&1
+  adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
+  sleep 9
+  dismiss_dialogs
+  tap_any '^I understand$' >/dev/null 2>&1 || true
+  sleep 2
+  if ! type_in_chat "$1"; then
+    local wh W H
+    wh=$(screen_wh); W=${wh%x*}; H=${wh#*x}
+    [ -n "$W" ] && [ -n "$H" ] || { W=1080; H=2400; }
+    adb shell input tap $((W*35/100)) $((H*94/100)) >/dev/null 2>&1
+    sleep 1
+    adb shell input text "$1" >/dev/null 2>&1
+    sleep 2
+  fi
+  if ! tap_any '^Send$' >/dev/null 2>&1; then adb shell input keyevent 66 >/dev/null 2>&1; fi
+  if wait_text 'save it|save karun|Saved' 25; then return 0; fi
+  say "NOTE: the chat did not offer to save the instruction"
+  return 1
+}
+
+go_home() {
+  if ! has_text 'Good (morning|afternoon|evening)|Welcome|Net Worth|Dashboard'; then
+    adb shell am force-stop "$PKG" >/dev/null 2>&1
+    adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
+    sleep 10
+    dismiss_dialogs
+    if has_text 'Enter your password'; then unlock_app; sleep 2; fi
+  fi
+}
+start_app
+if has_text 'Enter your password'; then unlock_app; sleep 2; fi
+wait_text 'Good (morning|afternoon|evening)|Net Worth|Dashboard|Total balance' 12 || say "NOTE: the home page did not appear"
+
+# --- Finance Manager ---
+ask_yugmind "aaj%skirana%spar%s250%skharch"
+ui
+say "--- what the chat said to the first instruction (every text on the screen) ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | head -40 | tee -a "$REPORT"
+say "--- any save card on the screen ---"
+grep -oE 'text="[^"]*(save it|save karun|Save|Saved)[^"]*"' /tmp/ui.xml 2>/dev/null | head -10 | tee -a "$REPORT"
+shot 50-ai-card-finance
+tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the card"
+sleep 4
+ui
+say "--- after Save ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -4 | tee -a "$REPORT"
+shot 51-ai-saved-finance
+go_home
+open_tool '^Finance Manager' || say "NOTE: the Finance Manager tile could not be opened"
+sleep 12
+ui
+say "--- Finance Manager after the instruction ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE '250|120|net worth|expense|income|kirana|household' | head -8 | tee -a "$REPORT"
+if grep -q '250' /tmp/ui.xml 2>/dev/null; then say "PASS: the 250 he told YugMind about is inside Finance Manager"; else say "FAIL: the 250 never reached Finance Manager"; fail=1; fi
+shot 52-finance-has-entry
+
+go_home
+ask_yugmind "aaj%spetrol%spar%s120%skharch"
+tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the second card"
+sleep 4
+tap_card_undo || tap_any '^Undo$' || say "NOTE: no Undo button after the second save"
+sleep 3
+ui
+say "--- after Undo ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -3 | tee -a "$REPORT"
+shot 53-ai-undone-finance
+go_home
+open_tool '^Finance Manager' || say "NOTE: the Finance Manager tile could not be opened"
+sleep 12
+ui
+say "--- Finance Manager after Undo ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE '250|120|net worth|expense' | head -8 | tee -a "$REPORT"
+if grep -q '120' /tmp/ui.xml 2>/dev/null; then say "FAIL: the 120 is still in Finance Manager after Undo"; fail=1; else say "PASS: Undo took the 120 out of Finance Manager, and the 250 is still there"; fi
+if grep -q '250' /tmp/ui.xml 2>/dev/null; then say "PASS: the first entry survived the Undo of the second"; else say "FAIL: the first entry disappeared too"; fail=1; fi
+shot 54-finance-after-undo
+
+# --- WorkTime Pro ---
+go_home
+ask_yugmind "aaj%s9%sbaje%sin%saur%s6%sbaje%sout"
+ui
+say "--- what the chat said to the duty instruction ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | tail -6 | tee -a "$REPORT"
+shot 55-ai-card-worktime
+tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the duty card"
+sleep 4
+go_home
+open_tool '^WorkTime Pro' || say "NOTE: the WorkTime Pro tile could not be opened"
+sleep 12
+ui
+say "--- WorkTime Pro after the duty instruction ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'present|overtime|leaves|absent|^text="[0-9]+"$' | head -10 | tee -a "$REPORT"
+present=$(num_before Present)
+say "WorkTime Pro shows Present = ${present:-?}"
+if [ "${present:-0}" = "1" ]; then say "PASS: WorkTime Pro counts the duty day YugMind saved"; else say "FAIL: WorkTime Pro shows ${present:-nothing} present days after the duty was saved"; fail=1; fi
+shot 56-worktime-has-duty
+
+go_home
+ask_yugmind "kal%s10%sbaje%sin%saur%s7%sbaje%sout"
+tap_card_save || tap_any '^Save$' || say "NOTE: no Save button on the second duty card"
+sleep 4
+tap_card_undo || tap_any '^Undo$' || say "NOTE: no Undo button after the second duty save"
+sleep 3
+go_home
+open_tool '^WorkTime Pro' || say "NOTE: the WorkTime Pro tile could not be opened"
+sleep 12
+ui
+say "--- WorkTime Pro after Undo ---"
+grep -o 'text="[^"]*"' /tmp/ui.xml 2>/dev/null | grep -iE 'present|overtime' | head -6 | tee -a "$REPORT"
+present2=$(num_before Present)
+say "WorkTime Pro shows Present = ${present2:-?} after the Undo"
+if [ "${present2:-0}" = "1" ]; then say "PASS: Undo took the second duty out, the first one is still counted"; else say "FAIL: WorkTime Pro shows ${present2:-nothing} present days after the Undo"; fail=1; fi
+shot 57-worktime-after-undo
+
 say "=== 1f. Back from a tool lands on the OS Home page ==="
 start_app
 if has_text 'Enter your password'; then unlock_app; sleep 2; fi
@@ -1019,7 +1052,7 @@ shot 33e-app-information
 ui
 say "--- what App information says at the bottom ---"
 grep -oE 'text="[^"]{1,60}"' /tmp/ui.xml 2>/dev/null | tail -8 | tee -a "$REPORT"
-if has_text 'Version 2\.0\.[0-9]+ \([0-9]+\)'; then
+if has_text 'Version 2\.[0-9]+\.[0-9]+ \([0-9]+\)'; then
   say "PASS: App information shows the version name and code"
 else
   say "FAIL: App information does not show the version name and code"; fail=1
