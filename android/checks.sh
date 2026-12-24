@@ -799,6 +799,9 @@ ask_yugmind() {  # $1 = what to type, with %s for spaces
   adb shell am start -n "$PKG/.SplashActivity" -e ygopen 'site/yugmind-ai/index.html' >/dev/null 2>&1
   sleep 9
   dismiss_dialogs
+  # what the chat already shows: the history keeps old cards, and an old card must not count
+  ui
+  grep -oE 'text="[^"]*save it[^"]*"' /tmp/ui.xml 2>/dev/null | sort -u > /tmp/cards_before.txt
   tap_any '^I understand$' >/dev/null 2>&1 || true
   sleep 2
   if ! type_in_chat "$1"; then
@@ -811,7 +814,16 @@ ask_yugmind() {  # $1 = what to type, with %s for spaces
     sleep 2
   fi
   if ! tap_any '^Send$' >/dev/null 2>&1; then adb shell input keyevent 66 >/dev/null 2>&1; fi
-  if wait_text 'save it|save karun|Saved' 25; then return 0; fi
+  n=0
+  while [ "$n" -lt 25 ]; do
+    ui
+    if grep -oE 'text="[^"]*save it[^"]*"' /tmp/ui.xml 2>/dev/null | sort -u | grep -vxF -f /tmp/cards_before.txt | grep -q .; then
+      say "the chat answered with a new save card"
+      return 0
+    fi
+    sleep 1
+    n=$((n + 1))
+  done
   say "NOTE: the chat did not offer to save the instruction"
   return 1
 }
@@ -1377,8 +1389,10 @@ if [ -s "$oldapk" ]; then
   i=0
   # The screen reader does not list the line even while the page holds it, so the pixels are the
   # evidence: photograph the top of the screen inside the 45 seconds the line is up.
-  sleep 14
+  sleep 12
   wake_screen
+  unlock_app || true
+  sleep 2
   shot "91a-update-line-early"
   sleep 10
   wake_screen
